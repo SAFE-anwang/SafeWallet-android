@@ -3,62 +3,45 @@ package io.horizontalsystems.bankwallet.modules.main
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.app.AlertDialog
-import android.app.Dialog
 import android.graphics.Color
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.DialogInterface
-import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.net.VpnService
-import android.os.Build
 import android.os.Bundle
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.widget.Toast
 import android.os.Handler
 import android.util.Log
-import android.view.View
-import android.view.View.OnClickListener
-import android.widget.ImageView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.flowWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavController
-import androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.fragment.NavHostFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.gson.Gson
 import com.tencent.mmkv.MMKV
-//import com.v2ray.ang.AppConfig
-//import com.v2ray.ang.util.Utils
 import com.xuexiang.xupdate.XUpdate
 import com.xuexiang.xupdate.entity.UpdateEntity
 import com.xuexiang.xupdate.entity.UpdateError.ERROR.CHECK_NO_NEW_VERSION
 import com.xuexiang.xupdate.listener.IUpdateParseCallback
 import com.xuexiang.xupdate.proxy.IUpdateParser
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseActivity
 import io.horizontalsystems.bankwallet.core.KeystoreAuthLogger
-import io.horizontalsystems.bankwallet.core.slideFromBottom
-import io.horizontalsystems.bankwallet.core.slideFromBottomForResult
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseActivity
+import io.horizontalsystems.walletkit.core.slideFromBottom
+import io.horizontalsystems.walletkit.core.slideFromBottomForResult
+import io.horizontalsystems.walletkit.hideKeyboard
+import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.keystore.KeyStoreActivity
+import io.horizontalsystems.walletkit.modules.main.MainActivityViewModel
+import io.horizontalsystems.walletkit.modules.main.MainModule
+import io.horizontalsystems.walletkit.modules.main.MainScreenValidationError
+import io.horizontalsystems.walletkit.modules.pin.ui.PinUnlock
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.bankwallet.modules.intro.IntroActivity
-import io.horizontalsystems.bankwallet.modules.keystore.KeyStoreActivity
-import io.horizontalsystems.bankwallet.modules.pin.ui.PinUnlock
 import io.horizontalsystems.bankwallet.modules.tonconnect.TonConnectNewFragment
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.core.helpers.HudHelper
-import io.horizontalsystems.core.hideKeyboard
 import io.horizontalsystems.dapp.core.HSDAppEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,15 +49,12 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import io.horizontalsystems.bankwallet.entities.UpgradeVersion
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.Safe4Module
 import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordManager
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SRCLockManager
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SyncSafe4Tokens
-import io.horizontalsystems.bankwallet.modules.safe4.src20.SyncSafe4TokensService
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
-import io.horizontalsystems.bankwallet.net.SafeNetWork
-import io.horizontalsystems.bankwallet.net.VpnConnectService
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 
@@ -86,12 +66,6 @@ class MainActivity : BaseActivity() {
     private val viewModel by viewModels<MainActivityViewModel> {
         MainActivityViewModel.Factory()
     }
-
-    /*private val requestVpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == RESULT_OK) {
-                VpnConnectService.startVpn(this)
-            }
-        }*/
 
     private var showPinLockScreen by mutableStateOf(false)
 
@@ -210,17 +184,6 @@ class MainActivity : BaseActivity() {
 
         observeLockState()
 
-       /* val filter = IntentFilter()
-        filter.addAction(AppConfig.BROADCAST_ACTION_ACTIVITY)
-        filter.addAction("com.anwang.safe.connect")
-        filter.addAction("com.anwang.safe.reconnect")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(mMsgReceiver, filter, RECEIVER_NOT_EXPORTED)
-        }else {
-            registerReceiver(mMsgReceiver, filter)
-        }
-
-        startVpn()*/
         startUpgradeVersion()
         App.accountManager.activeAccount
         Thread(
@@ -235,12 +198,6 @@ class MainActivity : BaseActivity() {
             },
             10000
         )
-        /*Handler(mainLooper).postDelayed(
-            Runnable {
-                SyncSafe4Tokens.getTokens()
-            },
-            40000
-        )*/
         viewModel.viewModelScope.launch {
             LockRecordManager.newProposalRecordState.collectLatest {
                 if (it && MMKV.defaultMMKV()?.decodeBool("not_hint_new_proposal", false) == false) {
@@ -335,69 +292,9 @@ class MainActivity : BaseActivity() {
     })*/
     }
 
-    /*private fun startVpn() {
-        if (!getSharedPreferences("vpnSetting", Context.MODE_PRIVATE).getBoolean(
-                "vpnOpen",
-                false
-            )
-        ) {
-            return
-        }
-        val intent = VpnService.prepare(this)
-        if (intent == null) {
-            VpnConnectService.startVpn(this)
-        } else {
-            requestVpnPermission.launch(intent)
-        }
-    }
-
-    private val mMsgReceiver = object : BroadcastReceiver() {
-        override fun onReceive(ctx: Context?, intent: Intent?) {
-            if (intent?.action == "com.anwang.safe.connect") {
-                Log.e("VpnConnectService", "connect node broadcast")
-                VpnConnectService.connectVpn(this@MainActivity)
-                return
-            }
-            if (intent?.action == "com.anwang.safe.reconnect") {
-                Log.e("VpnConnectService", "re connect node broadcast")
-                VpnConnectService.reConnectVpn(this@MainActivity)
-                return
-            }
-            when (intent?.getIntExtra("key", 0)) {
-                AppConfig.MSG_STATE_RUNNING -> {
-
-                    Log.e("VpnConnectService", "connect running")
-                }
-                AppConfig.MSG_STATE_NOT_RUNNING -> {
-                    Log.e("VpnConnectService", "connect not running")
-                    VpnConnectService.connecting = false
-                }
-                AppConfig.MSG_STATE_START_SUCCESS -> {
-                    Log.e("VpnConnectService", "connect success-")
-                    VpnConnectService.connecting = false
-                    // 测试是否能范围外网
-                    VpnConnectService.lookCheckVpnConnection(this@MainActivity)
-                    // 检查chain.anwang.com 是否可连接
-                    SafeNetWork.testAnWangConnect()
-                }
-                AppConfig.MSG_STATE_START_FAILURE -> {
-                    Log.e("VpnConnectService", "connect failure")
-                }
-                AppConfig.MSG_STATE_STOP_SUCCESS -> {
-                    Log.e("VpnConnectService", "stop success")
-                    VpnConnectService.startLoopCheckConnection = false
-                    VpnConnectService.connecting = false
-                }
-            }
-        }
-    }*/
-
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
-//        unregisterReceiver(mMsgReceiver)
-//        Utils.stopVService(this)
-//        VpnConnectService.startLoopCheckConnection = false
         LockRecordManager.exit()
     }
 
@@ -459,4 +356,3 @@ class MainActivity : BaseActivity() {
         return 0
     }
 }
-

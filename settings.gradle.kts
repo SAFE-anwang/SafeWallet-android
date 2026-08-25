@@ -19,9 +19,17 @@ dependencyResolutionManagement {
 rootProject.name = "SafeWallet"
 
 include(":app")
-
-include(":core")
 include(":ui")
+include(":walletkit")
+include(":walletkit-chain-zano")
+include(":walletkit-chain-monero")
+include(":walletkit-chain-zcash")
+include(":walletkit-chain-solana")
+include(":walletkit-chain-stellar")
+include(":walletkit-chain-ton")
+include(":walletkit-chain-thorchain")
+include(":walletkit-chain-bitcoin")
+include(":walletkit-chain-evm")
 include(":components:icons")
 include(":components:chartview")
 include(":subscriptions-core")

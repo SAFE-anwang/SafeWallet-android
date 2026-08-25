@@ -309,7 +309,6 @@ class SubscriptionServiceGooglePlay(
     }
 
     private fun addAcknowledgedPurchase(purchase: Purchase) {
-        Log.e("AAA", "addAcknowledgedPurchase $purchase")
         activeSubscriptions.addAll(
             purchase.products.mapNotNull { productId ->
                 predefinedSubscriptions

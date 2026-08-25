@@ -22,7 +22,7 @@
     </queries>
 
     <application
-        android:name=".core.App"
+        android:name=".MainApp"
         android:allowBackup="false"
         android:extractNativeLibs="true"
         android:icon="@mipmap/ic_app_color"
@@ -39,7 +39,7 @@
         android:allowAudioPlaybackCapture="true">
 
         <receiver
-            android:name=".widgets.MarketWidgetReceiver"
+            android:name="io.horizontalsystems.walletkit.widgets.MarketWidgetReceiver"
             android:exported="false">
 
             <intent-filter>
@@ -52,22 +52,13 @@
         </receiver>
 
         <activity
-            android:name=".widgets.MarketWidgetConfigurationActivity"
+            android:name="io.horizontalsystems.walletkit.widgets.MarketWidgetConfigurationActivity"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
         </activity>
 
-        <activity
-            android:name=".modules.qrscanner.QRScannerActivity"
-            android:screenOrientation="portrait" />
-        <activity
-            android:name=".modules.intro.IntroActivity"
-            android:screenOrientation="portrait" />
-        <activity
-            android:name=".modules.keystore.KeyStoreActivity"
-            android:screenOrientation="portrait" />
 
         <!--android:theme="@style/Theme.App.Starting"-->
         <activity
@@ -125,7 +116,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="https" />
-                <data android:host="@string/appLinksHost" />
+                <data android:host="${appLinksHost}" />
                 <data android:pathPrefix="/referral" />
             </intent-filter>
         </activity>

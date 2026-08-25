@@ -1,0 +1,42 @@
+package io.horizontalsystems.walletkit.modules.multiswap.sendtransaction
+
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.UnsupportedException
+import io.horizontalsystems.walletkit.core.chain.ChainRegistry
+import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.marketkit.models.Token
+
+object SendTransactionServiceFactory {
+    fun create(token: Token): AbstractSendTransactionService =
+        when (val blockchainType = token.blockchainType) {
+            BlockchainType.SafeFour,
+            BlockchainType.Ethereum,
+            BlockchainType.BinanceSmartChain,
+            BlockchainType.Polygon,
+            BlockchainType.Avalanche,
+            BlockchainType.Optimism,
+            BlockchainType.Base,
+            BlockchainType.ZkSync,
+            BlockchainType.ArbitrumOne,
+            BlockchainType.Gnosis,
+            BlockchainType.Fantom,
+                -> SendTransactionServiceEvm(blockchainType)
+
+            BlockchainType.Bitcoin,
+            BlockchainType.BitcoinCash,
+            BlockchainType.ECash,
+            BlockchainType.Litecoin,
+            BlockchainType.Dash,
+            BlockchainType.Safe,
+            BlockchainType.Dogecoin, -> {
+                SendTransactionServiceBtc(token)
+            }
+
+            BlockchainType.Tron -> {
+                SendTransactionServiceTron(token)
+            }
+
+            else -> ChainRegistry[blockchainType]?.sendTransactionService(token)
+                ?: throw UnsupportedException("")
+        }
+}

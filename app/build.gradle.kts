@@ -1,12 +1,9 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.parcelize)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.kotlin.compose)
-}
+    alias(libs.plugins.kotlin.compose) // MainActivity hosts the Compose nav entry
 
-ksp {
-    arg("room.schemaLocation", "$projectDir/schemas")
+    // Optional, provides the @Serialize annotation for autogeneration of Serializers.
+    alias(libs.plugins.jetbrains.kotlin.serialization)
 }
 
 kotlin {
@@ -15,6 +12,10 @@ kotlin {
     }
 }
 
+// buildConfigField expects a Java expression, so plain strings need embedded quotes
+fun com.android.build.api.dsl.VariantDimension.buildConfigFieldString(name: String, value: String) {
+    buildConfigField("String", name, "\"$value\"")
+}
 
 android {
     namespace = "io.horizontalsystems.bankwallet"
@@ -48,6 +49,19 @@ android {
         resValue("string", "walletConnectV1PeerMetaUrl", "https://unstoppable.money")
         resValue("string", "accountsBackupFileSalt", "Safe Wallet")
 
+        buildConfigFieldString("COMPANY_WEB_PAGE_LINK", "https://www.anwang.com")
+        buildConfigFieldString("APP_WEB_PAGE_LINK", "https://www.anwang.com")
+        buildConfigFieldString("ANALYTICS_LINK", "https://unstoppable.money/analytics")
+        buildConfigFieldString("APP_GITHUB_LINK", "https://github.com/SAFE-anwang/SafeWallet-android")
+        buildConfigFieldString("APP_TWITTER_LINK", "https://twitter.com/safeanwang")
+        buildConfigFieldString("APP_TELEGRAM_LINK", "tg://resolve?domain=safeanwang4")
+        buildConfigFieldString("REPORT_EMAIL", "foundation@anwang.com")
+        buildConfigFieldString("RELEASE_NOTES_URL", "https://api.github.com/repos/SAFE-anwang/SafeWallet-android/releases/tags/")
+        buildConfigFieldString("WALLET_CONNECT_APP_META_DATA_NAME", "Safe Wallet")
+        buildConfigFieldString("WALLET_CONNECT_APP_META_DATA_URL", "example.wallet")
+        buildConfigFieldString("WALLET_CONNECT_APP_META_DATA_ICON", "https://gblobscdn.gitbook.com/spaces%2F-LJJeCjcLrr53DcT1Ml7%2Favatar.png?alt=media")
+        buildConfigFieldString("THORCHAIN_API_KEY", "THORCHAIN_APIJ4R0S3UWZI8GEXTQ")
+
         buildConfigField("boolean", "FDROID_BUILD", "false")
 
         ndk {
@@ -57,7 +71,6 @@ android {
 
     buildFeatures {
         compose = true
-        viewBinding = true
         buildConfig = true
     }
 
@@ -80,15 +93,15 @@ android {
     productFlavors {
         create("base") {
             dimension = "distribution"
-            resValue("string", "uswapApiKey", uswapApiKeyAndroid)
-            resValue("string", "oneInchPartnerFeeAddress", oneInchFeeAddressAndroid)
+            buildConfigFieldString("USWAP_API_KEY", uswapApiKeyAndroid)
+            buildConfigFieldString("ONE_INCH_PARTNER_FEE_ADDRESS", oneInchFeeAddressAndroid)
         }
 
         create("fdroid") {
             dimension = "distribution"
             buildConfigField("boolean", "FDROID_BUILD", "true")
-            resValue("string", "uswapApiKey", uswapApiKeyFdroid)
-            resValue("string", "oneInchPartnerFeeAddress", oneInchFeeAddressFdroid)
+            buildConfigFieldString("USWAP_API_KEY", uswapApiKeyFdroid)
+            buildConfigFieldString("ONE_INCH_PARTNER_FEE_ADDRESS", oneInchFeeAddressFdroid)
         }
 
         create("fdroidCi") {
@@ -96,8 +109,8 @@ android {
             applicationIdSuffix = ".fdroidci"
             buildConfigField("boolean", "FDROID_BUILD", "true")
             signingConfig = signingConfigs.getByName("test")
-            resValue("string", "uswapApiKey", uswapApiKeyFdroid)
-            resValue("string", "oneInchPartnerFeeAddress", oneInchFeeAddressFdroid)
+            buildConfigFieldString("USWAP_API_KEY", uswapApiKeyFdroid)
+            buildConfigFieldString("ONE_INCH_PARTNER_FEE_ADDRESS", oneInchFeeAddressFdroid)
         }
 
         create("ci") {
@@ -105,9 +118,10 @@ android {
             applicationIdSuffix = ".appcenter"
             versionCode = System.getenv("BUILD_NUMBER")?.toIntOrNull() ?: defaultConfig.versionCode
             signingConfig = signingConfigs.getByName("test")
-            resValue("string", "appLinksHost", "dev.unstoppable.money")
-            resValue("string", "uswapApiKey", uswapApiKeyAndroid)
-            resValue("string", "oneInchPartnerFeeAddress", oneInchFeeAddressAndroid)
+            buildConfigFieldString("APP_LINKS_HOST", "dev.unstoppable.money")
+            manifestPlaceholders["appLinksHost"] = "dev.unstoppable.money"
+            buildConfigFieldString("USWAP_API_KEY", uswapApiKeyAndroid)
+            buildConfigFieldString("ONE_INCH_PARTNER_FEE_ADDRESS", oneInchFeeAddressAndroid)
         }
     }
 
@@ -171,6 +185,34 @@ android {
             resValue("string", "hashDitBaseUrl", "https://service.hashdit.io/v2/hashdit/")
             resValue("string", "hashDitApiKey", "aGMkgODYiUFtTYrSRcEZsIfPHeASOlGYXClJZNWF")
             resValue("string", "uswapApiBaseUrl", "https://swap-dev.unstoppable.money/api/v2/")
+
+            buildConfigFieldString("APP_LINKS_HOST", "dev.unstoppable.money")
+            manifestPlaceholders["appLinksHost"] = "dev.unstoppable.money"
+            buildConfigFieldString("TWITTER_BEARER_TOKEN", "AAAAAAAAAAAAAAAAAAAAAP78uAEAAAAA4CGDcoRHAaZvoc3B4Yib%2FdTYobc%3Ds9JR94JpMz4GNjucPrqteBiQ0IJAajm41locTKcX3GW5zZuzS2")
+            buildConfigFieldString("ETHERSCAN_KEY", "GKNHXT22ED7PRVCKZATFZQD1YI7FK9AAYE")
+            buildConfigFieldString("BSCSCAN_KEY", "C4VUBXUJW871MFBD7EPD66VEZRGGPUTPM8")
+            buildConfigFieldString("OTHER_SCAN_KEY", "FU7CYEXQEUSMXJJF8MZR6BNRMP9XT8S9CP")
+            buildConfigFieldString("GUIDES_URL", "https://raw.githubusercontent.com/horizontalsystems/blockchain-crypto-guides/develop/index.json")
+            buildConfigFieldString("EDU_URL", "https://raw.githubusercontent.com/horizontalsystems/Unstoppable-Wallet-Website/refs/tags/v1.4/src/edu.json")
+            buildConfigFieldString("FAQ_URL", "https://raw.githubusercontent.com/horizontalsystems/Unstoppable-Wallet-Website/master/src/faq.json")
+            buildConfigFieldString("COINS_JSON_URL", "https://raw.githubusercontent.com/horizontalsystems/cryptocurrencies/master/coins.json")
+            buildConfigFieldString("PROVIDER_COINS_JSON_URL", "https://raw.githubusercontent.com/horizontalsystems/cryptocurrencies/master/provider.coins.json")
+            buildConfigFieldString("MARKET_API_BASE_URL", "https://api-dev.blocksdecoded.com")
+            buildConfigFieldString("MARKET_API_KEY", "IQf1uAjkthZp1i2pYzkXFDom")
+            buildConfigFieldString("OPEN_SEA_API_KEY", "bfbd6061a33e455c8581b594774fecb3")
+            buildConfigFieldString("WALLET_CONNECT_V2_KEY", "d98d5186f513a943fbbff4a755957fbf")
+            buildConfigFieldString("SOLANA_ALCHEMY_API_KEY", "PKgWxOMarrHgyMESGjIkJ,BOlzgqJUeGYe5E7K613Fm")
+            buildConfigFieldString("SOLANA_JUPITER_API_KEY", "ec901a97-0375-45b1-8b7d-da1ea9934cb0")
+            buildConfigFieldString("TRONGRID_API_KEYS", "8f5ae2c8-8012-42a8-b0ca-ffc2741f6a29,578aa64f-a79f-4ee8-86e9-e9860e2d050a,1e92f1fc-41f8-401f-a7f6-5b719b6f1280,d1511874-1547-48df-9536-a32cc85949ac,cec10562-8f2f-44a8-a0f6-245842bc6758,33374494-8060-447e-8367-90c5efd4ed95")
+            buildConfigFieldString("UDN_API_KEY", "r2phzgatt_zt9-hd_wyvdjrdsrimnxgokm7knyag1malzgcz")
+            buildConfigFieldString("ONE_INCH_API_KEY", "ElyK7s22HR0JD78CEXVPnpZA8UyuUwIl")
+            buildConfigFieldString("BLOCKS_DECODED_ETHEREUM_RPC", "https://ethereum-mainnet.core.chainstack.com/a1911ee247f4f8de22c1f4e55865f616")
+            buildConfigFieldString("CHAINALYSIS_BASE_URL", "https://public.chainalysis.com/api/v1/")
+            buildConfigFieldString("CHAINALYSIS_API_KEY", "928bb256db73f1cb93e1b3366a145d9fbe06e28581c8b665b82ad70bbfef1db4")
+            buildConfigFieldString("HASH_DIT_BASE_URL", "https://service.hashdit.io/v2/hashdit/")
+            buildConfigFieldString("HASH_DIT_API_KEY", "aGMkgODYiUFtTYrSRcEZsIfPHeASOlGYXClJZNWF")
+            buildConfigFieldString("USWAP_API_BASE_URL", "https://swap-dev.unstoppable.money/api/v2/")
+            buildConfigField("int", "SWAP_FEE_BPS", "25")
         }
 
 
@@ -235,6 +277,34 @@ android {
             resValue("string", "hashDitBaseUrl", "https://service.hashdit.io/v2/hashdit/")
             resValue("string", "hashDitApiKey", "aGMkgODYiUFtTYrSRcEZsIfPHeASOlGYXClJZNWF")
             resValue("string", "uswapApiBaseUrl", "https://swap-api.unstoppable.money/v2/")
+
+            buildConfigFieldString("APP_LINKS_HOST", "unstoppable.money")
+            manifestPlaceholders["appLinksHost"] = "unstoppable.money"
+            buildConfigFieldString("TWITTER_BEARER_TOKEN", "AAAAAAAAAAAAAAAAAAAAAP78uAEAAAAA4CGDcoRHAaZvoc3B4Yib%2FdTYobc%3Ds9JR94JpMz4GNjucPrqteBiQ0IJAajm41locTKcX3GW5zZuzS2")
+            buildConfigFieldString("ETHERSCAN_KEY", "IEXTB9RE7MUV2UQ9X238RP146IEJB1J5HS,27S4V3GYJGMCPWQZ2T4SF9355QBQYQ3FI7,YK4KEA3TANM8KZ5J6E2Q1ZIM6YDM8TEABM,FU7CYEXQEUSMXJJF8MZR6BNRMP9XT8S9CP")
+            buildConfigFieldString("BSCSCAN_KEY", "FQ2HSNNEHVG71U96P1TF3WF9RTF6AF5MRA,G6K8VZDWYSJHTCRURRITFZ2ZWV48GRGTZQ,R396MSJNCKX2YK4EIMP3EWYAW21NSVMXRN,8QW2JNMPHPUPAACFGXZ3A5PVQY6PBCJPEG")
+            buildConfigFieldString("OTHER_SCAN_KEY", "Y855XHV4XKUC9DTRM2ZQG8XAQ96EJV221Q,43DEJEEMA1P81YAU555A1TECRY5FPIWCFH")
+            buildConfigFieldString("GUIDES_URL", "https://raw.githubusercontent.com/horizontalsystems/blockchain-crypto-guides/v1.2/index.json")
+            buildConfigFieldString("EDU_URL", "https://raw.githubusercontent.com/horizontalsystems/Unstoppable-Wallet-Website/refs/tags/v1.4/src/edu.json")
+            buildConfigFieldString("FAQ_URL", "https://raw.githubusercontent.com/horizontalsystems/Unstoppable-Wallet-Website/v1.3/src/faq.json")
+            buildConfigFieldString("COINS_JSON_URL", "https://raw.githubusercontent.com/horizontalsystems/cryptocurrencies/v0.21/coins.json")
+            buildConfigFieldString("PROVIDER_COINS_JSON_URL", "https://raw.githubusercontent.com/horizontalsystems/cryptocurrencies/v0.21/provider.coins.json")
+            buildConfigFieldString("MARKET_API_BASE_URL", "https://api.blocksdecoded.com")
+            buildConfigFieldString("MARKET_API_KEY", "IQf1uAjkthZp1i2pYzkXFDom")
+            buildConfigFieldString("OPEN_SEA_API_KEY", "bfbd6061a33e455c8581b594774fecb3")
+            buildConfigFieldString("WALLET_CONNECT_V2_KEY", "d98d5186f513a943fbbff4a755957fbf")
+            buildConfigFieldString("SOLANA_ALCHEMY_API_KEY", "BOlzgqJUeGYe5E7K613Fm,Vmt7ucAGIMEux_c43Qqqf,uCordWq3EOD800awDx1kb,1uAryzn6DOEVs5PIugeoR,PKgWxOMarrHgyMESGjIkJ")
+            buildConfigFieldString("SOLANA_JUPITER_API_KEY", "ec901a97-0375-45b1-8b7d-da1ea9934cb0")
+            buildConfigFieldString("TRONGRID_API_KEYS", "8f5ae2c8-8012-42a8-b0ca-ffc2741f6a29,578aa64f-a79f-4ee8-86e9-e9860e2d050a,1e92f1fc-41f8-401f-a7f6-5b719b6f1280,d1511874-1547-48df-9536-a32cc85949ac")
+            buildConfigFieldString("UDN_API_KEY", "r2phzgatt_zt9-hd_wyvdjrdsrimnxgokm7knyag1malzgcz")
+            buildConfigFieldString("ONE_INCH_API_KEY", "ElyK7s22HR0JD78CEXVPnpZA8UyuUwIl")
+            buildConfigFieldString("BLOCKS_DECODED_ETHEREUM_RPC", "https://ethereum-mainnet.core.chainstack.com/a1911ee247f4f8de22c1f4e55865f616")
+            buildConfigFieldString("CHAINALYSIS_BASE_URL", "https://public.chainalysis.com/api/v1/")
+            buildConfigFieldString("CHAINALYSIS_API_KEY", "928bb256db73f1cb93e1b3366a145d9fbe06e28581c8b665b82ad70bbfef1db4")
+            buildConfigFieldString("HASH_DIT_BASE_URL", "https://service.hashdit.io/v2/hashdit/")
+            buildConfigFieldString("HASH_DIT_API_KEY", "aGMkgODYiUFtTYrSRcEZsIfPHeASOlGYXClJZNWF")
+            buildConfigFieldString("USWAP_API_BASE_URL", "https://swap-api.unstoppable.money/v2/")
+            buildConfigField("int", "SWAP_FEE_BPS", "100")
         }
     }
 
@@ -303,6 +373,18 @@ android {
 }
 
 dependencies {
+    // Upstream refactor: core wallet code lives in :walletkit and chain modules
+    implementation(project(":walletkit"))
+    implementation(project(":walletkit-chain-zano"))
+    implementation(project(":walletkit-chain-monero"))
+    implementation(project(":walletkit-chain-zcash"))
+    implementation(project(":walletkit-chain-solana"))
+    implementation(project(":walletkit-chain-stellar"))
+    implementation(project(":walletkit-chain-ton"))
+    implementation(project(":walletkit-chain-thorchain"))
+    implementation(project(":walletkit-chain-bitcoin"))
+    implementation(project(":walletkit-chain-evm"))
+
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
 
     // AndroidX Core
@@ -459,7 +541,6 @@ dependencies {
 
     // UI modules
 
-    implementation(project(":core"))
     implementation(project(":components:views"))
 //    implementation project(":components:snackbar")
     implementation(project(":components:icons"))
@@ -555,4 +636,13 @@ configurations.all {
     }
 
     exclude(group = "com.google.protobuf", module = "protobuf-java")
+}
+
+// Forward -PupdateParityFixture=true to the test JVM so ChainBehaviorParityTest can
+// regenerate its golden fixture (see walletkit/docs/Walletkit-Modularization-Plan.md).
+tasks.withType<Test>().configureEach {
+    systemProperty(
+        "updateParityFixture",
+        providers.gradleProperty("updateParityFixture").getOrElse("false")
+    )
 }

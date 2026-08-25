@@ -1,0 +1,533 @@
+package io.horizontalsystems.walletkit.entities
+
+import android.os.Parcelable
+import io.horizontalsystems.hdwalletkit.HDExtendedKey
+import io.horizontalsystems.hdwalletkit.HDWallet
+import io.horizontalsystems.hdwalletkit.Language
+import io.horizontalsystems.hdwalletkit.Mnemonic
+import io.horizontalsystems.hdwalletkit.WordList
+import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.marketkit.models.TokenType
+
+import io.horizontalsystems.walletkit.core.managers.PassphraseValidator
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.core.shorten
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.serializers.BigIntegerSerializer
+import kotlinx.parcelize.IgnoredOnParcel
+import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
+import org.consenlabs.tokencore.wallet.model.Metadata
+import org.consenlabs.tokencore.wallet.WalletManager
+import java.math.BigInteger
+import java.text.Normalizer
+
+@Serializable
+data class Account(
+    val id: String,
+    val name: String,
+    val type: AccountType,
+    val origin: AccountOrigin,
+    val level: Int,
+    val isBackedUp: Boolean = false,
+    val isFileBackedUp: Boolean = false,
+    val isAnBaoWallet: Boolean = false,
+    val isSafe3Wallet: Boolean = false,
+) : Parcelable {
+
+    val hasAnyBackup = isBackedUp || isFileBackedUp
+
+    val isWatchAccount: Boolean
+        get() = type.isWatchAccountType
+
+    val watchAccountAddress: String?
+        get() = type.watchAccountAddress
+
+    val nonStandard: Boolean by lazy {
+        if (type is AccountType.Mnemonic) {
+            val words = type.words.joinToString(separator = " ")
+            val passphrase = type.passphrase
+            val normalizedWords = words.normalizeNFKD()
+            val normalizedPassphrase = passphrase.normalizeNFKD()
+
+            when {
+                words != normalizedWords -> true
+                passphrase != normalizedPassphrase -> true
+                else -> try {
+                    Mnemonic().validateStrict(type.words)
+                    false
+                } catch (exception: Exception) {
+                    true
+                }
+            }
+        } else {
+            false
+        }
+    }
+
+    val nonRecommended: Boolean by lazy {
+        if (type is AccountType.Mnemonic) {
+            val englishWords = WordList.wordList(Language.English).validWords(type.words)
+            val standardPassphrase = PassphraseValidator().containsValidCharacters(type.passphrase)
+            !englishWords || !standardPassphrase
+        } else {
+            false
+        }
+    }
+
+    @IgnoredOnParcel
+    val manageCoinsAllowed: Boolean
+        get() = when (this.type) {
+            is AccountType.EvmAddress -> false
+            else -> true
+        }
+
+    override fun equals(other: Any?): Boolean {
+        if (other is Account) {
+            return id == other.id
+        }
+
+        return false
+    }
+
+    override fun hashCode(): Int {
+        return id.hashCode()
+    }
+}
+
+sealed class CexType {
+    class Binance(val apiKey: String, val secretKey: String) : CexType()
+
+    fun serialized() = when (this) {
+        is Binance -> listOf("binance", apiKey, secretKey).joinToString(dataSeparator)
+    }
+
+    fun sameType(other: CexType): Boolean {
+        return when (this) {
+            is Binance -> other is Binance
+        }
+    }
+
+    fun name(): String {
+        return when (this) {
+            is Binance -> "Binance"
+        }
+    }
+
+    companion object {
+        fun deserialize(value: String): CexType? {
+            val parts = value.split(dataSeparator)
+
+            return when (parts[0]) {
+                "binance" -> Binance(parts[1], parts[2])
+                else -> null
+            }
+
+        }
+
+        private val dataSeparator = "@"
+    }
+}
+
+@Serializable
+sealed class AccountType : Parcelable {
+
+    @Serializable
+    data class EvmAddress(val address: String) : AccountType()
+
+    @Serializable
+    data class SolanaAddress(val address: String) : AccountType()
+
+    @Serializable
+    data class TronAddress(val address: String) : AccountType()
+
+    @Serializable
+    data class TonAddress(val address: String) : AccountType()
+
+    @Serializable
+    data class StellarAddress(val address: String) : AccountType()
+
+    @Serializable
+    data class BitcoinAddress(
+        val address: String,
+        val blockchainType: BlockchainType,
+        val tokenType: TokenType,
+    ) : AccountType() {
+
+        val serialized: String
+            get() = "$address|${blockchainType.uid}|${tokenType.id}"
+
+        companion object {
+            fun fromSerialized(serialized: String): BitcoinAddress {
+                val split = serialized.split("|")
+                return BitcoinAddress(
+                    split[0],
+                    BlockchainType.fromUid(split[1]),
+                    TokenType.fromId(split[2])!!
+                )
+            }
+        }
+    }
+
+    @Serializable
+    data class MoneroWatchAccount(
+        val address: String,
+        val privateViewKey: String,
+        val restoreHeight: Long
+    ) : AccountType() {
+
+        val serialized: String
+            get() = "$address|$privateViewKey|$restoreHeight"
+
+        companion object {
+            fun fromSerialized(serialized: String): MoneroWatchAccount {
+                val split = serialized.split("|")
+                require(split.size == 3) { "Invalid Monero watch wallet serialization format" }
+                return MoneroWatchAccount(
+                    address = split[0],
+                    privateViewKey = split[1],
+                    restoreHeight = split[2].toLong()
+                )
+            }
+        }
+    }
+
+    @Serializable
+    @Parcelize
+    data class Mnemonic(
+        val words: List<String>,
+        val passphrase: String,
+        val isAnBaoWallet: Boolean = false,
+        val isSafe3Wallet: Boolean = false
+    ) : AccountType(), Parcelable {
+        @IgnoredOnParcel
+        val seed by lazy { Mnemonic().toSeed(words, passphrase) }
+
+        override fun equals(other: Any?): Boolean {
+            return other is Mnemonic
+                    && words.toTypedArray().contentEquals(other.words.toTypedArray())
+                    && passphrase == other.passphrase
+        }
+
+        override fun hashCode(): Int {
+            return words.toTypedArray().contentHashCode() + passphrase.hashCode()
+        }
+    }
+
+    // Monero legacy 25-word (Electrum-style) mnemonic. Unlike Mnemonic it encodes a raw
+    // ed25519 spend key, so no other blockchain can be derived from it; the passphrase is
+    // wallet2's seed offset, not a BIP39 passphrase.
+    @Serializable
+    data class MoneroMnemonic(val words: List<String>, val passphrase: String) : AccountType() {
+        override fun equals(other: Any?): Boolean {
+            return other is MoneroMnemonic
+                    && words.toTypedArray().contentEquals(other.words.toTypedArray())
+                    && passphrase == other.passphrase
+        }
+
+        override fun hashCode(): Int {
+            return words.toTypedArray().contentHashCode() + passphrase.hashCode()
+        }
+    }
+
+    @Serializable
+    data class StellarSecretKey(val key: String) : AccountType() {
+        override fun equals(other: Any?): Boolean {
+            return other is StellarSecretKey && key == other.key
+        }
+
+        override fun hashCode(): Int {
+            return key.hashCode()
+        }
+    }
+
+    @Serializable
+    data class EvmPrivateKey(@Serializable(with = BigIntegerSerializer::class) val key: BigInteger) : AccountType() {
+        override fun equals(other: Any?): Boolean {
+            return other is EvmPrivateKey && key == other.key
+        }
+
+        override fun hashCode(): Int {
+            return key.hashCode()
+        }
+    }
+    @Serializable
+    data class TronPrivateKey(@Serializable(with = BigIntegerSerializer::class) val key: BigInteger) : AccountType() {
+        override fun equals(other: Any?): Boolean {
+            return other is TronPrivateKey && key == other.key
+        }
+
+        override fun hashCode(): Int {
+            return key.hashCode()
+        }
+    }
+
+    @Serializable
+    data class Passkey(val credentialId: String) : AccountType() {
+        override fun equals(other: Any?): Boolean {
+            return other is Passkey && credentialId == other.credentialId
+        }
+
+        override fun hashCode(): Int {
+            return credentialId.hashCode()
+        }
+    }
+
+    @Serializable
+    data class HdExtendedKey(val keySerialized: String) : AccountType() {
+        val hdExtendedKey: HDExtendedKey
+            get() = HDExtendedKey(keySerialized)
+
+        override fun equals(other: Any?): Boolean {
+            return other is HdExtendedKey && keySerialized.contentEquals(other.keySerialized)
+        }
+
+        override fun hashCode(): Int {
+            return keySerialized.hashCode()
+        }
+    }
+
+    @Parcelize
+    data class PrivateKey(val key: ByteArray) : AccountType() {
+        override fun equals(other: Any?): Boolean {
+            return other is PrivateKey && key.contentEquals(other.key)
+        }
+
+        override fun hashCode(): Int {
+            return key.contentHashCode()
+        }
+
+        fun getAddress(coinType: String): String {
+            val mateType = when(coinType) {
+                "BTC" -> "BITCOIN"
+                "ETH" -> "ETHEREUM"
+                else -> "ETHEREUM"
+            }
+            val meta = Metadata(mateType, "MAINNET", "", "")
+            val privateKey = String(key)
+            return WalletManager.getAddressFromPrivateKey(meta,
+                privateKey, "")
+        }
+    }
+
+    @Parcelize
+    enum class Derivation(val value: String) : Parcelable {
+        bip44("bip44"),
+        bip49("bip49"),
+        bip84("bip84"),
+        bip86("bip86");
+
+        val recommended: String
+            get() = when (this) {
+                bip84 -> " " + Translator.getString(R.string.Restore_Bip_Recommended)
+                else -> ""
+            }
+
+        val addressType: String
+            get() = when (this) {
+                bip44 -> "Legacy"
+                bip49 -> "SegWit"
+                bip84 -> "Native SegWit"
+                bip86 -> "Taproot"
+            }
+
+        val rawName: String
+            get() = when (this) {
+                bip44 -> "BIP 44"
+                bip49 -> "BIP 49"
+                bip84 -> "BIP 84"
+                bip86 -> "BIP 86"
+            }
+
+        val purpose: HDWallet.Purpose
+            get() = when (this) {
+                bip44 -> HDWallet.Purpose.BIP44
+                bip49 -> HDWallet.Purpose.BIP49
+                bip84 -> HDWallet.Purpose.BIP84
+                bip86 -> HDWallet.Purpose.BIP86
+            }
+
+        val order: Int
+            get() = when (this) {
+                bip84 -> 0
+                bip86 -> 1
+                bip49 -> 2
+                bip44 -> 3
+            }
+
+        companion object {
+            val default = bip84
+            private val map = values().associateBy(Derivation::value)
+
+            fun fromString(value: String?): Derivation? = map[value]
+        }
+    }
+
+    val description: String
+        get() = when (this) {
+            is Mnemonic -> {
+                val count = words.size
+
+                if (passphrase.isNotBlank()) {
+                    Translator.getString(R.string.ManageAccount_NWordsWithPassphrase, count)
+                } else {
+                    Translator.getString(R.string.ManageAccount_NWords, count)
+                }
+            }
+            is MoneroMnemonic -> {
+                if (passphrase.isNotBlank()) {
+                    Translator.getString(R.string.ManageAccount_NWordsWithPassphrase, words.size)
+                } else {
+                    Translator.getString(R.string.ManageAccount_NWords, words.size)
+                }
+            }
+            is BitcoinAddress -> "BTC Address"
+            is EvmAddress -> "EVM Address"
+            is SolanaAddress -> "Solana Address"
+            is TronAddress -> "Tron Address"
+            is TonAddress -> "Ton Address"
+            is StellarAddress -> "Stellar Address"
+            is EvmPrivateKey -> "EVM Private Key"
+            is TronPrivateKey -> "TRON Private Key"
+            is Passkey -> "Passkey"
+            is StellarSecretKey -> "Stellar Secret Key"
+            is MoneroWatchAccount -> "Monero Watch Wallet"
+            is HdExtendedKey -> {
+                when (this.hdExtendedKey.derivedType) {
+                    HDExtendedKey.DerivedType.Master -> "BIP32 Root Key"
+                    HDExtendedKey.DerivedType.Account -> {
+                        if (hdExtendedKey.isPublic) {
+                            "Account xPubKey"
+                        } else {
+                            "Account xPrivKey"
+                        }
+                    }
+                    else -> ""
+                }
+            }
+            is PrivateKey -> Translator.getString(R.string.ManageAccount_Private_Key)
+        }
+
+    val supportedDerivations: List<Derivation>
+        get() = when (this) {
+            is Mnemonic -> {
+                listOf(Derivation.bip44, Derivation.bip49, Derivation.bip84, Derivation.bip86)
+            }
+            is HdExtendedKey -> {
+                hdExtendedKey.purposes.map { it.derivation }
+            }
+            else -> emptyList()
+        }
+
+    val dogeCoiSupportedDerivations: List<Derivation>
+        get() = when (this) {
+            is Mnemonic -> {
+                listOf(Derivation.bip44)
+            }
+            is HdExtendedKey -> {
+                hdExtendedKey.purposes.map { it.derivation }
+            }
+            else -> emptyList()
+        }
+
+    val hideZeroBalances: Boolean
+        get() = false
+
+    val detailedDescription: String
+        get() = when (this) {
+            is EvmAddress -> this.address.shorten()
+            is SolanaAddress -> this.address.shorten()
+            is TronAddress -> this.address.shorten()
+            is TonAddress -> this.address.shorten()
+            is StellarAddress -> this.address.shorten()
+            is BitcoinAddress -> this.address.shorten()
+            is MoneroWatchAccount -> this.address.shorten()
+            else -> this.description
+        }
+
+    val canAddTokens: Boolean
+        get() = when (this) {
+            is Mnemonic, is EvmPrivateKey -> true
+            else -> false
+        }
+
+    val supportsWalletConnect: Boolean
+        get() = when (this) {
+            is Mnemonic, is EvmPrivateKey -> true
+            else -> false
+        }
+
+    val isWatchAccountType: Boolean
+        get() = when (this) {
+            is EvmAddress -> true
+            is SolanaAddress -> true
+            is TronAddress -> true
+            is TonAddress -> true
+            is StellarAddress -> true
+            is BitcoinAddress -> true
+            is HdExtendedKey -> hdExtendedKey.isPublic
+            is MoneroWatchAccount -> true
+            else -> false
+        }
+
+    val watchAccountAddress: String?
+        get() = when (this) {
+            is EvmAddress -> address
+            is SolanaAddress -> address
+            is TronAddress -> address
+            is TonAddress -> address
+            is StellarAddress -> address
+            is BitcoinAddress -> address
+            is HdExtendedKey -> keySerialized
+            is MoneroWatchAccount -> address
+            else -> null
+        }
+
+    fun evmAddress(chain: Chain) = when (this) {
+        is Mnemonic -> Signer.address(seed, chain, isAnBaoWallet, isSafe3Wallet)
+        is EvmPrivateKey -> Signer.address(key)
+        else -> null
+    }
+
+    fun sign(message: ByteArray, isLegacy: Boolean = false): ByteArray? {
+        val signer = when (this) {
+            is Mnemonic -> {
+                Signer.getInstance(seed, App.evmBlockchainManager.getChain(BlockchainType.Ethereum), isAnBaoWallet, isSafe3Wallet)
+            }
+            is EvmPrivateKey -> {
+                Signer.getInstance(key, App.evmBlockchainManager.getChain(BlockchainType.Ethereum))
+            }
+            else -> null
+        } ?: return null
+
+        return if (isLegacy) {
+            signer.signByteArrayLegacy(message)
+        } else {
+            signer.signByteArray(message)
+        }
+    }
+}
+
+val HDWallet.Purpose.derivation: AccountType.Derivation
+    get() = when (this) {
+        HDWallet.Purpose.BIP44 -> AccountType.Derivation.bip44
+        HDWallet.Purpose.BIP49 -> AccountType.Derivation.bip49
+        HDWallet.Purpose.BIP84 -> AccountType.Derivation.bip84
+        HDWallet.Purpose.BIP86 -> AccountType.Derivation.bip86
+    }
+
+val HDWallet.Purpose.tokenTypeDerivation: TokenType.Derivation
+    get() = when (this) {
+        HDWallet.Purpose.BIP44 -> TokenType.Derivation.Bip44
+        HDWallet.Purpose.BIP49 -> TokenType.Derivation.Bip49
+        HDWallet.Purpose.BIP84 -> TokenType.Derivation.Bip84
+        HDWallet.Purpose.BIP86 -> TokenType.Derivation.Bip86
+    }
+
+@Serializable
+enum class AccountOrigin(val value: String) {
+    Created("Created"),
+    Restored("Restored");
+}
+
+fun String.normalizeNFKD(): String = Normalizer.normalize(this, Normalizer.Form.NFKD)
