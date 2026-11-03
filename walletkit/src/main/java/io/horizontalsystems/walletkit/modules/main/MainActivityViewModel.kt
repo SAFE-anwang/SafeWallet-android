@@ -5,6 +5,10 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import androidx.navigation3.runtime.NavBackStack
+import io.horizontalsystems.walletkit.IKeyStoreManager
+import io.horizontalsystems.walletkit.modules.nav3.HSPage
+import io.horizontalsystems.walletkit.ISystemInfoManager
 
 import io.horizontalsystems.core.IKeyStoreManager
 import io.horizontalsystems.core.ISystemInfoManager
@@ -26,6 +30,9 @@ import io.horizontalsystems.walletkit.modules.safe4.node.LockRecordManager
 import io.horizontalsystems.walletkit.modules.safe4.safeprice.SRC20InfoService
 import io.horizontalsystems.walletkit.modules.walletconnect.WCDelegate
 import io.horizontalsystems.walletkit.security.KeyStoreValidationError
+import io.horizontalsystems.dapp.core.HSDAppEvent
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,6 +52,13 @@ class MainActivityViewModel(
 
     var mainShowedOnce = localStorage.mainShowedOnceFlow.value
 
+    // The navigation back stack. Held here rather than in saved state on purpose: it
+    // survives rotation with the view model, and dies with the process. Inner pages depend
+    // on live state that a killed process loses (view models of the pages beneath them,
+    // adapters built only once the wallets load), so restoring them would crash or show a
+    // flow with its inputs gone; a fresh process starts at the root instead.
+    var navBackStack: NavBackStack<HSPage>? = null
+
     override fun createState() = MainUIState(
         mainShowedOnce = mainShowedOnce
     )
@@ -58,7 +72,10 @@ class MainActivityViewModel(
         }
 
         viewModelScope.launch {
-            userManager.currentUserLevelFlow.collect {
+            // Only a change of user level sends the app back to the main screen. The StateFlow's
+            // current value replays on every activity start and would pop a page opened on
+            // launch (a widget deeplink, or a restored back stack).
+            userManager.currentUserLevelFlow.drop(1).collect {
                 navigateToMainLiveData.postValue(UUID.randomUUID().toString())
             }
         }
@@ -93,46 +110,19 @@ class MainActivityViewModel(
     }
 
     fun validate() {
-        KeystoreAuthLogger.info("MainVM", "validate() called | systemLockOff=${systemInfoManager.isSystemLockOff}")
-
         if (systemInfoManager.isSystemLockOff) {
-            KeystoreAuthLogger.warning("MainVM", "No system lock set")
             throw MainScreenValidationError.NoSystemLock()
         }
 
         try {
-            KeystoreAuthLogger.info("MainVM", "Calling keyStoreManager.validateKeyStore()...")
             keyStoreManager.validateKeyStore()
-            // Reset retry counter on successful validation
-            KeystoreAuthLogger.info("MainVM", "validateKeyStore() PASSED | resetting retryCount from $keyStoreAuthRetryCount to 0")
-            keyStoreAuthRetryCount = 0
         } catch (e: KeyStoreValidationError.UserNotAuthenticated) {
-            keyStoreAuthRetryCount++
-            KeystoreAuthLogger.warning("MainVM", "validateKeyStore() → UserNotAuthenticated | retryCount=$keyStoreAuthRetryCount/$MAX_KEYSTORE_AUTH_RETRY", e)
-            if (keyStoreAuthRetryCount > MAX_KEYSTORE_AUTH_RETRY) {
-                KeystoreAuthLogger.error("MainVM", "Retry count EXCEEDED max ($MAX_KEYSTORE_AUTH_RETRY) | throwing KeystoreRuntimeException")
-                throw MainScreenValidationError.KeystoreRuntimeException()
-            }
             throw MainScreenValidationError.UserAuthentication()
         } catch (e: KeyStoreValidationError.KeyIsInvalid) {
-            KeystoreAuthLogger.warning("MainVM", "validateKeyStore() → KeyIsInvalid", e)
             throw MainScreenValidationError.KeyInvalidated()
         } catch (e: RuntimeException) {
-            KeystoreAuthLogger.error("MainVM", "validateKeyStore() → RuntimeException", e)
             throw MainScreenValidationError.KeystoreRuntimeException()
         }
-
-        if (accountManager.isAccountsEmpty && !localStorage.mainShowedOnce) {
-            KeystoreAuthLogger.info("MainVM", "accounts empty & first launch → Welcome")
-            throw MainScreenValidationError.Welcome()
-        }
-
-        KeystoreAuthLogger.info("MainVM", "validate() ALL CHECKS PASSED")
-    }
-
-    companion object {
-        private const val MAX_KEYSTORE_AUTH_RETRY = 3
-        private var keyStoreAuthRetryCount = 0
     }
 
     fun onNavigatedToMain() {

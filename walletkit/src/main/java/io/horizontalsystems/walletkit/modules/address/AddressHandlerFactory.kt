@@ -111,7 +111,11 @@ class AddressHandlerFactory(
 
     private fun domainHandlers(blockchainType: BlockchainType): List<IAddressHandler> {
         val udnHandler = AddressHandlerUdn(TokenQuery(blockchainType, TokenType.Native), null, udnApiKey)
-        val domainAddressHandlers = mutableListOf<IAddressHandler>(udnHandler)
+        // Chain-specific name services go first: they reject foreign input without a network
+        // call, whereas ENS and UDN attempt a remote lookup for any dotted name.
+        val domainAddressHandlers = mutableListOf<IAddressHandler>()
+        domainAddressHandlers.addAll(ChainRegistry[blockchainType]?.domainAddressHandlers().orEmpty())
+        domainAddressHandlers.add(udnHandler)
         when (blockchainType) {
             BlockchainType.SafeFour,
             BlockchainType.Ethereum,
@@ -121,6 +125,8 @@ class AddressHandlerFactory(
             BlockchainType.Optimism,
             BlockchainType.Base,
             BlockchainType.ZkSync,
+            BlockchainType.RobinhoodChain,
+            BlockchainType.Arc,
             BlockchainType.Gnosis,
             BlockchainType.Fantom,
             BlockchainType.ArbitrumOne -> {
@@ -129,7 +135,6 @@ class AddressHandlerFactory(
 
             else -> {}
         }
-        domainAddressHandlers.addAll(ChainRegistry[blockchainType]?.domainAddressHandlers().orEmpty())
         return domainAddressHandlers
     }
 

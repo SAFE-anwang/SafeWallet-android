@@ -112,6 +112,10 @@ class LocalStorageManager(
     private val SAFE4_TEST_NET = "safe4_test_net"
     private val USWAP_SUSPENSIONS = "uswap_suspensions"
     private val USWAP_SUSPENSIONS_SYNC_TIME = "uswap_suspensions_sync_time"
+    private val USWAP_EXECUTION_TYPES = "uswap_execution_types"
+    private val USWAP_ROUTE_SCORES = "uswap_route_scores"
+    private val PRIVATE_SEND_PROVIDER_IDS = "private_send_provider_ids"
+    private val PRIVATE_SEND_PROVIDER_IDS_SYNC_TIME = "private_send_provider_ids_sync_time"
 
     private val coroutineScope = CoroutineScope(Dispatchers.Default)
     private val _utxoExpertModeEnabledFlow = MutableStateFlow(preferences.getBoolean(UTXO_EXPERT_MODE, false))
@@ -177,10 +181,37 @@ class LocalStorageManager(
             preferences.edit { putString(USWAP_SUSPENSIONS, value) }
         }
 
+    override var uSwapExecutionTypes: String?
+        get() = preferences.getString(USWAP_EXECUTION_TYPES, null)
+        set(value) {
+            preferences.edit { putString(USWAP_EXECUTION_TYPES, value) }
+        }
+
+    override var uSwapRouteScores: String?
+        get() = preferences.getString(USWAP_ROUTE_SCORES, null)
+        set(value) {
+            preferences.edit { putString(USWAP_ROUTE_SCORES, value) }
+        }
+
     override var uSwapSuspensionsSyncTime: Long
         get() = preferences.getLong(USWAP_SUSPENSIONS_SYNC_TIME, 0)
         set(value) {
             preferences.edit { putLong(USWAP_SUSPENSIONS_SYNC_TIME, value) }
+        }
+
+    // Confidential provider ids as JSON, cached so a cold launch keeps offering private send
+    // until the next sync. Null means never stored, which is what makes the manager sync
+    // regardless of the interval.
+    override var privateSendProviderIds: String?
+        get() = preferences.getString(PRIVATE_SEND_PROVIDER_IDS, null)
+        set(value) {
+            preferences.edit { putString(PRIVATE_SEND_PROVIDER_IDS, value) }
+        }
+
+    override var privateSendProviderIdsSyncTime: Long
+        get() = preferences.getLong(PRIVATE_SEND_PROVIDER_IDS_SYNC_TIME, 0)
+        set(value) {
+            preferences.edit { putLong(PRIVATE_SEND_PROVIDER_IDS_SYNC_TIME, value) }
         }
 
     override var zcashAccountIds: Set<String>
@@ -617,6 +648,13 @@ class LocalStorageManager(
             balanceTabButtonsEnabledFlow.update { value }
         }
 
+    override var chartButtonEnabled: Boolean
+        get() = preferences.getBoolean("chartButtonEnabled", true)
+        set(value) {
+            preferences.edit { putBoolean("chartButtonEnabled", value) }
+            chartButtonEnabledFlow.update { value }
+        }
+
     override var amountRoundingEnabled: Boolean
         get() = preferences.getBoolean("amountRoundingEnabled", true)
         set(value) {
@@ -625,6 +663,7 @@ class LocalStorageManager(
         }
 
     override val balanceTabButtonsEnabledFlow = MutableStateFlow(balanceTabButtonsEnabled)
+    override val chartButtonEnabledFlow = MutableStateFlow(chartButtonEnabled)
     override val amountRoundingEnabledFlow = MutableStateFlow(amountRoundingEnabled)
 
     override var personalSupportEnabled: Boolean

@@ -36,12 +36,9 @@ object TransactionInfoModule {
                 App.balanceHiddenManager.balanceHidden,
             )
             val factory = TransactionInfoViewItemFactory(
-                App.numberFormatter,
-                Translator,
-                DateHelper,
-                App.evmLabelManager,
-                transactionSource.blockchain.type.resendable,
-                App.contactsRepository,
+                // Speeding up or cancelling replaces the transaction, which means signing a new
+                // one — out of reach for a watch account, however replaceable the chain is.
+                transactionSource.blockchain.type.resendable && !transactionSource.account.isWatchAccount,
                 transactionSource.blockchain.type
             )
 
@@ -75,6 +72,6 @@ data class TransactionInfoItem(
 val BlockchainType.resendable: Boolean
     get() =
         when (this) {
-            BlockchainType.Optimism, BlockchainType.Base, BlockchainType.ZkSync, BlockchainType.ArbitrumOne -> false
+            BlockchainType.Optimism, BlockchainType.Base, BlockchainType.ZkSync, BlockchainType.RobinhoodChain, BlockchainType.Arc, BlockchainType.ArbitrumOne -> false
             else -> true
         }

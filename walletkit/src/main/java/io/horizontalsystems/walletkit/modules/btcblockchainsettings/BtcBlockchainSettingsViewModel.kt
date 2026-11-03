@@ -36,7 +36,7 @@ class BtcBlockchainSettingsViewModel(
 
     init {
         viewModelScope.launch {
-            service.hasChangesObservable.asFlow().collect {
+            service.hasChangesFlow.collect {
                 saveButtonEnabled = it
                 syncRestoreModeState()
             }

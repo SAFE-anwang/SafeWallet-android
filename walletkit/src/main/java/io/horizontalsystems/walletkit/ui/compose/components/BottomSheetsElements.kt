@@ -23,6 +23,8 @@ import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.modules.theme.ThemeType
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.uiv3.components.controls.HSButton
+import io.horizontalsystems.walletkit.uiv3.components.controls.ButtonVariant
 
 @Composable
 fun BottomSheetsElementsButtons(
@@ -36,7 +38,7 @@ fun BottomSheetsElementsButtons(
     ) {
         HsDivider()
         Spacer(modifier = Modifier.height(15.dp))
-        ButtonPrimaryYellow(
+        HSButton(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .fillMaxWidth(),
@@ -45,7 +47,8 @@ fun BottomSheetsElementsButtons(
         )
         buttonDefaultText?.let {
             Spacer(modifier = Modifier.height(16.dp))
-            ButtonPrimaryDefault(
+            HSButton(
+                variant = ButtonVariant.Secondary,
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .fillMaxWidth(),

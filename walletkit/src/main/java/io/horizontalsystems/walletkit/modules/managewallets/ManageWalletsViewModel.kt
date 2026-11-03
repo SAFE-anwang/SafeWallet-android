@@ -9,6 +9,7 @@ import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.walletkit.core.customCoinUid
 import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
+import io.horizontalsystems.walletkit.core.order
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.core.supported
 import io.horizontalsystems.walletkit.core.supportedCoinManager
@@ -39,7 +40,8 @@ class ManageWalletsViewModel(
     private var searchQuery = ""
     private val allTab = SelectChainTab(title = Translator.getString(R.string.Market_All), null)
     private var selectedChainTab: SelectChainTab = allTab
-    private var availableBlockchainTypes: List<BlockchainType>? = BlockchainType.supportedCoinManager
+    private var availableBlockchainTypes: List<BlockchainType>? =
+        BlockchainType.supportedCoinManager.sortedBy { it.order }
 
     val addTokenEnabled: Boolean
         get() = service.accountType?.canAddTokens ?: false
@@ -80,10 +82,8 @@ class ManageWalletsViewModel(
     }
 
     private fun sync(items: List<ManageWalletsService.Item>) {
-        // TODO:: DOGE 过滤
         coinItems = items
             .filter { it.token.blockchainType == selectedChainTab.blockchainType || selectedChainTab.blockchainType == null }
-//            .filter { !(it.title == "DOGE" && (it.label == "BIP49" || it.label == "BIP84" || it.label == "BIP86")) }
             .map { viewItem(it) }
         emitState()
     }

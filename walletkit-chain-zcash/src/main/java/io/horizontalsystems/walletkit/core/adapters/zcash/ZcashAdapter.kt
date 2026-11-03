@@ -17,6 +17,8 @@ import cash.z.ecc.android.sdk.model.BlockHeight
 import cash.z.ecc.android.sdk.model.FirstClassByteArray
 import cash.z.ecc.android.sdk.model.PercentDecimal
 import cash.z.ecc.android.sdk.model.Proposal
+import cash.z.ecc.android.sdk.model.TransactionOverview
+import cash.z.ecc.android.sdk.model.TransactionState
 import cash.z.ecc.android.sdk.model.TransactionSubmitResult
 import cash.z.ecc.android.sdk.model.UnifiedAddressRequest
 import cash.z.ecc.android.sdk.model.Zatoshi
@@ -25,6 +27,7 @@ import cash.z.ecc.android.sdk.model.Zip32AccountIndex
 import cash.z.ecc.android.sdk.tool.DerivationTool
 import cash.z.ecc.android.sdk.type.AddressType
 import co.electriccoin.lightwallet.client.model.LightWalletEndpoint
+import com.zodl.slipstream.SlipstreamSynchronizer
 import io.horizontalsystems.bitcoincore.extensions.toReversedHex
 import io.horizontalsystems.walletkit.core.AdapterState
 import io.horizontalsystems.walletkit.core.App
@@ -49,23 +52,30 @@ import io.horizontalsystems.walletkit.modules.transactions.FilterTransactionType
 import io.horizontalsystems.walletkit.core.toRawHexString
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
-import io.reactivex.BackpressureStrategy
-import io.reactivex.Flowable
-import io.reactivex.subjects.PublishSubject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.toList
-import kotlinx.coroutines.reactive.asFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.Instant
 import java.math.BigDecimal
 import java.util.Base64
 import java.util.Date
-import java.util.regex.Pattern
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
+import kotlin.math.min
 import io.horizontalsystems.walletkit.entities.Account as WalletAccount
 
 class ZcashAdapter(
@@ -93,9 +103,13 @@ class ZcashAdapter(
     private val synchronizer: CloseableSynchronizer
     private val transactionsProvider: ZcashTransactionsProvider
 
-    private val adapterStateUpdatedSubject: PublishSubject<Unit> = PublishSubject.create()
-    private val lastBlockUpdatedSubject: PublishSubject<Unit> = PublishSubject.create()
-    private val balanceUpdatedSubject: PublishSubject<Unit> = PublishSubject.create()
+    // The Slipstream synchronizer exposes no coroutine scope of its own; collectors and the
+    // transactions provider run on this scope, cancelled together with the synchronizer in stop()
+    private val adapterScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val _adapterStateUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val _lastBlockUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val _balanceUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     private val accountType = (wallet.account.type as? AccountType.Mnemonic) ?: throw UnsupportedAccountException()
     private val seed = accountType.seed
@@ -115,7 +129,7 @@ class ZcashAdapter(
         set(value) {
             if (value != field) {
                 field = value
-                adapterStateUpdatedSubject.onNext(Unit)
+                _adapterStateUpdatedFlow.tryEmit(Unit)
             }
         }
 
@@ -125,12 +139,30 @@ class ZcashAdapter(
     override val balanceState: AdapterState
         get() = syncState
 
-    override val balanceStateUpdatedFlowable: Flowable<Unit>
-        get() = adapterStateUpdatedSubject.toFlowable(BackpressureStrategy.BUFFER)
+    override val balanceStateUpdatedFlow: Flow<Unit>
+        get() = _adapterStateUpdatedFlow
 
     override var balanceData: BalanceData? = null
 
     private var accountBalance: AccountBalance? = null
+
+    // Transactions the wallet sent: transfers, migrations and shieldings. Incoming ones do not
+    // count, so funds arriving while a shielding confirms do not end it early.
+    @Volatile
+    private var ownTransactions: List<ZcashOwnTransaction> = emptyList()
+
+    // A shielding just broadcast, until the transaction list has it. In between the form must
+    // not offer Shield again: its transparent inputs are spent already.
+    @Volatile
+    private var sentShieldingTxId: String? = null
+
+    /**
+     * The balance send and swap forms offer and the step an amount above what is spendable
+     * needs, or null until the balance is loaded.
+     */
+    @Volatile
+    var shieldBalance: ZcashShieldBalance? = null
+        private set
 
     /**
      * Orchard-pool balance that must be migrated to the Ironwood pool, or null while
@@ -162,8 +194,8 @@ class ZcashAdapter(
             return statusInfo
         }
 
-    override val balanceUpdatedFlowable: Flowable<Unit>
-        get() = balanceUpdatedSubject.toFlowable(BackpressureStrategy.BUFFER)
+    override val balanceUpdatedFlow: Flow<Unit>
+        get() = _balanceUpdatedFlow
 
     override val explorerTitle: String
         get() = "blockchair.com"
@@ -171,14 +203,14 @@ class ZcashAdapter(
     override val transactionsState: AdapterState
         get() = syncState
 
-    override val transactionsStateUpdatedFlowable: Flowable<Unit>
-        get() = adapterStateUpdatedSubject.toFlowable(BackpressureStrategy.BUFFER)
+    override val transactionsStateUpdatedFlow: Flow<Unit>
+        get() = _adapterStateUpdatedFlow
 
     override val lastBlockInfo: LastBlockInfo?
         get() = synchronizer.latestHeight?.value?.toInt()?.let { LastBlockInfo(it) }
 
-    override val lastBlockUpdatedFlowable: Flowable<Unit>
-        get() = lastBlockUpdatedSubject.toFlowable(BackpressureStrategy.BUFFER)
+    override val lastBlockUpdatedFlow: Flow<Unit>
+        get() = _lastBlockUpdatedFlow
 
     init {
         val walletInitMode = if (existingWallet) {
@@ -204,22 +236,33 @@ class ZcashAdapter(
 
         accountBirthday = birthday?.value
 
-        synchronizer = Synchronizer.newBlocking(
-            context = context,
-            zcashNetwork = network,
-            alias = getValidAliasFromAccountId(wallet.account.id),
-            lightWalletEndpoint = lightWalletEndpoint,
-            setup = AccountCreateSetup(accountName = wallet.account.name, keySource = null, seed = FirstClassByteArray(seed)),
-            birthday = birthday,
-            walletInitMode = walletInitMode,
-            isTorEnabled = false,
-            isExchangeRateEnabled = false
-        )
+        synchronizer = runBlocking {
+            SlipstreamSynchronizer.new(
+                alias = getValidAliasFromAccountId(wallet.account.id),
+                birthday = birthday,
+                context = context,
+                lightWalletEndpoint = lightWalletEndpoint,
+                setup = AccountCreateSetup(accountName = wallet.account.name, keySource = null, seed = FirstClassByteArray(seed)),
+                walletInitMode = walletInitMode,
+                zcashNetwork = network,
+                isTorEnabled = localStorage.torEnabled,
+                isExchangeRateEnabled = false
+            )
+        }
 
-        zcashAccount = runBlocking { synchronizer.getAccounts().first() }
+        zcashAccount = runBlocking {
+            try {
+                awaitFirstAccount(synchronizer)
+            } catch (e: Throwable) {
+                // Without close() the Slipstream InstanceGuard keeps holding this alias and
+                // every retry of adapter creation would fail on the single-instance check
+                synchronizer.close()
+                throw e
+            }
+        }
         receiveAddress = runBlocking { synchronizer.getUnifiedAddress(zcashAccount) }
         receiveAddressTransparent = runBlocking { synchronizer.getTransparentAddress(zcashAccount) }
-        transactionsProvider = ZcashTransactionsProvider(zcashAccount.accountUuid, synchronizer as SdkSynchronizer) { txHash ->
+        transactionsProvider = ZcashTransactionsProvider(zcashAccount.accountUuid, adapterScope, synchronizer) { txHash ->
             // Migration txids recorded at broadcast; match both hash orientations since
             // TransferResult.Success txid endianness is not guaranteed
             val migrationTxIds = localStorage.zcashMigrationTransactionIds
@@ -237,7 +280,7 @@ class ZcashAdapter(
 
         synchronizer.onProcessorErrorHandler = ::onProcessorError
         synchronizer.onProcessorErrorResolved = {
-            lastProcessorError = null
+            synchronized(syncStateLock) { lastProcessorError = null }
             Log.e("ZcashAdapter", "Processor error resolved")
         }
         synchronizer.onChainErrorHandler = ::onChainError
@@ -245,13 +288,14 @@ class ZcashAdapter(
     }
 
     override fun start() {
-        subscribe(synchronizer as SdkSynchronizer)
+        subscribe(synchronizer)
         if (!existingWallet) {
             localStorage.zcashAccountIds += wallet.account.id
         }
     }
 
     override fun stop() {
+        adapterScope.cancel()
         synchronizer.close()
     }
 
@@ -278,8 +322,7 @@ class ZcashAdapter(
         transactionType: FilterTransactionType,
         address: String?,
     ): Flow<List<TransactionRecord>> {
-        return transactionsProvider.getNewTransactionsFlowable(transactionType, address)
-            .asFlow()
+        return transactionsProvider.getNewTransactionsFlow(transactionType, address)
             .map { transactions ->
                 transactions.map { getTransactionRecord(it) }
             }
@@ -307,11 +350,29 @@ class ZcashAdapter(
      * Falls back to the standard unified address if custom address generation fails.
      */
     override suspend fun getFreshReceiveAddress(): String {
+        // A new address stored while the engine is in a sync pass fails that pass, which shows
+        // as a sync error until the engine restarts it. The default address is just as valid.
+        if (syncState != AdapterState.Synced) return receiveAddress
         return try {
             synchronizer.getCustomUnifiedAddress(zcashAccount, UnifiedAddressRequest.shielded)
         } catch (_: Exception) {
             receiveAddress
         }
+    }
+
+    /**
+     * A fresh unified address with Sapling and Orchard receivers only, for a refund target or a
+     * route memo that must name no transparent receiver. Unlike [getFreshReceiveAddress] there
+     * is no fallback: the default unified address carries a transparent receiver, so an error
+     * is the only honest answer. The SDK stores the address in the wallet database, which fails
+     * a sync pass in progress, so the call is refused until the wallet is synced; callers keep
+     * the address for the whole operation instead of asking again.
+     */
+    suspend fun shieldedUnifiedAddress(): String {
+        if (syncState != AdapterState.Synced) {
+            throw IllegalStateException("Wait for the wallet to finish syncing")
+        }
+        return synchronizer.getCustomUnifiedAddress(zcashAccount, UnifiedAddressRequest.shielded)
     }
 
     /**
@@ -380,7 +441,9 @@ class ZcashAdapter(
 
     suspend fun sendShieldProposal() {
         val shieldProposal = shieldProposal() ?: throw IllegalStateException("Couldn't create shield proposal")
-        send(shieldProposal)
+        val txIds = send(shieldProposal)
+        sentShieldingTxId = txIds.firstOrNull()
+        refreshShieldBalance()
     }
 
     suspend fun shieldTransactionFee(): BigDecimal? =
@@ -495,18 +558,26 @@ class ZcashAdapter(
         val memo: String = ""
     )
 
-    // Subscribe to a synchronizer on its own scope and begin responding to events
-    private fun subscribe(synchronizer: SdkSynchronizer) {
+    // Subscribe to a synchronizer on the adapter scope and begin responding to events
+    private fun subscribe(synchronizer: Synchronizer) {
         // Note: If any of these callback functions directly touch the UI, then the scope used here
         //       should not live longer than that UI or else the context and view tree will be
-        //       invalid and lead to crashes. For now, we use a scope that is cancelled whenever
-        //       synchronizer.stop is called.
-        //       If the scope of the view is required for one of these, then consider using the
-        //       related viewModelScope instead of the synchronizer's scope.
-        //       synchronizer.coroutineScope cannot be accessed until the synchronizer is started
-        val scope = synchronizer.coroutineScope
+        //       invalid and lead to crashes. adapterScope is cancelled in stop(), together with
+        //       the synchronizer itself.
+        val scope = adapterScope
         scope.launch {
-            synchronizer.allTransactions.collect(transactionsProvider::onTransactions)
+            synchronizer.allTransactions
+                // On a fresh restore Slipstream falls back to the scanned height in a wallet
+                // database that its deferred preparation may not have opened yet, and throws.
+                .retryWhen { cause, attempt ->
+                    Log.w("ZcashAdapter", "Transactions flow failed, retrying", cause)
+                    delay(min(1_000L shl attempt.coerceAtMost(5).toInt(), 30_000L))
+                    true
+                }
+                .collect { transactions ->
+                    transactionsProvider.onTransactions(transactions)
+                    onTransactions(transactions)
+                }
         }
         scope.launch {
             synchronizer.status.collect(::onStatus)
@@ -520,11 +591,24 @@ class ZcashAdapter(
         scope.launch {
             synchronizer.processorInfo.collect(::onProcessorInfo)
         }
+        scope.launch {
+            // Slipstream defers preparation to a background job, so its failures never reach
+            // onSetupErrorHandler; they are latched on this StateFlow instead
+            synchronizer.setupError.filterNotNull().collect { error ->
+                Log.e("ZcashAdapter", "Deferred setup error", error)
+                onProcessorError(error)
+            }
+        }
     }
 
     private fun onProcessorError(error: Throwable?): Boolean {
         Log.e("ZcashAdapter", "Processor error", error)
-        lastProcessorError = error
+        // Under the lock so a concurrent STOPPED status publishes this error rather than
+        // racing past it to the generic fallback message.
+        synchronized(syncStateLock) {
+            lastProcessorError = error
+            ZcashSyncState.fromProcessorError(syncState, error)?.let { syncState = it }
+        }
         return true
     }
 
@@ -533,17 +617,34 @@ class ZcashAdapter(
         Log.e("ZcashAdapter", "Chain error errorHeight = $errorHeight, rewindHeight = $rewindHeight")
     }
 
+    // Status and progress collectors run on separate coroutines; the lock keeps their
+    // check-then-write on syncState atomic (see ZcashSyncState for why ordering matters).
+    private val syncStateLock = Any()
+
+    @Volatile
+    private var lastStatus: Synchronizer.Status? = null
+
     private fun onStatus(status: Synchronizer.Status) {
-        syncState = when (status) {
-            Synchronizer.Status.STOPPED -> AdapterState.Syncing()
-            Synchronizer.Status.DISCONNECTED -> AdapterState.NotSynced(lastProcessorError ?: Exception("Disconnected"))
-            Synchronizer.Status.SYNCING -> AdapterState.Syncing()
-            Synchronizer.Status.SYNCED -> {
-                lastProcessorError = null
-                AdapterState.Synced
-            }
-            Synchronizer.Status.INITIALIZING -> AdapterState.Syncing()
+        synchronized(syncStateLock) {
+            lastStatus = status
+            if (status == Synchronizer.Status.SYNCED) lastProcessorError = null
+            syncState = ZcashSyncState.fromStatus(status, lastProcessorError, syncState, blocksBehind())
         }
+    }
+
+    // A wallet kept synced while it catches up shows syncing once it falls further behind;
+    // the status itself does not change for that.
+    private fun refreshCatchUp() {
+        synchronized(syncStateLock) {
+            if (lastStatus != Synchronizer.Status.SYNCING || syncState != AdapterState.Synced) return
+            if (!ZcashSyncState.isCatchingUp(syncState, blocksBehind())) syncState = AdapterState.Syncing()
+        }
+    }
+
+    private fun blocksBehind(): Long? {
+        val network = synchronizer.networkHeight.value?.value ?: return null
+        val scanned = synchronizer.fullyScannedHeight.value?.value ?: return null
+        return (network - scanned).coerceAtLeast(0)
     }
 
     private fun onDownloadProgress(progress: PercentDecimal) {
@@ -551,17 +652,19 @@ class ZcashAdapter(
         val blocksRemaining = calculateBlocksRemaining()
         val progressPercent = progress.toPercentage().coerceIn(0, 100)
 
-        if (blocksRemaining == null) return
-
-        syncState = AdapterState.Syncing(
-            progress = progressPercent,
-            blocksRemained = blocksRemaining
-        )
+        synchronized(syncStateLock) {
+            ZcashSyncState.fromProgress(syncState, progressPercent, blocksRemaining)?.let {
+                syncState = it
+            }
+        }
     }
 
     @Suppress("UNUSED_PARAMETER")
     private fun onProcessorInfo(processorInfo: CompactBlockProcessor.ProcessorInfo) {
-        lastBlockUpdatedSubject.onNext(Unit)
+        _lastBlockUpdatedFlow.tryEmit(Unit)
+        refreshCatchUp()
+        // Confirmations and expiry move with the chain tip alone.
+        refreshShieldBalance()
     }
 
     private fun calculateBlocksRemaining(): Long? {
@@ -585,7 +688,62 @@ class ZcashAdapter(
             unshielded = balanceUnshielded
         )
 
-        balanceUpdatedSubject.onNext(Unit)
+        refreshShieldBalance()
+        _balanceUpdatedFlow.tryEmit(Unit)
+    }
+
+    private fun onTransactions(transactions: List<TransactionOverview>) {
+        ownTransactions = transactions
+            .filter { it.isSentTransaction || it.isShielding }
+            .map {
+                ZcashOwnTransaction(
+                    txId = it.txId.txIdString(),
+                    isShielding = it.isShielding,
+                    minedHeight = it.minedHeight?.value,
+                    expiryHeight = it.expiryHeight?.value,
+                    timestamp = it.blockTimeEpochSeconds ?: 0,
+                    received = it.totalReceived.convertZatoshiToZec(decimalCount),
+                    // Kept, not dropped: a shielding just sent is waited on until the list has it.
+                    expired = it.transactionState == TransactionState.Expired,
+                )
+            }
+        refreshShieldBalance()
+    }
+
+    @Synchronized
+    private fun refreshShieldBalance() {
+        val data = balanceData ?: return
+        val tip = synchronizer.latestHeight?.value ?: 0L
+        val own = ownTransactions
+
+        val sentTxId = sentShieldingTxId
+        val sentPending = sentTxId != null && own.none { it.txId == sentTxId }
+        if (sentTxId != null && !sentPending) sentShieldingTxId = null
+
+        // The wait ends once the newest own transaction is not a shielding in flight: a later
+        // send spends past it.
+        val latestOwn = ZcashOwnTransaction.latest(own, tip)
+        val shielding = sentPending ||
+            (latestOwn?.isShielding == true && ZcashShieldBalance.isShieldingInFlight(latestOwn.minedHeight, tip))
+        // Held from the newest shielding regardless of later transactions: a send right after
+        // it does not make its output spendable any sooner.
+        val heldOutput = ZcashOwnTransaction.latest(own.filter { it.isShielding }, tip)
+            ?.takeIf { ZcashShieldBalance.isHeld(it.minedHeight, tip) }
+            ?.received
+            ?: BigDecimal.ZERO
+
+        val updated = ZcashShieldBalance(
+            available = data.available,
+            full = data.available + data.pending,
+            transparent = data.unshielded,
+            threshold = minimalShieldThreshold,
+            shielding = shielding,
+            heldOutput = heldOutput,
+        )
+        if (updated != shieldBalance) {
+            shieldBalance = updated
+            _balanceUpdatedFlow.tryEmit(Unit)
+        }
     }
 
     private fun getTransactionRecord(transaction: ZcashTransaction): TransactionRecord {
@@ -671,6 +829,8 @@ class ZcashAdapter(
     companion object {
         val minimalShieldThreshold = BigDecimal("0.0004") // minimal transparent balance to shielding
 
+        private const val ACCOUNT_WAIT_TIMEOUT_MS = 120_000L
+
         private const val ALIAS_PREFIX = "zcash_"
 
         private fun getValidAliasFromAccountId(accountId: String): String {
@@ -679,19 +839,42 @@ class ZcashAdapter(
 
         fun clear(accountId: String) {
             runBlocking {
-                Synchronizer.erase(App.instance, ZcashNetwork.Mainnet, getValidAliasFromAccountId(accountId))
+                val alias = getValidAliasFromAccountId(accountId)
+                SlipstreamSynchronizer.erase(App.instance, ZcashNetwork.Mainnet, alias)
+                // Accounts created before the Slipstream migration still have a classic-engine database
+                Synchronizer.erase(App.instance, ZcashNetwork.Mainnet, alias)
             }
         }
 
         suspend fun getTransparentAddress(account: WalletAccount, lightWalletEndpoint: LightWalletEndpoint): String =
             withTemporarySynchronizer(account, lightWalletEndpoint) { synchronizer ->
-                synchronizer.getTransparentAddress(synchronizer.getAccounts().first())
+                synchronizer.getTransparentAddress(awaitFirstAccount(synchronizer))
             }
 
         suspend fun getUnifiedAddress(account: WalletAccount, lightWalletEndpoint: LightWalletEndpoint): String =
             withTemporarySynchronizer(account, lightWalletEndpoint) { synchronizer ->
-                synchronizer.getUnifiedAddress(synchronizer.getAccounts().first())
+                synchronizer.getUnifiedAddress(awaitFirstAccount(synchronizer))
             }
+
+        /**
+         * The Slipstream synchronizer's new() returns before its background preparation has
+         * created the wallet database and account, so on a fresh wallet getAccounts() is
+         * legitimately empty for a while. accountsFlow emits a non-null list only once
+         * accounts exist or account creation is no longer pending; a preparation failure
+         * completes the flow, which is surfaced through setupError.
+         */
+        private suspend fun awaitFirstAccount(synchronizer: Synchronizer): Account {
+            // A preparation failure completes accountsFlow (surfaced through setupError), so
+            // the timeout only guards against a pathological stall of the preparation job.
+            // Generous on purpose: on first launch after the engine switch this wait also
+            // covers Slipstream's grafting migrations over a large existing wallet database.
+            val accounts = withTimeoutOrNull(ACCOUNT_WAIT_TIMEOUT_MS) {
+                synchronizer.accountsFlow.filterNotNull().firstOrNull { it.isNotEmpty() }
+            }
+            return accounts?.first()
+                ?: throw (synchronizer.setupError.value
+                    ?: IllegalStateException("Zcash wallet preparation failed or timed out without accounts"))
+        }
 
         private suspend fun <T> withTemporarySynchronizer(
             account: WalletAccount,
@@ -728,19 +911,19 @@ class ZcashAdapter(
                     }
             }
 
-            val synchronizer = Synchronizer.newBlocking(
-                context = context,
-                zcashNetwork = network,
+            val synchronizer = SlipstreamSynchronizer.new(
                 alias = alias,
+                birthday = birthday,
+                context = context,
                 lightWalletEndpoint = lightWalletEndpoint,
                 setup = AccountCreateSetup(
                     accountName = account.name,
                     keySource = null,
                     seed = FirstClassByteArray(seed)
                 ),
-                birthday = birthday,
                 walletInitMode = walletInitMode,
-                isTorEnabled = false,
+                zcashNetwork = network,
+                isTorEnabled = App.localStorage.torEnabled,
                 isExchangeRateEnabled = false
             )
 
@@ -771,26 +954,6 @@ class ZcashAdapter(
         } catch (_: Exception) {
             null
         }
-    }
-}
-
-object ZcashAddressValidator {
-    fun validate(address: String): Boolean {
-        return isValidZcashAddress(address)
-    }
-
-    private fun isValidTransparentAddress(address: String): Boolean {
-        val transparentPattern = Pattern.compile("^t[0-9a-zA-Z]{34}$")
-        return transparentPattern.matcher(address).matches()
-    }
-
-    private fun isValidShieldedAddress(address: String): Boolean {
-        val shieldedPattern = Pattern.compile("^z[0-9a-zA-Z]{77}$")
-        return shieldedPattern.matcher(address).matches()
-    }
-
-    private fun isValidZcashAddress(address: String): Boolean {
-        return isValidTransparentAddress(address) || isValidShieldedAddress(address)
     }
 }
 

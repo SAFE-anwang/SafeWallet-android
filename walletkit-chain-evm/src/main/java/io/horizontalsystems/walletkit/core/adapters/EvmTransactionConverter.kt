@@ -1,5 +1,6 @@
 package io.horizontalsystems.walletkit.core.adapters
 
+import io.horizontalsystems.walletkit.core.ARC_NATIVE_TRANSFER_LOG_ADDRESS
 import com.anwang.utils.Safe4Contract
 import io.horizontalsystems.bankwallet.core.App
 import io.horizontalsystems.bankwallet.core.App.Companion.spamManager
@@ -28,6 +29,7 @@ import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.ICoinManager
 import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.walletkit.core.managers.EvmLabelManager
+import io.horizontalsystems.walletkit.core.nativeTokenContractAddress
 import io.horizontalsystems.walletkit.core.tokenIconPlaceholder
 import io.horizontalsystems.walletkit.entities.nft.NftUid
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ApproveTransactionRecord
@@ -58,6 +60,7 @@ import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.FullTransaction
 import io.horizontalsystems.ethereumkit.models.InternalTransaction
 import io.horizontalsystems.ethereumkit.models.Transaction
+import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
@@ -241,7 +244,9 @@ class EvmTransactionConverter(
 
                 val internalTransactions = decoration.internalTransactions.filter { it.to == address }
 
-                val eip20Transfers = decoration.eventInstances.mapNotNull { it as? TransferEventInstance }
+                val eip20Transfers = decoration.eventInstances
+                    .mapNotNull { it as? TransferEventInstance }
+                    .filterNot { isNativeTransferLog(it) }
                 val incomingEip20Transfers = eip20Transfers.filter { it.to == address && it.from != address }.distinctBy { it.from }
                 val outgoingEip20Transfers = eip20Transfers.filter { it.from == address }.distinctBy { it.from }
 
@@ -336,7 +341,21 @@ class EvmTransactionConverter(
         return significandAmount
     }
 
+    private fun isNativeTransferLog(transfer: TransferEventInstance): Boolean =
+        evmKitWrapper.blockchainType == BlockchainType.Arc &&
+                transfer.contractAddress.hex.equals(ARC_NATIVE_TRANSFER_LOG_ADDRESS, ignoreCase = true)
+
     private fun getEip20Value(tokenAddress: Address, amount: BigInteger, negative: Boolean, tokenInfo: TokenInfo? = null): TransactionValue {
+        // Arc's USDC ERC-20 interface moves the native balance; show it as the native coin.
+        if (evmKitWrapper.blockchainType == BlockchainType.Arc &&
+            tokenAddress.hex.equals(BlockchainType.Arc.nativeTokenContractAddress, ignoreCase = true)
+        ) {
+            // isMaxValue checks against the native coin's decimals, so an unlimited
+            // approve must not be rescaled from the interface's 6 decimals.
+            val decimals = if (amount == MAX_UINT256) baseToken.decimals else ARC_USDC_ERC20_DECIMALS
+            return TransactionValue.CoinValue(baseToken, convertAmount(amount, decimals, negative))
+        }
+
         val query = TokenQuery(evmKitWrapper.blockchainType, TokenType.Eip20(tokenAddress.hex))
         val token = coinManager.getToken(query)
 
@@ -509,6 +528,10 @@ class EvmTransactionConverter(
             )
         }
 
+    companion object {
+        private const val ARC_USDC_ERC20_DECIMALS = 6
+        private val MAX_UINT256: BigInteger = BigInteger.ONE.shiftLeft(256) - BigInteger.ONE
+    }
 }
 
 fun Transaction.toEvmTransactionInfo() = EvmTransactionInfo(

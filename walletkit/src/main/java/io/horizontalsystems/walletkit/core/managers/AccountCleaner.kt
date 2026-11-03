@@ -2,6 +2,7 @@ package io.horizontalsystems.walletkit.core.managers
 
 
 import io.horizontalsystems.walletkit.core.IAccountCleaner
+import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.adapters.SafeAdapter
 import io.horizontalsystems.walletkit.core.adapters.TronAdapter
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
@@ -13,7 +14,6 @@ class AccountCleaner : IAccountCleaner {
     }
 
     private fun clearAccount(accountId: String) {
-        TronAdapter.clear(accountId)
         SafeAdapter.clear(accountId)
         ChainRegistry.all.forEach { it.clearAccountData(accountId) }
     }

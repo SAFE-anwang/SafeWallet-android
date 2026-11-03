@@ -1,11 +1,7 @@
 package io.horizontalsystems.walletkit.core.factories
 
-import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.modules.send.address.EnterAddressValidator
-import io.horizontalsystems.walletkit.modules.send.address.EvmAddressValidator
-import io.horizontalsystems.walletkit.modules.send.address.TronAddressValidator
-import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 
 object AddressValidatorFactory {
@@ -18,33 +14,8 @@ object AddressValidatorFactory {
         token: Token,
         allowOwnAddress: Boolean = false,
         zcashTransparentOnly: Boolean = false,
-    ): EnterAddressValidator {
-        ChainRegistry[token.blockchainType]?.addressValidator(token, allowOwnAddress, zcashTransparentOnly)?.let {
-            return it
-        }
-
-        return when (token.blockchainType) {
-            BlockchainType.SafeFour,
-            BlockchainType.Ethereum,
-            BlockchainType.BinanceSmartChain,
-            BlockchainType.Polygon,
-            BlockchainType.Avalanche,
-            BlockchainType.Optimism,
-            BlockchainType.Base,
-            BlockchainType.ZkSync,
-            BlockchainType.Gnosis,
-            BlockchainType.Fantom,
-            BlockchainType.ArbitrumOne -> {
-                EvmAddressValidator()
-            }
-
-
-            BlockchainType.Tron -> {
-                TronAddressValidator(token, App.adapterManager, allowOwnAddress)
-            }
-
-            else -> throw IllegalStateException("Unsupported blockchain type: ${token.blockchainType}")
-        }
-    }
+    ): EnterAddressValidator =
+        ChainRegistry[token.blockchainType]?.addressValidator(token, allowOwnAddress, zcashTransparentOnly)
+            ?: throw IllegalStateException("Unsupported blockchain type: ${token.blockchainType}")
 
 }

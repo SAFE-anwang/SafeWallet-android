@@ -18,7 +18,6 @@ import io.horizontalsystems.marketkit.models.FullCoin
 import io.horizontalsystems.subscriptions.core.UserSubscriptionManager
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.rx2.await
 
 class CoinAnalyticsService(
     val fullCoin: FullCoin,
@@ -57,12 +56,12 @@ class CoinAnalyticsService(
 
         try {
             if (fullCoin.coin.isSafeCoin()) {
-                marketKit.safeAnalyticsSingle("safe-anwang", currency.code).await()
+                marketKit.safeAnalyticsSingle("safe-anwang", currency.code)
                     .let {
                         _stateFlow.emit(DataState.Success(AnalyticData(analytics = it)))
                     }
             } else {
-                marketKit.analyticsSingle(fullCoin.coin.uid, currency.code).await()
+                marketKit.analyticsSingle(fullCoin.coin.uid, currency.code)
                     .let {
                         _stateFlow.emit(DataState.Success(AnalyticData(analytics = it)))
                     }
@@ -97,12 +96,12 @@ class CoinAnalyticsService(
 
         try {
             if (fullCoin.coin.isSafeCoin()) {
-                marketKit.safeAnalyticsPreviewSingle(fullCoin.coin.uid, addresses).await()
+                marketKit.safeAnalyticsPreviewSingle(fullCoin.coin.uid, addresses)
                     .let {
                         _stateFlow.emit(DataState.Success(AnalyticData(analyticsPreview = it)))
                     }
             } else {
-                marketKit.analyticsPreviewSingle(fullCoin.coin.uid, addresses).await()
+                marketKit.analyticsPreviewSingle(fullCoin.coin.uid, addresses)
                     .let {
                         _stateFlow.emit(DataState.Success(AnalyticData(analyticsPreview = it)))
                     }

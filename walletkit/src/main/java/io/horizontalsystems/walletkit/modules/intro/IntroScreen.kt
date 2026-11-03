@@ -35,6 +35,7 @@ import io.horizontalsystems.walletkit.ui.compose.components.SliderIndicator
 import io.horizontalsystems.walletkit.ui.compose.components.title3_leah
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import kotlinx.coroutines.launch
+import io.horizontalsystems.walletkit.uiv3.components.controls.HSButton
 
 @Composable
 fun IntroScreen() {
@@ -98,7 +99,7 @@ private fun StaticContent(viewModel: IntroViewModel, pagerState: PagerState, pag
             }
         }
         Spacer(Modifier.weight(2f))
-        ButtonPrimaryYellow(
+        HSButton(
             modifier = Modifier
                 .padding(horizontal = 24.dp)
                 .fillMaxWidth(),

@@ -4,11 +4,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.entities.AddressUri
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
-import io.horizontalsystems.walletkit.modules.send.address.EnterAddressPage
+import io.horizontalsystems.walletkit.modules.send.v2.SendRecipientPage
+import io.horizontalsystems.walletkit.modules.send.v2.SendV2Page
 import io.horizontalsystems.walletkit.modules.tokenselect.TokenSelectScreen
 import io.horizontalsystems.walletkit.modules.tokenselect.TokenSelectViewModel
 import io.horizontalsystems.marketkit.models.BlockchainType
@@ -25,32 +25,37 @@ data class SendTokenSelectPage(val input: Input? = null) : HSPage() {
         TokenSelectScreen(
             navigation = navigation,
             title = stringResource(R.string.Balance_Send),
-            onClickItem = {
-                // base-unit amounts (eip-681 `value`/`uint256`) can only be converted to a
-                // readable amount here, where the selected token's decimals are known
-                val amount = input?.amount?.humanReadable(it.wallet.token.decimals)
-                val sendTitle = Translator.getString(R.string.Send_Title, it.wallet.token.fullCoin.coin.code)
-                if (it.wallet.coin.uid == "safe-coin" && it.wallet.token.blockchain.type is BlockchainType.Safe) {
-                    navController.slideFromBottom(
-                        R.id.sendSafeFragment,
-                        SendFragment.Input(
-                            wallet = it.wallet,
-                            sendEntryPointDestId = R.id.sendTokenSelectFragment,
-                            title = sendTitle,
+            onClickItem = { item ->
+                val page = if (input != null) {
+                    val amount = input?.amount?.humanReadable(it.wallet.token.decimals)
+                    val sendTitle = Translator.getString(R.string.Send_Title, it.wallet.token.fullCoin.coin.code)
+                    if (it.wallet.coin.uid == "safe-coin" && it.wallet.token.blockchain.type is BlockchainType.Safe) {
+                        navController.slideFromBottom(
+                            R.id.sendSafeFragment,
+                            SendFragment.Input(
+                                wallet = it.wallet,
+                                sendEntryPointDestId = R.id.sendTokenSelectFragment,
+                                title = sendTitle,
+                            )
                         )
-                    )
-                } else {
-                    navigation.slideFromRight(
-                        EnterAddressPage(EnterAddressPage.Input(
-                            wallet = it.wallet,
-                            title = sendTitle,
+                    } else {
+                        // base-unit amounts (eip-681 `value`/`uint256`) can only be converted to a
+                        // readable amount here, where the selected token's decimals are known
+                        SendRecipientPage(
+                            wallet = item.wallet,
+                            address = input.address,
+                            amount = input.amount?.humanReadable(item.wallet.token.decimals),
+                            memo = input.memo,
                             sendEntryPointDestId = SendTokenSelectPage::class,
-                            address = input?.address,
-                            amount = amount,
-                            memo = input?.memo,
-                        ))
+                        )
+                    }
+                } else {
+                    SendV2Page(
+                        wallet = item.wallet,
+                        sendEntryPointDestId = SendTokenSelectPage::class,
                     )
                 }
+                navigation.slideFromRight(page)
             },
             viewModel = viewModel(factory = TokenSelectViewModel.FactoryForSend(blockchainTypes, tokenTypes)),
         )

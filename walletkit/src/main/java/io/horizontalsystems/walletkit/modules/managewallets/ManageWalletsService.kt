@@ -6,6 +6,7 @@ import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
 import io.horizontalsystems.marketkit.SafeExtend.isSafeFourCustomCoin
 import io.horizontalsystems.walletkit.core.*
 import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.collectSafely
 import io.horizontalsystems.walletkit.core.eligibleTokens
 import io.horizontalsystems.walletkit.core.isDefault
 import io.horizontalsystems.walletkit.core.isNative
@@ -34,7 +35,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.rx2.asFlow
 
 class ManageWalletsService(
     private val walletManager: WalletManager,
@@ -78,12 +78,12 @@ class ManageWalletsService(
 
     init {
         coroutineScope.launch {
-            walletManager.activeWalletsUpdatedObservable.asFlow().collect {
+            walletManager.activeWalletsUpdatedFlow.collectSafely {
                 handleUpdated(it)
             }
         }
         coroutineScope.launch {
-            restoreSettingsService.approveSettingsObservable.asFlow().collect {
+            restoreSettingsService.approveSettingsFlow.collectSafely {
                 enable(it.token, it.settings)
             }
         }
@@ -280,7 +280,11 @@ class ManageWalletsService(
     fun enable(token: Token) {
         val account = this.account ?: return
 
-        if (token.blockchainType.restoreSettingTypes.isNotEmpty()) {
+        // A chain's restore settings are chosen with its first wallet; the chain's other
+        // tokens run on the same adapter, so they must not ask again or change them.
+        val chainEnabled = walletManager.activeWallets.any { it.token.blockchainType == token.blockchainType }
+
+        if (token.blockchainType.restoreSettingTypes.isNotEmpty() && !chainEnabled) {
             restoreSettingsService.approveSettings(token, account)
         } else {
             enable(token, RestoreSettings())

@@ -6,7 +6,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -28,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -36,8 +41,12 @@ import androidx.fragment.app.viewModels
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.managers.RateAppManager
+import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
@@ -89,10 +98,20 @@ private fun MainScreen(
     navigation: HSNavigation,
     parentScreenContentKey: String,
     safe4ViewModel: Safe4ViewModel,
-    viewModel: MainViewModel = viewModel(factory = MainModule.Factory())
+    // Activity-scoped so the navigation root (Nav3) can reach it for widget deeplinks
+    // before this screen is composed. EntryPage is never popped, so the lifetime is the same.
+    viewModel: MainViewModel = MainModule.viewModel(LocalActivity.current as ComponentActivity)
 ) {
     val activityIntent by mainActivityViewModel.intentLiveData.observeAsState()
-    LaunchedEffect(activityIntent) {
+    val isLocked by App.pinComponent.isLockedFlow.collectAsStateWithLifecycle()
+    // MainScreen stays composed under the unlock overlay, so without this gate a deeplink opened
+    // while the app is locked would be acted on behind the lock screen — referral registration,
+    // TonConnect links, prefilled send flows, the WalletConnect list. The intent is deliberately
+    // left unconsumed (no intentHandled() call) so this effect re-runs when isLocked flips back.
+    // Market deeplinks (widget taps) never get here: Nav3 opens them at the navigation root.
+    LaunchedEffect(activityIntent, isLocked) {
+        if (isLocked) return@LaunchedEffect
+
         activityIntent?.data?.let {
             delay(1000)
             viewModel.handleDeepLink(it)
@@ -164,7 +183,14 @@ private fun MainScreen(
         }
     ) { paddingValues ->
         Column {
-            Crossfade(uiState.selectedTabItem) { navItem ->
+            Crossfade(
+                targetState = uiState.selectedTabItem,
+                // snapTabSwitch arrives in the same UiState emission as the tab itself, so a
+                // locked-time switch (lock fallback, widget deeplink) can never start animating
+                // before the lock state reaches this composition. isLocked stays as
+                // belt-and-braces: snapping while locked is always safe.
+                animationSpec = if (uiState.snapTabSwitch || isLocked) snap() else tween()
+            ) { navItem ->
                 when (navItem) {
                     MainNavigation.Market -> MarketScreen(navigation)
                     MainNavigation.Balance -> BalanceScreen(navigation)
@@ -231,6 +257,14 @@ private fun MainScreen(
             delay(500)
             navigation.slideFromRight(deepLinkPage.screen)
             viewModel.deeplinkPageHandled()
+        }
+    }
+
+    if (uiState.showChangeWalletWarning) {
+        val view = LocalView.current
+        LaunchedEffect(Unit) {
+            HudHelper.showErrorMessage(view, R.string.Hud_Text_ChangeWallet)
+            viewModel.changeWalletWarningShown()
         }
     }
 

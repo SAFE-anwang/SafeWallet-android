@@ -9,7 +9,6 @@ import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.walletkit.entities.AccountOrigin
 import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.walletkit.entities.ActiveAccount
-import io.reactivex.Flowable
 
 class AccountsStorage(appDatabase: AppDatabase) : IAccountsStorage {
 
@@ -29,6 +28,10 @@ class AccountsStorage(appDatabase: AppDatabase) : IAccountsStorage {
         private const val TRON_ADDRESS = "tron_address"
         private const val TON_ADDRESS = "ton_address"
         private const val STELLAR_ADDRESS = "stellar_address"
+        private const val XRP_ADDRESS = "xrp_address"
+        private const val NEAR_ADDRESS = "near_address"
+        private const val THORCHAIN_ADDRESS = "thorchain_address"
+        private const val MAYACHAIN_ADDRESS = "mayachain_address"
         private const val BITCOIN_ADDRESS = "bitcoin_address"
         private const val HD_EXTENDED_LEY = "hd_extended_key"
         private const val MONERO_WATCH_ACCOUNT = "monero_watch_account"
@@ -65,6 +68,10 @@ class AccountsStorage(appDatabase: AppDatabase) : IAccountsStorage {
                             TRON_ADDRESS -> AccountType.TronAddress(record.key!!.value)
                             TON_ADDRESS -> AccountType.TonAddress(record.key!!.value)
                             STELLAR_ADDRESS -> AccountType.StellarAddress(record.key!!.value)
+                            XRP_ADDRESS -> AccountType.XrpAddress(record.key!!.value)
+                            NEAR_ADDRESS -> AccountType.NearAddress(record.key!!.value)
+                            THORCHAIN_ADDRESS -> AccountType.ThorchainAddress(record.key!!.value)
+                            MAYACHAIN_ADDRESS -> AccountType.MayachainAddress(record.key!!.value)
                             BITCOIN_ADDRESS -> AccountType.BitcoinAddress.fromSerialized(record.key!!.value)
                             HD_EXTENDED_LEY -> AccountType.HdExtendedKey(record.key!!.value)
                             MONERO_WATCH_ACCOUNT -> AccountType.MoneroWatchAccount.fromSerialized(record.key!!.value)
@@ -116,10 +123,6 @@ class AccountsStorage(appDatabase: AppDatabase) : IAccountsStorage {
 
     override fun delete(id: String) {
         dao.delete(id)
-    }
-
-    override fun getNonBackedUpCount(): Flowable<Int> {
-        return dao.getNonBackedUpCount()
     }
 
     override fun clear() {
@@ -177,6 +180,22 @@ class AccountsStorage(appDatabase: AppDatabase) : IAccountsStorage {
             is AccountType.StellarAddress -> {
                 key = SecretString(account.type.address)
                 accountType = STELLAR_ADDRESS
+            }
+            is AccountType.XrpAddress -> {
+                key = SecretString(account.type.address)
+                accountType = XRP_ADDRESS
+            }
+            is AccountType.NearAddress -> {
+                key = SecretString(account.type.address)
+                accountType = NEAR_ADDRESS
+            }
+            is AccountType.ThorchainAddress -> {
+                key = SecretString(account.type.address)
+                accountType = THORCHAIN_ADDRESS
+            }
+            is AccountType.MayachainAddress -> {
+                key = SecretString(account.type.address)
+                accountType = MAYACHAIN_ADDRESS
             }
             is AccountType.BitcoinAddress -> {
                 key = SecretString(account.type.serialized)

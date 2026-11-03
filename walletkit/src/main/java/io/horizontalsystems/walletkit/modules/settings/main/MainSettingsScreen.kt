@@ -61,6 +61,7 @@ import io.horizontalsystems.walletkit.modules.settings.donate.DonateTokenSelectP
 import io.horizontalsystems.walletkit.modules.settings.donate.WhyDonatePage
 import io.horizontalsystems.walletkit.modules.settings.faq.FaqListPage
 import io.horizontalsystems.walletkit.modules.settings.guides.GuidesPage
+import io.horizontalsystems.walletkit.modules.settings.labs.UnstoppableLabsPage
 import io.horizontalsystems.walletkit.modules.settings.main.ui.BannerCarousel
 import io.horizontalsystems.walletkit.modules.settings.privacy.PrivacySettingsPage
 import io.horizontalsystems.walletkit.modules.settings.security.SecuritySettingsPage
@@ -168,6 +169,21 @@ private fun SettingSections(
     }
 
 //    BannerCarousel(banners = banners)
+
+    CellUniversalLawrenceSection(
+        listOf {
+            HsSettingCell(
+                R.string.UnstoppableLabs_Title,
+                R.drawable.flask_24,
+                iconTint = ComposeAppTheme.colors.jacob,
+                onClick = {
+                    navigation.slideFromRight(UnstoppableLabsPage)
+                }
+            )
+        }
+    )
+
+    VSpacer(24.dp)
 
     CellUniversalLawrenceSection(
         listOfNotNull({
@@ -433,21 +449,23 @@ HsSettingCell(
 })
 )*/
 
-/*VSpacer(24.dp)
+    if (uiState.donateEnabled) {
+        VSpacer(24.dp)
 
-CellUniversalLawrenceSection(
-listOf {
-HsSettingCell(
-    R.string.Settings_Donate,
-    R.drawable.ic_heart_24,
-    onClick = {
-        navigation.slideFromRight(DonateTokenSelectPage)
+        CellUniversalLawrenceSection(
+            listOf {
+                HsSettingCell(
+                    R.string.Settings_Donate,
+                    R.drawable.ic_heart_24,
+                    onClick = {
+                        navigation.slideFromRight(DonateTokenSelectPage)
 
-        stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.Donate))
+                        stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.Donate))
+                    }
+                )
+            }
+        )
     }
-)
-}
-)*/
 
 if (BuildConfig.DEBUG) {
 VSpacer(24.dp)

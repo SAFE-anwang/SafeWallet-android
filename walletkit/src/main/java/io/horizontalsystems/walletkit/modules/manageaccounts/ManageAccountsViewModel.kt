@@ -8,11 +8,11 @@ import androidx.lifecycle.viewModelScope
 
 import io.horizontalsystems.marketkit.providers.CoinPriceSchedulerProvider
 import io.horizontalsystems.walletkit.core.IAccountManager
+import io.horizontalsystems.walletkit.core.collectSafely
 import io.horizontalsystems.walletkit.core.managers.ActiveAccountState
 import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.walletkit.modules.manageaccounts.ManageAccountsModule.AccountViewItem
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.reactive.asFlow
 
 class ManageAccountsViewModel(
     private val accountManager: IAccountManager,
@@ -29,8 +29,8 @@ class ManageAccountsViewModel(
 
     init {
         viewModelScope.launch {
-            accountManager.accountsFlowable.asFlow()
-                .collect {
+            accountManager.accountsFlow
+                .collectSafely {
                     activeAccount = accountManager.activeAccount
                     accounts = it
                     updateViewItems()
@@ -39,7 +39,7 @@ class ManageAccountsViewModel(
 
         viewModelScope.launch {
             accountManager.activeAccountStateFlow
-                .collect { activeAccountState ->
+                .collectSafely { activeAccountState ->
                     if (activeAccountState is ActiveAccountState.ActiveAccount) {
                         activeAccount = activeAccountState.account
                         accounts = accountManager.accounts
