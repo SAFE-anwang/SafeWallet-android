@@ -1,4 +1,5 @@
 package io.horizontalsystems.bankwallet.net
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.app.Activity
 import android.content.Context
@@ -12,8 +13,9 @@ import androidx.fragment.app.FragmentManager
 //import com.v2ray.ang.service.V2RayServiceManager
 //import com.v2ray.ang.util.MmkvManager
 //import com.v2ray.ang.util.Utils
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.managers.AdapterManager
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.bankwallet.core.vpnServerStorage
+import io.horizontalsystems.walletkit.core.managers.AdapterManager
 import io.horizontalsystems.bankwallet.entities.VpnServerInfo
 import io.horizontalsystems.bankwallet.modules.main.MainActivity
 import io.reactivex.schedulers.Schedulers

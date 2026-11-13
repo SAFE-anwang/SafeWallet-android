@@ -1,27 +1,12 @@
-package io.horizontalsystems.walletkit.modules.transactionInfo
+﻿package io.horizontalsystems.walletkit.modules.transactionInfo
 
-import com.anwang.utils.Safe4Contract
-import io.horizontalsystems.core.helpers.DateHelper
-import io.horizontalsystems.ethereumkit.core.Safe4Web3jUtils
-import io.horizontalsystems.ethereumkit.core.toHexString
-import io.horizontalsystems.marketkit.SafeExtend.isSafeFourCustomCoin
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.adapters.NearTransactionRecord
 import io.horizontalsystems.walletkit.core.adapters.XrpTransactionRecord
 import io.horizontalsystems.walletkit.core.adapters.StellarTransactionRecord
-import io.horizontalsystems.walletkit.core.adapters.TonAdapter.Companion.getAmount
 import io.horizontalsystems.walletkit.core.adapters.TonTransactionRecord
-import io.horizontalsystems.walletkit.core.App.Companion.numberFormatter
-import io.horizontalsystems.walletkit.core.IAppNumberFormatter
-import io.horizontalsystems.walletkit.core.isCustom
-import io.horizontalsystems.walletkit.core.managers.EvmLabelManager
 import io.horizontalsystems.walletkit.core.managers.TonHelper
 import io.horizontalsystems.walletkit.core.providers.Translator
-import io.horizontalsystems.walletkit.core.providers.Translator.getString
-import io.horizontalsystems.walletkit.core.stats.StatSection
-import io.horizontalsystems.walletkit.entities.CurrencyValue
-import io.horizontalsystems.walletkit.entities.nft.NftAssetBriefMetadata
-import io.horizontalsystems.walletkit.entities.nft.NftUid
 import java.text.NumberFormat
 import io.horizontalsystems.walletkit.entities.TransactionValue
 import io.horizontalsystems.walletkit.core.App
@@ -34,18 +19,16 @@ import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmIncomin
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ExternalContractCallTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.evm.Safe4DepositEvmIncomingTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.evm.Safe4DepositEvmOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.SwapTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.UnknownSwapTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.monero.MoneroIncomingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.monero.MoneroOutgoingTransactionRecord
+import io.horizontalsystems.walletkit.entities.transactionrecords.thorchain.ThorchainIncomingTransactionRecord
+import io.horizontalsystems.walletkit.entities.transactionrecords.thorchain.ThorchainOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.solana.SolanaIncomingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.solana.SolanaOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.solana.SolanaSwapTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.solana.SolanaUnknownTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.thorchain.ThorchainIncomingTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.thorchain.ThorchainOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.tron.TronApproveTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.tron.TronContractCallTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.tron.TronExternalContractCallTransactionRecord
@@ -55,37 +38,18 @@ import io.horizontalsystems.walletkit.entities.transactionrecords.tron.TronTrans
 import io.horizontalsystems.walletkit.entities.transactionrecords.zano.ZanoIncomingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.zano.ZanoOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.zcash.ZcashShieldingTransactionRecord
-import io.horizontalsystems.walletkit.entities.TransactionValue
-import io.horizontalsystems.walletkit.modules.contacts.ContactsRepository
-import io.horizontalsystems.walletkit.modules.contacts.model.Contact
-import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoViewItem.Address
-import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoViewItem.Amount
-import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoViewItem.ContactItem
-import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoViewItem.NftAmount
 import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoViewItem.SentToSelf
 import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoViewItem.SpeedUpCancel
 import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoViewItem.Transaction
 import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoViewItem.Value
 import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionViewItemFactoryHelper.getSwapEventSectionItems
-import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionViewItemFactoryHelper.zeroAddress
 import io.horizontalsystems.walletkit.modules.transactions.TransactionStatus
 import io.horizontalsystems.walletkit.modules.transactions.TransactionViewItem
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.marketkit.models.Token
-import java.math.BigDecimal
-import java.math.RoundingMode
-import java.util.Date
-import kotlin.math.min
 
 class TransactionInfoViewItemFactory(
-    private val numberFormatter: IAppNumberFormatter,
-    private val translator: Translator,
-    private val dateHelper: DateHelper,
-    private val evmLabelManager: EvmLabelManager,
     private val resendEnabled: Boolean,
-    private val contactsRepo: ContactsRepository,
-    private val blockchainType: BlockchainType
+    private val blockchainType: BlockchainType,
 ) {
     fun getViewItemSections(transactionItem: TransactionInfoItem): List<List<TransactionInfoViewItem>> {
         val transaction = transactionItem.record
@@ -359,17 +323,6 @@ class TransactionInfoViewItemFactory(
                     )
                 )
 
-            is Safe4DepositEvmIncomingTransactionRecord ->
-                itemSections.add(
-                    getReceiveSectionItemsSafe4(
-                        value = transaction.value,
-                        fromAddress = transaction.from,
-                        coinPrice = rates[transaction.value.coinUid],
-                        hideAmount = transactionItem.hideAmount,
-                        input = transaction.transaction.input?.toHexString()
-                    )
-                )
-
             is TronIncomingTransactionRecord ->
                 itemSections.add(
                     TransactionViewItemFactoryHelper.getReceiveSectionItems(
@@ -392,21 +345,6 @@ class TransactionInfoViewItemFactory(
                         sentToSelf = transaction.sentToSelf,
                         nftMetadata = nftMetadata,
                         blockchainType = blockchainType,
-                    )
-                )
-            }
-
-            is Safe4DepositEvmOutgoingTransactionRecord -> {
-                sentToSelf = transaction.sentToSelf
-                itemSections.add(
-                    getSendSectionItemsSafe4(
-                        value = transaction.value,
-                        toAddress = transaction.to,
-                        coinPrice = rates[transaction.value.coinUid],
-                        hideAmount = transactionItem.hideAmount,
-                        sentToSelf = transaction.sentToSelf,
-                        nftMetadata = nftMetadata,
-                        transaction.transaction.input?.toHexString()
                     )
                 )
             }
@@ -502,7 +440,6 @@ class TransactionInfoViewItemFactory(
                 )
 
                 for (event in transaction.outgoingEvents) {
-                    if (event.address == Safe4Contract.Safe3ContractAddr) continue
                     itemSections.add(
                         TransactionViewItemFactoryHelper.getSendSectionItems(
                             value = event.value,
@@ -516,7 +453,6 @@ class TransactionInfoViewItemFactory(
                 }
 
                 for (event in transaction.incomingEvents) {
-                    if (event.address == Safe4Contract.Safe3ContractAddr) continue
                     itemSections.add(
                         TransactionViewItemFactoryHelper.getReceiveSectionItems(
                             value = event.value,
@@ -568,7 +504,6 @@ class TransactionInfoViewItemFactory(
 
             is ExternalContractCallTransactionRecord -> {
                 for (event in transaction.outgoingEvents) {
-                    if (event.address == Safe4Contract.Safe3ContractAddr) continue
                     itemSections.add(
                         TransactionViewItemFactoryHelper.getSendSectionItems(
                             value = event.value,
@@ -582,7 +517,6 @@ class TransactionInfoViewItemFactory(
                 }
 
                 for (event in transaction.incomingEvents) {
-                    if (event.address == Safe4Contract.Safe3ContractAddr) continue
                     itemSections.add(
                         TransactionViewItemFactoryHelper.getReceiveSectionItems(
                             value = event.value,
@@ -895,7 +829,7 @@ class TransactionInfoViewItemFactory(
         if (resendEnabled) {
             when (transaction) {
                 is EvmTransactionRecord -> {
-                    if (!transaction.foreignTransaction && status == TransactionStatus.Pending) {
+                    if (!transaction.foreignTransaction && status == TransactionStatus.Pending && !transaction.protected) {
                         itemSections.add(
                             listOf(
                                 SpeedUpCancel(
@@ -943,10 +877,6 @@ class TransactionInfoViewItemFactory(
         return itemSections
     }
 
-    private fun getContact(address: String?): Contact? {
-        return contactsRepo.getContactsFiltered(blockchainType, addressQuery = address).firstOrNull()
-    }
-
     /**
      * A trust limit is a cap, not an amount: our default XRPL limit is 10^15, which the coin
      * formatters would shorten to "1Q", so print it in full with digit grouping.
@@ -969,235 +899,4 @@ class TransactionInfoViewItemFactory(
             )
         }
     }
-
-
-    private fun getReceiveSectionItemsSafe4(
-        value: TransactionValue,
-        fromAddress: String?,
-        coinPrice: CurrencyValue?,
-        hideAmount: Boolean,
-        nftMetadata: Map<NftUid, NftAssetBriefMetadata> = mapOf(),
-        input: String? = null
-    ): List<TransactionInfoViewItem> {
-        val mint = fromAddress == zeroAddress
-        val title: String = if (mint) getString(R.string.Transactions_Mint) else getString(R.string.Transactions_Receive)
-
-        val amount: TransactionInfoViewItem
-        val rate: TransactionInfoViewItem?
-
-        when (value) {
-            is TransactionValue.NftValue -> {
-                amount = getNftAmount(title, value, true, hideAmount, nftMetadata[value.nftUid])
-                rate = null
-            }
-
-            else -> {
-                amount = getAmount(coinPrice, value, true, hideAmount, AmountType.Received)
-                rate = getHistoricalRate(coinPrice, value)
-            }
-        }
-
-        val items: MutableList<TransactionInfoViewItem> = mutableListOf(
-            amount
-        )
-
-        if (!mint && fromAddress != null) {
-            val contact = getContact(fromAddress)
-            val realAddress = Safe4Web3jUtils.depositDecode(input) ?: fromAddress
-            items.add(
-                Address(
-                    getString(R.string.TransactionInfo_From),
-                    realAddress,
-                    contact == null, blockchainType,
-                    StatSection.AddressTo,
-                    realAddress != Safe4Contract.AccountManagerContractAddr
-                )
-            )
-            contact?.let {
-                items.add(
-                    ContactItem(it)
-                )
-            }
-        }
-
-        rate?.let { items.add(it) }
-
-        return items
-    }
-
-    private fun getSendSectionItemsSafe4(
-        value: TransactionValue,
-        toAddress: String?,
-        coinPrice: CurrencyValue?,
-        hideAmount: Boolean,
-        sentToSelf: Boolean = false,
-        nftMetadata: Map<NftUid, NftAssetBriefMetadata> = mapOf(),
-        input: String? = null
-    ): List<TransactionInfoViewItem> {
-        val burn = toAddress == zeroAddress
-
-        val title: String = if (burn) getString(R.string.Transactions_Burn) else getString(R.string.Transactions_Send)
-
-        val amount: TransactionInfoViewItem
-        val rate: TransactionInfoViewItem?
-
-        when (value) {
-            is TransactionValue.NftValue -> {
-                amount = getNftAmount(title, value, if (sentToSelf) null else false, hideAmount, nftMetadata[value.nftUid])
-                rate = null
-            }
-
-            else -> {
-                amount = getAmount(coinPrice, value, if (sentToSelf) null else false, hideAmount, AmountType.Sent)
-                rate = getHistoricalRate(coinPrice, value)
-            }
-        }
-
-        val items: MutableList<TransactionInfoViewItem> = mutableListOf(amount)
-
-        if (!burn && toAddress != null) {
-            val contact = getContact(toAddress)
-            val realAddress = Safe4Web3jUtils.depositDecode(input) ?: toAddress
-            items.add(
-                Address(
-                    getString(R.string.TransactionInfo_To),
-                    realAddress,
-                    contact == null,
-                    blockchainType,
-                    StatSection.AddressTo,
-                    realAddress != Safe4Contract.AccountManagerContractAddr
-                )
-            )
-
-            contact?.let {
-                items.add(ContactItem(it))
-            }
-        }
-
-        rate?.let { items.add(it) }
-
-        return items
-    }
-
-    private fun getNftAmount(
-        title: String,
-        value: TransactionValue.NftValue,
-        incoming: Boolean?,
-        hideAmount: Boolean,
-        nftMetadata: NftAssetBriefMetadata?
-    ): TransactionInfoViewItem {
-        val valueFormatted = if (hideAmount) "*****" else value.decimalValue.let { decimalValue ->
-            val sign = when {
-                incoming == null -> ""
-                decimalValue < BigDecimal.ZERO -> "-"
-                decimalValue > BigDecimal.ZERO -> "+"
-                else -> ""
-            }
-            val valueWithCoinCode = numberFormatter.formatCoinFull(decimalValue.abs(), value.coinCode, 8)
-            "$sign$valueWithCoinCode"
-        }
-
-        val nftName = nftMetadata?.name ?: value.tokenName?.let {
-            when (value.nftUid) {
-                is NftUid.Evm -> "$it #${value.nftUid.tokenId}"
-                is NftUid.Solana -> it
-            }
-        } ?: "#${value.nftUid.tokenId}"
-
-        return NftAmount(
-            title,
-            ColoredValue(valueFormatted, getAmountColor(incoming)),
-            nftName,
-            nftMetadata?.previewImageUrl,
-            R.drawable.icon_24_nft_placeholder,
-            null,
-        )
-    }
-
-    private fun getHistoricalRate(
-        rate: CurrencyValue?,
-        transactionValue: TransactionValue,
-    ): TransactionInfoViewItem {
-        val rateValue = if (rate == null) {
-            "---"
-        } else {
-            val rateFormatted = numberFormatter.formatFiatFull(rate.value, rate.currency.symbol)
-            translator.getString(
-                R.string.Balance_RatePerCoin,
-                rateFormatted,
-                transactionValue.coinCode
-            )
-        }
-        return Value(getString(R.string.TransactionInfo_HistoricalRate), rateValue)
-    }
-
-    private fun getAmountColor(incoming: Boolean?): ColorName {
-        return when (incoming) {
-            true -> ColorName.Remus
-            false -> ColorName.Grey
-            else -> ColorName.Leah
-        }
-    }
-
-    private fun getString(resId: Int): String {
-        return translator.getString(resId)
-    }
-
-    private fun getAmount(
-        rate: CurrencyValue?,
-        value: TransactionValue,
-        incoming: Boolean?,
-        hideAmount: Boolean,
-        amountType: AmountType,
-        amount: SwapTransactionRecord.Amount? = null,
-        hasRecipient: Boolean = false,
-    ): TransactionInfoViewItem {
-        val valueInFiat = if (hideAmount) "*****" else rate?.let {
-            value.decimalValue?.let { decimalValue ->
-                numberFormatter.formatFiatFull(
-                    (it.value * decimalValue).abs(),
-                    it.currency.symbol
-                )
-            }
-        } ?: "---"
-        val fiatValueColored = ColoredValue(valueInFiat, ColorName.Grey)
-        val coinValueFormatted = if (hideAmount) "*****" else value.decimalValue?.let { decimalValue ->
-            val sign = when (incoming) {
-                true -> "+"
-                false -> "-"
-                else -> ""
-            }
-            val valueWithCoinCode = numberFormatter.formatCoinFull(decimalValue.abs(), value.coinCode, 8)
-            if (amount is SwapTransactionRecord.Amount.Extremum && incoming != null) {
-                val suffix = if (incoming) getString(R.string.Swap_AmountMin) else getString(R.string.Swap_AmountMax)
-                "$sign$valueWithCoinCode $suffix"
-            } else {
-                "$sign$valueWithCoinCode"
-            }
-        } ?: "---"
-
-        val color = if (hasRecipient && incoming == true) {
-            ColorName.Leah
-        } else {
-            getAmountColor(incoming)
-        }
-
-        val coinValueColored = ColoredValue(coinValueFormatted, color)
-        val coinUid = if (value is TransactionValue.CoinValue && (value.token.coin.uid.isSafeFourCustomCoin() || !value.token.isCustom)) {
-            value.token.coin.uid
-        } else {
-            null
-        }
-        return Amount(
-            coinValueColored,
-            fiatValueColored,
-            value.coinIconUrl,
-            value.alternativeCoinIconUrl,
-            value.coinIconPlaceholder,
-            coinUid,
-            value.badge,
-            amountType,
-        )
-    }
-
 }

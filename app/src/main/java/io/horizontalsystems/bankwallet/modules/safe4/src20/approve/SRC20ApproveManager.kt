@@ -2,7 +2,7 @@ package io.horizontalsystems.bankwallet.modules.safe4.src20.approve
 
 import android.util.Log
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.ethereumkit.models.RpcSource

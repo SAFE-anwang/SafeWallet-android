@@ -16,6 +16,7 @@ class ExternalContractCallTransactionRecord(
     transaction = transaction,
     baseToken = baseToken,
     source = source,
+    protected = protected,
     foreignTransaction = true,
     spam = isSpam
 ) {

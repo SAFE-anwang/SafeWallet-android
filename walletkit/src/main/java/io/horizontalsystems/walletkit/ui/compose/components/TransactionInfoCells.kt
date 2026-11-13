@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.ui.compose.components
+﻿package io.horizontalsystems.walletkit.ui.compose.components
 
 import android.content.Intent
 import androidx.compose.foundation.Image
@@ -70,20 +70,12 @@ fun SectionTitleCell(
         modifier = Modifier.padding(horizontal = 16.dp),
     ) {
         iconResId?.let {
-            if (it == R.drawable.logo_safe_24) {
-                Image(
-                        modifier = Modifier.padding(end = 16.dp),
-                        painter = painterResource(iconResId),
-                        contentDescription = null,
-                )
-            } else {
-                Icon(
-                    modifier = Modifier.padding(end = 16.dp),
-                    painter = painterResource(iconResId),
-                    tint = ComposeAppTheme.colors.leah,
-                    contentDescription = null,
-                )
-            }
+            Icon(
+                modifier = Modifier.padding(end = 16.dp),
+                painter = painterResource(iconResId),
+                tint = ComposeAppTheme.colors.leah,
+                contentDescription = null,
+            )
         }
 
         body_leah(text = title)
@@ -163,7 +155,6 @@ fun TransactionNftAmountCell(
 
 @Composable
 fun TransactionAmountCell(
-    coinUid: String?,
     amountType: AmountType,
     fiatAmount: ColoredValue?,
     coinAmount: ColoredValue,
@@ -185,12 +176,12 @@ fun TransactionAmountCell(
         modifier = Modifier.padding(horizontal = 16.dp),
         onClick = onClick
     ) {
-        CoinImageSafe(
-            uid = coinUid ?: "",
-            iconUrl = coinIconUrl,
-            placeholder = coinIconPlaceholder
+        HsImage(
+            url = coinIconUrl,
+            alternativeUrl = alternativeCoinIconUrl,
+            placeholder = coinIconPlaceholder,
+            modifier = Modifier.size(32.dp).clip(CircleShape)
         )
-
         HSpacer(16.dp)
         Column {
             subhead2_leah(text = title)

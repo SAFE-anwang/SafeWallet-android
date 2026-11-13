@@ -5,27 +5,32 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import androidx.room.Entity
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ViewModelUiState
-import io.horizontalsystems.bankwallet.core.subscribeIO
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.subscribeIO
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.reactivex.Observable
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import kotlinx.android.parcel.Parcelize
+import kotlinx.parcelize.RawValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.apache.commons.lang3.StringUtils
 import java.math.BigInteger
 import java.util.concurrent.TimeUnit
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeInfo
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeMemberInfo
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeIncentivePlan
 
 class SafeFourNodeViewModel(
-        val wallet: Wallet,
+        val wallet: @RawValue Wallet,
         private val title: String,
         private val nodeService: SafeFourNodeService,
         private val isSuperNode: Boolean,
@@ -36,7 +41,7 @@ class SafeFourNodeViewModel(
             Pair(0, R.string.Safe_Four_Super_Node_All), Pair(1, R.string.Safe_Four_Super_Node_Mine)
     ) else listOf(
             Pair(0,R.string.Safe_Four_Master_Node_All),
-            Pair(2, R.string.Safe_Four_Master_Node_Crowdfunding),
+            Pair(2, R.string.Method_Create_Master_Node_Union),
             Pair(1, R.string.Safe_Four_Master_Node_Mine)
     )
 
@@ -294,7 +299,7 @@ class SafeFourNodeViewModel(
         this.query = query
         isFilterId = query.length > 1 && StringUtils.isNumeric(query)
         // 本地过滤即时生效；列表重建放到 IO 线程，避免快速输入时在主线程重建大列表造成卡顿
-        emitStateOnIO()
+        emitState()
 
         // 接口查询做防抖：连续输入只在停顿后发一次请求，避免每按一个键都打 RPC
         searchDisposable?.dispose()
@@ -325,67 +330,6 @@ class SafeFourNodeViewModel(
         emitState()
     }
 
-}
-
-/**
- * 节点缓存实体（超级节点与主节点共用一张表，用 [type] 区分：0=超级节点，1=主节点）。
- *
- * 主键必须是 [id]+[type]+[chainType] 的复合主键：
- * 超级节点与主节点的 id 都由链上从 1 开始各自编号，若仅用 id 作主键，
- * 主节点会与同 id 的超级节点互相覆盖（REPLACE），导致缓存数据缺失。
- */
-@Entity(
-    primaryKeys = ["id", "type", "chainType"]
-)
-data class NodeInfo(
-        val id: Int,
-        val addr: String,
-        val creator: String,
-        val enode: String,
-        val description: String,
-        val isOfficial: Boolean,
-        val state: NodeStatus,
-        val founders: List<NodeMemberInfo>,
-        val incentivePlan: NodeIncentivePlan,
-        val lastRewardHeight: Long,
-        val createHeight: Long,
-        val updateHeight: Long,
-        val name: String = "",
-        val isEdit: Boolean = false,
-        var totalVoteNum: BigInteger = BigInteger.ZERO,
-        var totalAmount: BigInteger = BigInteger.ZERO,
-        var allVoteNum: BigInteger = BigInteger.ZERO,
-        var availableLimit: BigInteger = BigInteger.ZERO,
-    var type: Int = 0,
-    var sortOrder: Int = 0,
-    val chainType: Int = 0
-) {
-    override fun toString(): String {
-        return "NodeItem(id=$id, addr=$addr, creator=$creator, enode='$enode', description='$description', isOfficial=$isOfficial, state=$state, founders=$founders, incentivePlan=$incentivePlan, lastRewardHeight=$lastRewardHeight, createHeight=$createHeight, updateHeight=$updateHeight, name='$name')"
-    }
-}
-
-@Parcelize
-data class NodeMemberInfo(
-        val lockID: Long,
-        val addr: Address,
-        val amount: BigInteger,
-        val height: Long
-):Parcelable {
-    override fun toString(): String {
-        return "NodeMemberInfo(lockID=$lockID, addr=$addr, amount=$amount, height=$height)"
-    }
-}
-
-@Parcelize
-data class NodeIncentivePlan(
-        val creator: Int,
-        val partner: Int,
-        val voter: Int
-): Parcelable {
-    override fun toString(): String {
-        return "NodeIncentivePlan(creator=$creator, partner=$partner, voter=$voter)"
-    }
 }
 
 @Immutable
@@ -421,31 +365,3 @@ data class CreateViewItem(
         val isMine: Boolean
 )
 
-sealed class NodeStatus {
-    object Online : NodeStatus()
-    object Exception : NodeStatus()
-
-    fun title(): TranslatableString {
-        return when (this) {
-            is Online -> TranslatableString.ResString(R.string.Safe_Four_Node_Online)
-            is Exception -> TranslatableString.ResString(R.string.Safe_Four_Node_Exception)
-            else -> TranslatableString.PlainString("")
-        }
-    }
-
-    companion object {
-        fun get(state: Int): NodeStatus {
-            return if (state == 1)
-                Online
-            else
-                Exception
-        }
-
-        fun convert(status: NodeStatus): Int {
-            return if (status == Online)
-                1
-            else
-                0
-        }
-    }
-}

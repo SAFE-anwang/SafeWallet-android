@@ -17,6 +17,7 @@ open class EvmIncomingTransactionRecord(
     transaction = transaction,
     baseToken = baseToken,
     source = source,
+    protected = protected,
     foreignTransaction = true,
     spam = isSpam,
     customUid = customUid

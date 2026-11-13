@@ -1,41 +1,33 @@
-package io.horizontalsystems.walletkit.modules.transactions
+﻿package io.horizontalsystems.walletkit.modules.transactions
 
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-
-import io.horizontalsystems.core.helpers.DateHelper
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.badge
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.ILocalStorage
+import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.badge
 import io.horizontalsystems.walletkit.core.collectSafely
 import io.horizontalsystems.walletkit.core.managers.BalanceHiddenManager
 import io.horizontalsystems.walletkit.core.managers.TransactionAdapterManager
 import io.horizontalsystems.walletkit.core.managers.WalletManager
 import io.horizontalsystems.walletkit.core.providers.Translator
-import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.entities.CurrencyValue
 import io.horizontalsystems.walletkit.entities.LastBlockInfo
-import io.horizontalsystems.walletkit.entities.nft.NftAssetBriefMetadata
-import io.horizontalsystems.walletkit.entities.nft.NftUid
-import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmIncomingTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
 import io.horizontalsystems.walletkit.entities.ViewState
 import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.entities.nft.NftAssetBriefMetadata
+import io.horizontalsystems.walletkit.entities.nft.NftUid
+import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
 import io.horizontalsystems.walletkit.helpers.DateHelper
 import io.horizontalsystems.walletkit.modules.contacts.model.Contact
 import io.horizontalsystems.walletkit.modules.transactionInfo.ColoredValue
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.rx2.asFlow
-import java.math.BigInteger
 import java.util.Calendar
 import java.util.Date
 
@@ -65,10 +57,6 @@ class TransactionsViewModel(
     private var syncing = false
 
     private var refreshViewItemsJob: Job? = null
-
-    private var isHideZeroTransaction = true
-    val filterZeroTransactionLiveData = MutableLiveData<List<Filter<String>>>()
-
 
     init {
         transactionFilterService.observeSpamSetting(viewModelScope)
@@ -120,17 +108,14 @@ class TransactionsViewModel(
 
                 filterContactLiveData.postValue(state.contact)
 
-                if (filterHideSuspiciousTx.value != state.hideSuspiciousTx){
+                if (filterHideSuspiciousTx.value != state.hideSuspiciousTx
+                    || filterHideWithdrawTx.value != state.hideWithdrawTx
+                    || filterHideUploadTx.value != state.hideUploadTx
+                ) {
                     service.reload()
                 }
-                if (filterHideWithdrawTx.value != state.hideWithdrawTx){
-                    service.reload()
-                }
-                if (filterHideUploadTx.value != state.hideUploadTx){
-                    service.reload()
-                }
-                filterHideWithdrawTx.postValue(state.hideWithdrawTx)
                 filterHideSuspiciousTx.postValue(state.hideSuspiciousTx)
+                filterHideWithdrawTx.postValue(state.hideWithdrawTx)
                 filterHideUploadTx.postValue(state.hideUploadTx)
 
                 transactionListId = selectedTransactionWallet.hashCode().toString() +
@@ -164,38 +149,12 @@ class TransactionsViewModel(
                 service.reload()
             }
         }
-        initFilterZeroData()
-    }
-
-    private fun initFilterZeroData() {
-        filterZeroTransactionLiveData.postValue(
-            listOf(
-                Filter(Translator.getString(R.string.Transaction_Non_Zero_Transaction), isHideZeroTransaction),
-                Filter(Translator.getString(R.string.Transaction_All_Transaction), !isHideZeroTransaction)
-            )
-        )
-    }
-
-
-    fun setFilterZeroIncomingTransaction(filterTransaction: Filter<String>) {
-        this.isHideZeroTransaction = !isHideZeroTransaction
-        initFilterZeroData()
-        service.setFilterZeroIncoming()
     }
 
     private fun handleUpdatedItems(items: List<TransactionItem>) {
         refreshViewItemsJob?.cancel()
         refreshViewItemsJob = viewModelScope.launch(Dispatchers.Default) {
             val viewItems = items
-                    .filter {
-                        val result = if (isHideZeroTransaction) {
-                            // filter input transcation value zero of eth
-                            !(it.record.mainValue?.zeroValue == true)
-                        } else {
-                            true
-                        }
-                        result
-                    }
                 .map {
                     ensureActive()
                     transactionViewItem2Factory.convertToViewItemCached(it)
@@ -254,10 +213,9 @@ class TransactionsViewModel(
 
     override fun onCleared() {
         service.clear()
-        App.tmpItemToShow = null
     }
 
-    fun getTransactionItem(viewItem: TransactionViewItem) = service.getTransactionItem(viewItem.uid)?.record
+    fun getTransactionItem(viewItem: TransactionViewItem) = service.getTransactionItem(viewItem.uid)
 
     fun updateFilterHideSuspiciousTx(checked: Boolean) {
         transactionFilterService.updateFilterHideSuspiciousTx(checked)
@@ -296,14 +254,12 @@ data class TransactionViewItem(
     val doubleSpend: Boolean = false,
     val spam: Boolean = false,
     val locked: Boolean? = null,
-    val input: ByteArray? = null,
-    val vaule: BigInteger = BigInteger.ZERO,
     val icon: Icon
 ) {
 
     sealed class Icon {
         class ImageResource(val resourceId: Int) : Icon()
-        class Regular(val url: String?, val alternativeUrl: String?, val placeholder: Int?, val rectangle: Boolean = false, val coinUid: String = "") : Icon()
+        class Regular(val url: String?, val alternativeUrl: String?, val placeholder: Int?, val rectangle: Boolean = false) : Icon()
         class Double(val back: Regular, val front: Regular) : Icon()
         object Failed : Icon()
         class Platform(blockchainType: BlockchainType) : Icon() {
@@ -325,8 +281,6 @@ data class TransactionViewItem(
                 BlockchainType.Stellar -> R.drawable.logo_chain_stellar_trx_32
                 BlockchainType.Xrp -> R.drawable.logo_chain_xrp_trx_32
                 BlockchainType.Near -> R.drawable.logo_chain_near_trx_32
-                BlockchainType.Safe -> R.drawable.logo_safe_24
-                BlockchainType.SafeFour -> R.drawable.logo_safe_24
                 else -> null
             }
         }

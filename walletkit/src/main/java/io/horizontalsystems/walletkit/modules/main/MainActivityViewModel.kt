@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.main
+﻿package io.horizontalsystems.walletkit.modules.main
 
 import android.content.Intent
 import androidx.lifecycle.MutableLiveData
@@ -9,34 +9,17 @@ import androidx.navigation3.runtime.NavBackStack
 import io.horizontalsystems.walletkit.IKeyStoreManager
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.ISystemInfoManager
-
-import io.horizontalsystems.core.IKeyStoreManager
-import io.horizontalsystems.core.ISystemInfoManager
-import io.horizontalsystems.core.security.KeyStoreValidationError
-import io.horizontalsystems.dapp.core.HSDAppEvent
-import io.horizontalsystems.marketkit.models.CoinPrice
-import io.horizontalsystems.tonkit.models.SignTransaction
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.IAccountManager
 import io.horizontalsystems.walletkit.core.ILocalStorage
-import io.horizontalsystems.walletkit.core.KeystoreAuthLogger
-import io.horizontalsystems.walletkit.core.managers.DAppRequestEntityWrapper
-import io.horizontalsystems.walletkit.core.managers.TonConnectManager
-import io.horizontalsystems.walletkit.core.managers.UserManager
 import io.horizontalsystems.walletkit.core.ViewModelUiState
-import io.horizontalsystems.walletkit.IKeyStoreManager
-import io.horizontalsystems.walletkit.ISystemInfoManager
-import io.horizontalsystems.walletkit.modules.safe4.node.LockRecordManager
-import io.horizontalsystems.walletkit.modules.safe4.safeprice.SRC20InfoService
+import io.horizontalsystems.walletkit.core.managers.UserManager
 import io.horizontalsystems.walletkit.modules.walletconnect.WCDelegate
 import io.horizontalsystems.walletkit.security.KeyStoreValidationError
 import io.horizontalsystems.dapp.core.HSDAppEvent
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import java.util.UUID
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.rx2.collect
 
 class MainActivityViewModel(
     private val userManager: UserManager,
@@ -84,13 +67,6 @@ class MainActivityViewModel(
                 wcEvent.value = it
             }
         }
-
-        viewModelScope.launch {
-            accountManager.activeAccountStateFlow.collect {
-                LockRecordManager.switchWallet()
-            }
-        }
-        updateSRC20Price()
     }
 
     fun onWcEventHandled() {
@@ -123,6 +99,7 @@ class MainActivityViewModel(
         } catch (e: RuntimeException) {
             throw MainScreenValidationError.KeystoreRuntimeException()
         }
+        // Intro is shown by EntryPage when mainShowedOnce is false (see Nav3).
     }
 
     fun onNavigatedToMain() {
@@ -135,21 +112,6 @@ class MainActivityViewModel(
 
     fun intentHandled() {
         intentLiveData.postValue(null)
-    }
-
-    private fun updateSRC20Price() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val service = SRC20InfoService()
-            service.getPrice()
-            service.itemsObservable.collect {
-                val prices = it.map {
-                    CoinPrice(
-                        "custom-safe4-coin|eip20:${it.address.lowercase()}", "USD", it.price.toBigDecimal(), it.change.toBigDecimal(), it.change.toBigDecimal(), System.currentTimeMillis()/1000
-                    )
-                }
-                App.marketKit.saveCoinPrice(prices)
-            }
-        }
     }
 
     class Factory : ViewModelProvider.Factory {
@@ -170,6 +132,7 @@ data class MainUIState(val mainShowedOnce: Boolean)
 
 sealed class MainScreenValidationError : Exception() {
     class Unlock : MainScreenValidationError()
+    class Welcome : MainScreenValidationError()
     class NoSystemLock : MainScreenValidationError()
     class KeyInvalidated : MainScreenValidationError()
     class UserAuthentication : MainScreenValidationError()

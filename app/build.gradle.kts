@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.compose) // MainActivity hosts the Compose nav entry
 
     // Optional, provides the @Serialize annotation for autogeneration of Serializers.
@@ -72,6 +73,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        viewBinding = true
     }
 
     signingConfigs {
@@ -385,6 +387,10 @@ dependencies {
     implementation(project(":walletkit-chain-thorchain"))
     implementation(project(":walletkit-chain-bitcoin"))
     implementation(project(":walletkit-chain-evm"))
+    implementation(libs.rxandroid)
+    implementation("com.squareup.retrofit2:adapter-rxjava2:2.9.0")
+    implementation(libs.androidx.swiperefreshlayout)
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-rx2:${libs.versions.coroutines.get()}")
     implementation(libs.androidx.splashscreen) // MainActivity installs the splash screen
     debugImplementation(libs.leakcanary)
 
@@ -418,7 +424,7 @@ dependencies {
     implementation(project(":ethereum-kit-android:oneinchkit"))
     implementation(project(":ethereum-kit-android:nftkit"))
     implementation(project(":ethereum-kit-android:wsafekit"))
-    implementation(project(":solana-kit-android:solanakit"))
+    // solanakit via walletkit-chain-solana (libs.kit.solana) — avoid duplicate namespace with :solana-kit-android:solanakit
 
 
     implementation(libs.kit.ton)

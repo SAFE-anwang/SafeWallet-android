@@ -1,22 +1,19 @@
-package io.horizontalsystems.walletkit.modules.balance.token
+﻿package io.horizontalsystems.walletkit.modules.balance.token
 
 import androidx.lifecycle.viewModelScope
-
-import io.horizontalsystems.marketkit.models.TokenType
-import io.horizontalsystems.walletkit.core.adapters.Eip20Adapter
-import io.horizontalsystems.walletkit.core.adapters.zcash.ZcashAdapter
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.AdapterState
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.badge
-import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.IAdapterManager
 import io.horizontalsystems.walletkit.core.ICoinManager
 import io.horizontalsystems.walletkit.core.ILocalStorage
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.chain.ChainRegistry
+import io.horizontalsystems.walletkit.core.badge
 import io.horizontalsystems.walletkit.core.managers.BalanceHiddenManager
 import io.horizontalsystems.walletkit.core.managers.ConnectivityManager
 import io.horizontalsystems.walletkit.core.managers.RestoreSettingsManager
 import io.horizontalsystems.walletkit.core.providers.Translator
-import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.modules.balance.AttentionIcon
@@ -26,14 +23,12 @@ import io.horizontalsystems.walletkit.modules.balance.BalanceViewItem
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewItemFactory
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewType
 import io.horizontalsystems.walletkit.modules.balance.token.TokenBalanceModule.TokenBalanceUiState
-import io.horizontalsystems.walletkit.modules.safe4.swap.Safe4SwapViewModel
 import io.horizontalsystems.walletkit.modules.transactions.TransactionItem
 import io.horizontalsystems.walletkit.modules.transactions.TransactionViewItem
 import io.horizontalsystems.walletkit.modules.transactions.TransactionViewItemFactory
-import io.horizontalsystems.walletkit.R
-import io.reactivex.disposables.CompositeDisposable
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.TokenQuery
+import io.horizontalsystems.marketkit.models.TokenType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -105,9 +100,6 @@ class TokenBalanceViewModel(
             balanceService.start()
             delay(300)
             transactionsService.start()
-            if (wallet.token.type == TokenType.Eip20(Safe4SwapViewModel.safe4SwapContractAddress)) {
-                (App.adapterManager.getBalanceAdapterForWallet(wallet) as Eip20Adapter).refresh()
-            }
         }
 
         viewModelScope.launch {
@@ -267,7 +259,7 @@ class TokenBalanceViewModel(
     }
 
     fun getTransactionItem(viewItem: TransactionViewItem) =
-        transactionsService.getTransactionItem(viewItem.uid)?.record
+        transactionsService.getTransactionItem(viewItem.uid)
 
     fun toggleBalanceVisibility() {
         balanceHiddenManager.toggleBalanceHidden()

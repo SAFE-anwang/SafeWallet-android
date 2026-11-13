@@ -23,16 +23,16 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
-import io.horizontalsystems.bankwallet.modules.evmfee.ButtonsGroupWithShade
-import io.horizontalsystems.bankwallet.modules.btcblockchainsettings.BtcBlockchainSettingsModule.BlockchainSettingsIcon
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.CellUniversalLawrenceSection
-import io.horizontalsystems.bankwallet.ui.compose.components.HSpacer
-import io.horizontalsystems.bankwallet.ui.compose.components.RowUniversal
-import io.horizontalsystems.bankwallet.ui.compose.components.body_leah
-import io.horizontalsystems.bankwallet.uiv3.components.HSScaffold
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.modules.evmfee.ButtonsGroupWithShade
+import io.horizontalsystems.walletkit.modules.btcblockchainsettings.BtcBlockchainSettingsModule
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.CellUniversalLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.HSpacer
+import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 
 class TransactionSourceSettingsFragment: BaseComposeFragment() {
 
@@ -93,7 +93,7 @@ private fun EvmNetworkScreen(
 private fun TransactionSettingCell(
     title: Int,
     checked: Boolean,
-    icon: BlockchainSettingsIcon?,
+    icon: BtcBlockchainSettingsModule.BlockchainSettingsIcon?,
     isSafe: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -106,8 +106,8 @@ private fun TransactionSettingCell(
                 modifier = Modifier
                     .size(32.dp),
                 painter = when (icon) {
-                    is BlockchainSettingsIcon.ApiIcon -> painterResource(icon.resId)
-                    is BlockchainSettingsIcon.BlockchainIcon -> if (isSafe) {
+                    is io.horizontalsystems.walletkit.modules.btcblockchainsettings.BtcBlockchainSettingsModule.BlockchainSettingsIcon.ApiIcon -> painterResource(icon.resId)
+                    is io.horizontalsystems.walletkit.modules.btcblockchainsettings.BtcBlockchainSettingsModule.BlockchainSettingsIcon.BlockchainIcon -> if (isSafe) {
                         painterResource(R.drawable.logo_safe_24)
                     } else {
                         rememberAsyncImagePainter(

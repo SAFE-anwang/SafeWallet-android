@@ -1,29 +1,20 @@
-package io.horizontalsystems.walletkit.modules.balance.token
+﻿package io.horizontalsystems.walletkit.modules.balance.token
 
 import android.widget.Toast
-import androidx.compose.foundation.background
-import android.util.Log
-import android.view.View
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.CircularProgressIndicator
-import androidx.compose.material.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -94,9 +85,6 @@ import io.horizontalsystems.walletkit.uiv3.components.cell.hs
 import io.horizontalsystems.walletkit.uiv3.components.controls.ButtonVariant
 import io.horizontalsystems.walletkit.uiv3.components.controls.HSButton
 import io.horizontalsystems.walletkit.uiv3.components.info.TextBlock
-import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.walletkit.ui.compose.components.InfoTextBody
-import io.horizontalsystems.marketkit.models.TokenType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -178,14 +166,7 @@ fun TokenBalanceScreen(
         val onClickReceive = {
             val wallet = viewModel.wallet
             val chainReceivePage = ChainRegistry[wallet.token.blockchainType]?.receivePage(wallet)
-            if (!wallet.account.hasAnyBackup) {
-                navController.slideFromBottom(
-                    R.id.backupRequiredDialog,
-                    BackupRequiredDialog.Input(wallet.account)
-                )
-
-                stat(page = StatPage.TokenPage, event = StatEvent.Open(StatPage.BackupRequired))
-            } else if (chainReceivePage != null) {
+            if (chainReceivePage != null) {
                 navigation.slideFromRight(chainReceivePage)
             } else {
                 navigation.slideFromRight(
@@ -393,16 +374,9 @@ fun TokenBalanceScreen(
 
                     try {
                         val wallet = viewModel.getWalletForTronReceive()
-                        if (!wallet.account.hasAnyBackup) {
-                            navController.slideFromRight(
-                                R.id.backupLocalFragment,
-                                wallet.account
-                            )
-                        } else {
-                            navigation.slideFromRight(
-                                ReceivePage(ReceivePage.Input(wallet))
-                            )
-                        }
+                        navigation.slideFromRight(
+                            ReceivePage(ReceivePage.Input(wallet))
+                        )
                     } catch (e: IllegalStateException) {
                         Toast.makeText(context, e.message, Toast.LENGTH_SHORT).show()
                     }
@@ -466,8 +440,7 @@ private fun onTransactionClick(
     navigation: HSNavigation
 ) {
     val transactionItem = tokenBalanceViewModel.getTransactionItem(transactionViewItem) ?: return
-//    TransactionInfoPayload.record = transactionItem.record
-    App.tmpItemToShow = transactionItem
+    TransactionInfoPayload.record = transactionItem.record
 
     navigation.slideFromBottom(TransactionInfoPage)
 
@@ -879,19 +852,12 @@ private fun ButtonsRow(
                 title = stringResource(R.string.Coin_Chart),
                 enabled = !viewItem.wallet.token.isCustom,
                 onClick = {
-                    if (viewItem.wallet.coin.uid.isSafeFourCustomCoin() && viewItem.wallet.token.type is TokenType.Eip20) {
-                        navigation.slideFromRight(R.id.marketPriceFragment, viewItem.wallet)
-                    } else {
-                        var coinUid = viewItem.wallet.coin.uid
-                        if (coinUid.isSafeFourCustomCoin()) {
-                            coinUid = "safe4-coin"
-                        }
-                        val arguments = CoinPage.Input(coinUid)
+                    val coinUid = viewItem.wallet.coin.uid
+                    val arguments = CoinPage.Input(coinUid)
 
-                        navigation.slideFromRight(CoinPage(arguments))
+                    navigation.slideFromRight(CoinPage(arguments))
 
-                        stat(page = StatPage.TokenPage, event = StatEvent.OpenCoin(coinUid))
-                    }
+                    stat(page = StatPage.TokenPage, event = StatEvent.OpenCoin(coinUid))
                 },
             )
         }
@@ -906,68 +872,14 @@ private fun ButtonsRow(
             icon = R.drawable.ic_arrow_up_24,
             title = stringResource(R.string.Balance_Send),
             onClick = {
-                val sendTitle = Translator.getString(
-                    R.string.Send_Title,
-                    viewItem.wallet.token.fullCoin.coin.code
-                )
-                if (viewItem.wallet.coin.isSafeCoin() && viewItem.wallet.token.blockchain.type is BlockchainType.Safe) {
-                    navigation.slideFromBottom(
-                        R.id.sendSafeFragment,
-                        SendFragment.Input(
-                            wallet = viewItem.wallet,
-                            title = sendTitle
-                        )
-                    )
-                } else {
-                    navigation.slideFromRight(SendV2Page(viewItem.wallet))
+                navigation.slideFromRight(SendV2Page(viewItem.wallet))
 
-                    stat(
-                        page = StatPage.TokenPage,
-                        event = StatEvent.OpenSend(viewItem.wallet.token)
-                    )
-                }
+                stat(
+                    page = StatPage.TokenPage,
+                    event = StatEvent.OpenSend(viewItem.wallet.token)
+                )
             },
         )
-        if (viewItem.liquidityVisible
-            && ((viewItem.wallet.token.blockchainType == BlockchainType.SafeFour && viewItem.wallet.token.type != TokenType.Native)
-                    || viewItem.wallet.token.blockchainType != BlockchainType.SafeFour)) {
-            BalanceActionButton(
-                variant = ButtonVariant.Secondary,
-                icon = R.drawable.ic_liquidity,
-                title = stringResource(R.string.liquidity_title),
-                onClick = {
-                    navController.slideFromRight(
-                        R.id.addLiquidityFragment,
-                        AddLiquidityModule.prepareParams(viewItem.wallet.token)
-                    )
-                },
-            )
-            /*Spacer(modifier = Modifier.width(8.dp))
-            HsIconButton(
-                onClick = {
-                    navController.slideFromRight(
-                        R.id.liquidityFragment,
-                        LiquidityMainModule.prepareParams(viewItem.wallet.token)
-                    )
-                },
-                modifier = Modifier
-                    .wrapContentSize()
-                    .clip(CircleShape)
-                    .background(
-                        if (App.localStorage.currentTheme == ThemeType.Blue)
-                            ComposeAppTheme.colors.tyler
-                        else
-                            ComposeAppTheme.colors.leah
-                    ),
-                rippleColor = ComposeAppTheme.colors.lawrence
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_liquidity),
-                    contentDescription = stringResource(R.string.ManageCoins_title),
-                    tint = ComposeAppTheme.colors.lawrence
-                )
-            }*/
-        }
         if (viewItem.swapVisible) {
             BalanceActionButton(
                 variant = ButtonVariant.Secondary,

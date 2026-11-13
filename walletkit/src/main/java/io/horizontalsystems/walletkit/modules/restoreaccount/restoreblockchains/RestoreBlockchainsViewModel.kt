@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains
+﻿package io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,18 +8,12 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
-
-import io.horizontalsystems.core.SingleLiveEvent
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
-import io.horizontalsystems.walletkit.core.*
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.walletkit.core.description
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.modules.market.ImageSource
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.marketkit.models.Blockchain
-import io.horizontalsystems.marketkit.models.BlockchainType
-import io.reactivex.BackpressureStrategy
 import kotlinx.coroutines.launch
 
 class RestoreBlockchainsViewModel(
@@ -29,7 +23,6 @@ class RestoreBlockchainsViewModel(
 
     val viewItemsLiveData = MutableLiveData<List<CoinViewItem<Blockchain>>>()
     val disableBlockchainLiveData = MutableLiveData<String>()
-    val successLiveEvent = SingleLiveEvent<Boolean?>()
     var restored by mutableStateOf(false)
         private set
     val restoreEnabledLiveData: LiveData<Boolean>
@@ -57,29 +50,18 @@ class RestoreBlockchainsViewModel(
     }
 
     private fun viewItem(
-        item: RestoreBlockchainsService.Item
-    ):CoinViewItem<Blockchain> {
-        val imageSource = if (item.blockchain.uid.isSafeCoin()) {
-            ImageSource.Local(R.drawable.safe)
-        } else {
-            ImageSource.Remote(
-                item.blockchain.type.imageUrl,
-                R.drawable.ic_platform_placeholder_32
-            )
-        }
-        return CoinViewItem(
-            item = item.blockchain,
-            imageSource = imageSource,
-            title = item.blockchain.name,
-            subtitle = if (item.blockchain.uid == "dogecoin") "" else item.blockchain.description,
-            enabled = item.enabled,
-            hasSettings = item.hasSettings,
-            hasInfo = false,
-            bridge = if (item.blockchain.type == BlockchainType.Safe) "SAFE3" else null
-        )
-    }
+        item: RestoreBlockchainsService.Item,
+    ) = CoinViewItem(
+        item = item.blockchain,
+        imageSource = ImageSource.Remote(item.blockchain.type.imageUrl, R.drawable.ic_platform_placeholder_32),
+        title = item.blockchain.name,
+        subtitle = item.blockchain.description,
+        enabled = item.enabled,
+        hasSettings = item.hasSettings,
+        hasInfo = false
+    )
 
-    fun enable(blockchain: Blockchain, purpose: Int? = null) {
+    fun enable(blockchain: Blockchain) {
         service.enable(blockchain)
     }
 
@@ -94,7 +76,6 @@ class RestoreBlockchainsViewModel(
     fun onRestore() {
         service.restore()
         restored = true
-        successLiveEvent.call()
     }
 
     override fun onCleared() {

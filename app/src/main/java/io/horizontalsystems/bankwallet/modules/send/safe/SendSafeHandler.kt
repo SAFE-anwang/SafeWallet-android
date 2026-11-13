@@ -1,7 +1,8 @@
 package io.horizontalsystems.bankwallet.modules.send.safe
 
-import io.horizontalsystems.bankwallet.core.AppLogger
-import io.horizontalsystems.bankwallet.modules.amount.AmountInputType
+import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
+import io.horizontalsystems.bankwallet.entities.toWalletKit
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.bankwallet.modules.send.submodules.address.SendAddressModule
 import io.horizontalsystems.bankwallet.modules.send.submodules.amount.SendAmountModule
@@ -85,7 +86,7 @@ class SendSafeHandler(
             add(SendModule.SendConfirmationAmountViewItem(
                 amountModule!!.coinValue(),
                 amountModule!!.currencyValue(),
-                addressModule!!.validAddress(),
+                addressModule!!.validAddress().toWalletKit(),
                 lockTimeInterval != null))
 
             add(SendModule.SendConfirmationFeeViewItem(feeModule!!.coinValue, feeModule!!.currencyValue))

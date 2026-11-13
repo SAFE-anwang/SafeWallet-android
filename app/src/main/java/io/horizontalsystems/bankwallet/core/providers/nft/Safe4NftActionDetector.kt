@@ -1,6 +1,6 @@
 package io.horizontalsystems.bankwallet.core.providers.nft
 
-import io.horizontalsystems.bankwallet.core.toHexString
+import io.horizontalsystems.walletkit.core.toHexString
 import io.horizontalsystems.ethereumkit.contracts.ContractMethodHelper
 import io.horizontalsystems.ethereumkit.models.Transaction
 import java.util.concurrent.ConcurrentHashMap

@@ -1,13 +1,12 @@
-package io.horizontalsystems.walletkit.ui.compose
+﻿package io.horizontalsystems.walletkit.ui.compose
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
-import io.horizontalsystems.bankwallet.widgets.AppWidgetTheme
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
 
 @Stable
 class Colors(
@@ -32,15 +31,16 @@ class Colors(
     val black50 = Black50
     val issykBlue = Color(0xFF3372FF)
     val lightGrey = LightGrey
-    val steelLight = SteelLight
-    val steelDark = SteelDark
-    val steel10 = Steel10
-    val steel20 = if(App.localStorage.currentTheme == ThemeType.Blue) SteelLight else Steel20
-    val grey = if(App.localStorage.currentTheme == ThemeType.Blue) Color.Black else Grey
-    val grey50 = Grey50
+    val grey = Grey
     val yellow50 = Yellow50
     val yellow20 = Yellow20
     val green20 = Green20
+    val grey50 = Grey50
+    val tgBlue = Color(0xFF28A7E7)
+    val dividerLine = LightGrey50
+    val steel10 = Steel10
+    val steel20: Color
+        get() = if (App.localStorage.currentTheme == ThemeType.Blue) SteelLight else Steel20
 
     val yellowD = YellowD
     val yellowL = YellowL
@@ -52,8 +52,6 @@ class Colors(
     val elenaD = Color(0xFF6E7899)
     val red50 = Red50
     val red20 = Red20
-    val tgBlue = Color(0xFF28A7E7)
-    val dividerLine = LightGrey50
 
     //themed colors
     var jacob by mutableStateOf(jacob)

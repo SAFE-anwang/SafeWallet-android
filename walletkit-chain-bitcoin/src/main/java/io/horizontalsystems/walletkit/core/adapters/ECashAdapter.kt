@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.core.adapters
+﻿package io.horizontalsystems.walletkit.core.adapters
 
 import io.horizontalsystems.bitcoincore.BitcoinCore
 import io.horizontalsystems.bitcoincore.models.BalanceInfo
@@ -124,8 +124,7 @@ class ECashAdapter(
         }
 
         fun firstAddress(accountType: AccountType,
-                         isAnBaoWallet: Boolean,
-                         isSafe3Wallet: Boolean
+                         isAnBaoWallet: Boolean = false, isSafe3Wallet: Boolean = false
         ): String {
             when (accountType) {
                 is AccountType.Mnemonic -> {

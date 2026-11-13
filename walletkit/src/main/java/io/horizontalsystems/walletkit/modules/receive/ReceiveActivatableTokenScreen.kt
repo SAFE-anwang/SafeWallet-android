@@ -163,9 +163,6 @@ fun ReceiveActivatableTokenScreen(
                     navigation.removeLastUntil(receiveEntryPointDestId, true)
                 }
             },
-            onMoreClikc = {
-
-            }
         )
     }
 }

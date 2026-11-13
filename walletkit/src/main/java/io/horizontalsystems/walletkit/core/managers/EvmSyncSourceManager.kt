@@ -1,11 +1,7 @@
 package io.horizontalsystems.walletkit.core.managers
 
 import android.net.Uri
-
-import io.horizontalsystems.ethereumkit.models.RpcSource
-import io.horizontalsystems.ethereumkit.models.TransactionSource
 import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.providers.AppConfigProvider
 import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
 import io.horizontalsystems.walletkit.core.storage.BlockchainSettingsStorage
 import io.horizontalsystems.walletkit.core.storage.EvmSyncSourceStorage
@@ -39,27 +35,6 @@ class EvmSyncSourceManager(
         MutableSharedFlow<BlockchainType>(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val syncSourcesUpdatedFlow = _syncSourcesUpdatedFlow.asSharedFlow()
 
-    private fun defaultTransactionSource(blockchainType: BlockchainType): TransactionSource {
-        return when (blockchainType) {
-            BlockchainType.Ethereum -> TransactionSource.ethereum(listOf(appConfigProvider.etherscanApiKey))
-            BlockchainType.BinanceSmartChain -> TransactionSource.binance(listOf(appConfigProvider.bscscanApiKey))
-            BlockchainType.Avalanche -> TransactionSource.avalanche(listOf(appConfigProvider.bscscanApiKey))
-            BlockchainType.Optimism -> TransactionSource.optimism(listOf(appConfigProvider.bscscanApiKey))
-            BlockchainType.Base -> TransactionSource.base(listOf(appConfigProvider.bscscanApiKey))
-            BlockchainType.Polygon-> TransactionSource.polygon(listOf(appConfigProvider.polygonscanApiKey))
-            BlockchainType.ArbitrumOne -> TransactionSource.arbitrumOne(listOf(appConfigProvider.arbiscanApiKey))
-            BlockchainType.Gnosis -> TransactionSource.gnosis(listOf(appConfigProvider.gnosisscanApiKey))
-            BlockchainType.Fantom -> TransactionSource.fantom(listOf(appConfigProvider.ftmscanApiKey))
-            BlockchainType.ZkSync -> TransactionSource.zkSync(appConfigProvider.otherScanApiKey)
-            BlockchainType.Tron -> TransactionSource.ethereum(emptyList()) // unused for Tron; TronKitManager handles its own TransactionSource
-            BlockchainType.SafeFour -> TransactionSource.safeFourscan(appConfigProvider.bscscanApiKey)
-            else -> throw Exception("Non-supported EVM blockchain")
-        }
-    }
-
-    val syncSourceObservable: Observable<BlockchainType>
-        get() = syncSourceSubject
-
     fun defaultSyncSources(blockchainType: BlockchainType): List<EvmSyncSource> {
         return when (blockchainType) {
             BlockchainType.Ethereum -> listOf(
@@ -68,19 +43,19 @@ class EvmSyncSourceManager(
                     "Unstoppable",
                     listOf(URI(appConfigProvider.blocksDecodedEthereumRpc))
                 ),
-                /*evmSyncSource(
+                evmSyncSource(
                     blockchainType,
                     "LlamaNodes",
                     listOf(URI("https://eth.llamarpc.com"))
-                )*/
+                )
             )
 
             BlockchainType.BinanceSmartChain -> listOf(
-                /*evmSyncSource(
+                evmSyncSource(
                     blockchainType,
                     "Binance",
                     listOf(URI("https://bsc-dataseed.binance.org/"), URI("https://bsc-dataseed1.defibit.io/"), URI("https://bsc-dataseed1.ninicoin.io/"), URI("https://bsc-dataseed2.defibit.io/"), URI("https://bsc-dataseed3.defibit.io/"), URI("https://bsc-dataseed4.defibit.io/"), URI("https://bsc-dataseed2.ninicoin.io/"), URI("https://bsc-dataseed3.ninicoin.io/"), URI("https://bsc-dataseed4.ninicoin.io/"), URI("https://bsc-dataseed1.binance.org/"), URI("https://bsc-dataseed2.binance.org/"), URI("https://bsc-dataseed3.binance.org/"), URI("https://bsc-dataseed4.binance.org/"))
-                ),*/
+                ),
                 evmSyncSource(
                     blockchainType,
                     "BlockRazor",
@@ -97,16 +72,10 @@ class EvmSyncSourceManager(
                     listOf(URI("https://bscrpc.com"))
                 ),
                 evmSyncSource(
-                        BlockchainType.BinanceSmartChain,
-                        "p2pify",
-                        RpcSource.p2pifyRpcHttp(),
-                        defaultTransactionSource(BlockchainType.BinanceSmartChain)
-                )/*,
-                evmSyncSource(
                     blockchainType,
                     "Omnia",
                     listOf(URI("https://endpoints.omniatech.io/v1/bsc/mainnet/public"))
-                )*/
+                )
             )
 
             BlockchainType.Polygon -> listOf(
@@ -286,14 +255,20 @@ class EvmSyncSourceManager(
                 )
             )
 
-            BlockchainType.SafeFour -> listOf(
+            BlockchainType.SafeFour -> {
+                val rpcUrl = if (App.localStorage.isSafe4TestNet) {
+                    "https://safe4testnet.anwang.com/rpc"
+                } else {
+                    "https://safe4.anwang.com/rpc"
+                }
+                listOf(
                     evmSyncSource(
-                            blockchainType,
-                            "SAFE4",
-                            RpcSource.safeFourHttp(App.localStorage.isSafe4TestNet),
-                            defaultTransactionSource(blockchainType)
+                        blockchainType,
+                        "SAFE4",
+                        listOf(URI(rpcUrl))
                     )
-            )
+                )
+            }
 
             else -> listOf()
         }
@@ -393,10 +368,6 @@ class EvmSyncSourceManager(
         }
 
         _syncSourcesUpdatedFlow.tryEmit(blockchainType)
-    }
-
-    fun resync(blockchainType: BlockchainType) {
-        syncSourceSubject.onNext(blockchainType)
     }
 
 }

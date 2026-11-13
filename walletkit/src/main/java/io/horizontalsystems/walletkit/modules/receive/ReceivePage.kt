@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.receive
+﻿package io.horizontalsystems.walletkit.modules.receive
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height

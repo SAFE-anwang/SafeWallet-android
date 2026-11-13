@@ -11,7 +11,7 @@ class ApproveTransactionRecord(
     val spender: String,
     val value: TransactionValue,
     protected: Boolean
-) : EvmTransactionRecord(transaction, baseToken, source) {
+) : EvmTransactionRecord(transaction, baseToken, source, protected) {
 
     override val mainValue = value
 

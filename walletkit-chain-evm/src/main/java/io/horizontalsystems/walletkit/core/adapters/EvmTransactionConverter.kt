@@ -1,49 +1,25 @@
 package io.horizontalsystems.walletkit.core.adapters
 
 import io.horizontalsystems.walletkit.core.ARC_NATIVE_TRANSFER_LOG_ADDRESS
-import com.anwang.utils.Safe4Contract
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.App.Companion.spamManager
-import io.horizontalsystems.bankwallet.core.ICoinManager
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
-import io.horizontalsystems.bankwallet.core.managers.EvmLabelManager
-import io.horizontalsystems.bankwallet.core.managers.SpamManager
-import io.horizontalsystems.bankwallet.core.toHexString
-import io.horizontalsystems.bankwallet.core.tokenIconPlaceholder
-import io.horizontalsystems.bankwallet.entities.nft.NftUid
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.ApproveTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.ContractCallTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.ContractCreationTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.EvmIncomingTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.EvmOutgoingTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.EvmTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.ExternalContractCallTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.Safe4DepositEvmIncomingTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.Safe4DepositEvmOutgoingTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.SwapTransactionRecord
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.TransferEvent
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.UnknownSwapTransactionRecord
-import io.horizontalsystems.bankwallet.entities.TransactionValue
-import io.horizontalsystems.bankwallet.modules.transactions.TransactionSource
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.ICoinManager
 import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.walletkit.core.managers.EvmLabelManager
 import io.horizontalsystems.walletkit.core.nativeTokenContractAddress
 import io.horizontalsystems.walletkit.core.tokenIconPlaceholder
+import io.horizontalsystems.walletkit.entities.TransactionValue
 import io.horizontalsystems.walletkit.entities.nft.NftUid
+import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmTransactionInfo
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ApproveTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ContractCallTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ContractCreationTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmIncomingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmOutgoingTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmTransactionInfo
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ExternalContractCallTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.SwapTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.TransferEvent
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.UnknownSwapTransactionRecord
-import io.horizontalsystems.walletkit.entities.TransactionValue
 import io.horizontalsystems.walletkit.modules.transactions.TransactionSource
 import io.horizontalsystems.erc20kit.decorations.ApproveEip20Decoration
 import io.horizontalsystems.erc20kit.decorations.OutgoingEip20Decoration
@@ -54,8 +30,6 @@ import io.horizontalsystems.ethereumkit.decorations.ContractCreationDecoration
 import io.horizontalsystems.ethereumkit.decorations.IncomingDecoration
 import io.horizontalsystems.ethereumkit.decorations.OutgoingDecoration
 import io.horizontalsystems.ethereumkit.decorations.UnknownTransactionDecoration
-import io.horizontalsystems.ethereumkit.decorations.safe4.Safe4DepositIncomingDecoration
-import io.horizontalsystems.ethereumkit.decorations.safe4.Safe4DepositOutgoingDecoration
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.FullTransaction
 import io.horizontalsystems.ethereumkit.models.InternalTransaction
@@ -64,6 +38,7 @@ import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
+import io.horizontalsystems.walletkit.core.MerkleTransactionAdapter
 import io.horizontalsystems.nftkit.decorations.OutgoingEip1155Decoration
 import io.horizontalsystems.nftkit.decorations.OutgoingEip721Decoration
 import io.horizontalsystems.nftkit.events.Eip1155TransferEventInstance
@@ -88,20 +63,11 @@ class EvmTransactionConverter(
 
     suspend fun transactionRecord(fullTransaction: FullTransaction): EvmTransactionRecord {
         val transaction = fullTransaction.transaction
-//        val protected = MerkleTransactionAdapter.isProtected(fullTransaction)
-        val protected = false
+        val protected = MerkleTransactionAdapter.isProtected(fullTransaction)
 
         val transactionRecord = when (val decoration = fullTransaction.decoration) {
             is ContractCreationDecoration -> {
                 ContractCreationTransactionRecord(transaction.toEvmTransactionInfo(), baseToken, source, protected)
-            }
-
-            is Safe4DepositIncomingDecoration -> {
-                Safe4DepositEvmIncomingTransactionRecord(transaction, baseToken, source, spamManager, decoration.from.eip55, baseCoinValue(decoration.value, false))
-            }
-
-            is Safe4DepositOutgoingDecoration -> {
-                Safe4DepositEvmOutgoingTransactionRecord(transaction, baseToken, source, decoration.to.eip55, baseCoinValue(decoration.value, true), decoration.sentToSelf)
             }
 
             is IncomingDecoration -> {
@@ -229,26 +195,14 @@ class EvmTransactionConverter(
 
             is UnknownTransactionDecoration -> {
                 val address = evmKit.receiveAddress
-                val methodId = transaction.input?.take(4)?.toByteArray()?.toHexString()
-                // Safe4 cross
-                if (transaction.from == address && (methodId == "0x6273633a" || methodId == "0x6574683a" || methodId == "0x6d617469")) {
-
-                    // sender
-                    return EvmOutgoingTransactionRecord(transaction, baseToken, source, decoration.toAddress!!.eip55, baseCoinValue(decoration.value!!, true), decoration.toAddress == address, protected)
-                }
-                if (transaction.to == address && (methodId == "0x6269643a" || methodId == "0x6569643a" || methodId == "0x6d69643a")) {
-                    // sender
-                    return EvmIncomingTransactionRecord(transaction, baseToken, source, decoration.fromAddress!!.eip55, baseCoinValue(decoration.value!!, false), false, protected)
-//                    return EvmOutgoingTransactionRecord(transaction, baseToken, source, decoration.toAddress!!.eip55, baseCoinValue(decoration.value!!, true), decoration.toAddress == address)
-                }
 
                 val internalTransactions = decoration.internalTransactions.filter { it.to == address }
 
                 val eip20Transfers = decoration.eventInstances
                     .mapNotNull { it as? TransferEventInstance }
                     .filterNot { isNativeTransferLog(it) }
-                val incomingEip20Transfers = eip20Transfers.filter { it.to == address && it.from != address }.distinctBy { it.from }
-                val outgoingEip20Transfers = eip20Transfers.filter { it.from == address }.distinctBy { it.from }
+                val incomingEip20Transfers = eip20Transfers.filter { it.to == address && it.from != address }
+                val outgoingEip20Transfers = eip20Transfers.filter { it.from == address }
 
                 val eip721Transfers = decoration.eventInstances.mapNotNull { it as? Eip721TransferEventInstance }
                 val incomingEip721Transfers = eip721Transfers.filter { it.to == address && it.from != address }
@@ -258,20 +212,7 @@ class EvmTransactionConverter(
                 val incomingEip1155Transfers = eip1155Transfers.filter { it.to == address && it.from != address }
                 val outgoingEip1155Transfers = eip1155Transfers.filter { it.from == address }
 
-                var contractAddress = transaction.to
-                if (contractAddress?.hex == Safe4Contract.SNVoteContractAddr
-                        || contractAddress?.hex == Safe4Contract.MasterNodeLogicContractAddr
-                        || contractAddress?.hex == Safe4Contract.SuperNodeLogicContractAddr) {
-                    transaction.input?.let {
-                        try {
-                            val methodId = it.take(4).toByteArray().toHexString()
-                            val hex = it.toHexString()
-                            contractAddress = if(methodId == "0x978a11d1") Address(hex.substring(34, 74)) else Address(hex.substring(98, 138))
-                        } catch (e: Exception) {
-
-                        }
-                    }
-                }
+                val contractAddress = transaction.to
                 val value = transaction.value
 
                 val incomingEvents = getInternalEvents(internalTransactions) +
@@ -288,7 +229,7 @@ class EvmTransactionConverter(
                         ContractCallTransactionRecord(
                             transaction.toEvmTransactionInfo(), baseToken, source,
                             contractAddress.eip55,
-                            transaction.input?.let { evmLabelManager.methodLabel(it, transaction.to?.eip55) },
+                            transaction.input?.let { evmLabelManager.methodLabel(it) },
                             incomingEvents,
                             getTransactionValueEvents(transaction) + outgoingEvents,
                             protected
@@ -323,6 +264,7 @@ class EvmTransactionConverter(
             transaction = transaction.toEvmTransactionInfo(),
             baseToken = baseToken,
             source = source,
+            protected = protected,
             foreignTransaction = transaction.from != evmKit.receiveAddress
         )
     }

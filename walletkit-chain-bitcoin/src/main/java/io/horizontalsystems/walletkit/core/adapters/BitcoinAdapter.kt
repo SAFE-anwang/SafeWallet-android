@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.core.adapters
+﻿package io.horizontalsystems.walletkit.core.adapters
 
 import io.horizontalsystems.bitcoincore.BitcoinCore
 import io.horizontalsystems.bitcoincore.models.BalanceInfo
@@ -141,7 +141,7 @@ class BitcoinAdapter(
             BitcoinKit.clear(App.instance, NetworkType.MainNet, walletId)
         }
 
-        fun firstAddress(accountType: AccountType, tokenType: TokenType, isAnBaoWallet: Boolean, isSafe3Wallet: Boolean): String {
+        fun firstAddress(accountType: AccountType, tokenType: TokenType, isAnBaoWallet: Boolean = false, isSafe3Wallet: Boolean = false): String {
             when (accountType) {
                 is AccountType.Mnemonic -> {
                     val seed = accountType.seed

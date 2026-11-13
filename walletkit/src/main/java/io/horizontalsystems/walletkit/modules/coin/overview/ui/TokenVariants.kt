@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.coin.overview.ui
+﻿package io.horizontalsystems.walletkit.modules.coin.overview.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -52,27 +52,16 @@ fun TokenVariants(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp),
             ) {
-
-                if (tokenVariant.name == "SAFE") {
-                    Image(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        painter = painterResource(id = R.drawable.logo_safe_24),
-                        contentDescription = "platform"
-                    )
-                } else {
-                    Image(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        painter = rememberAsyncImagePainter(
-                            model = tokenVariant.imgUrl,
-                            error = painterResource(R.drawable.ic_platform_placeholder_32)
-                        ),
-                        contentDescription = "platform"
-                    )
-                }
+                Image(
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    painter = rememberAsyncImagePainter(
+                        model = tokenVariant.imgUrl,
+                        error = painterResource(R.drawable.ic_platform_placeholder_32)
+                    ),
+                    contentDescription = "platform"
+                )
                 Column(
                     modifier = Modifier
                         .weight(1f)

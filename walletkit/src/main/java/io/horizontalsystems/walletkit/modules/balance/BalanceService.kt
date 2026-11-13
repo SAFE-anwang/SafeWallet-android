@@ -1,6 +1,5 @@
-package io.horizontalsystems.walletkit.modules.balance
+﻿package io.horizontalsystems.walletkit.modules.balance
 
-import io.horizontalsystems.walletkit.core.AdapterState
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.walletkit.core.IAccountManager
@@ -15,7 +14,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +22,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.math.BigDecimal
-import java.util.concurrent.ConcurrentHashMap
 
 class BalanceService(
     private val activeWalletRepository: BalanceActiveWalletRepository,
@@ -60,17 +57,10 @@ class BalanceService(
     private val coroutineScope = CoroutineScope(Dispatchers.Default)
     private var sortAndEmitJob: Job? = null
 
-    // Auto-retry state for NotSynced adapters
-    private val retryJobs = ConcurrentHashMap<Wallet, Job>()
-    private val retryAttempts = ConcurrentHashMap<Wallet, Int>()
-    private var previousNetworkAvailable: Boolean? = null
-
-
     fun start() {
         coroutineScope.launch {
             activeWalletRepository.itemsFlow.collectSafely { wallets ->
-                val filterWallets = wallets.filter { it.token.coin.code != "safeswap-V2" }
-                handleWalletsUpdate(filterWallets)
+                handleWalletsUpdate(wallets)
             }
         }
         coroutineScope.launch {
@@ -86,16 +76,6 @@ class BalanceService(
         coroutineScope.launch {
             adapterRepository.updatesFlow.collectSafely {
                 handleAdapterUpdate(it)
-            }
-        }
-        // Monitor network availability changes for auto re-sync
-        coroutineScope.launch {
-            connectivityManager.networkAvailabilitySignal.asFlow().collect {
-                val current = connectivityManager.isConnected
-                if (previousNetworkAvailable == false && current) {
-                    onNetworkBecameAvailable()
-                }
-                previousNetworkAvailable = current
             }
         }
     }
@@ -150,16 +130,6 @@ class BalanceService(
         this.allBalanceItems = allBalanceItems
 
         sortAndEmitItems()
-
-        // Proactively retry any adapters that are already NotSynced on initial load
-        // This handles the case where initial sync failed before subscriptions were set up
-        if (networkAvailable) {
-            allBalanceItems.forEach { item ->
-                if (item.state is AdapterState.NotSynced) {
-                    scheduleAutoRetry(item.wallet)
-                }
-            }
-        }
     }
 
     private suspend fun handleAdapterUpdate(wallet: Wallet) = mutex.withLock {
@@ -167,59 +137,16 @@ class BalanceService(
         if (indexOfFirst != -1) {
             val allBalanceItems = allBalanceItems.toMutableList()
             val itemToUpdate = allBalanceItems[indexOfFirst]
-            val newState = adapterRepository.state(wallet)
 
             allBalanceItems[indexOfFirst] = itemToUpdate.copy(
                 balanceData = adapterRepository.balanceData(wallet),
-                state = newState,
+                state = adapterRepository.state(wallet),
                 warning = adapterRepository.warning(wallet)
             )
 
             this.allBalanceItems = allBalanceItems
 
             sortAndEmitItems()
-
-            // Auto-retry logic: if adapter entered NotSynced and network is available, schedule a retry
-            if (networkAvailable && newState is AdapterState.NotSynced) {
-                scheduleAutoRetry(wallet)
-            } else if (newState is AdapterState.Synced) {
-                // Reset retry counter on successful sync
-                cancelAutoRetry(wallet)
-            }
-        }
-    }
-
-    private fun scheduleAutoRetry(wallet: Wallet) {
-        val attempts = retryAttempts.getOrDefault(wallet, 0)
-        if (attempts >= MAX_AUTO_RETRY_ATTEMPTS) return
-
-        // Cancel any existing retry job for this wallet
-        retryJobs[wallet]?.cancel()
-
-        val delayMs = minOf(INITIAL_RETRY_DELAY_MS * (1L shl attempts), MAX_RETRY_DELAY_MS)
-        retryAttempts[wallet] = attempts + 1
-
-        retryJobs[wallet] = coroutineScope.launch {
-            delay(delayMs)
-            adapterRepository.refreshByWallet(wallet)
-        }
-    }
-
-    private fun cancelAutoRetry(wallet: Wallet) {
-        retryJobs.remove(wallet)?.cancel()
-        retryAttempts.remove(wallet)
-    }
-
-    // Called when network transitions from unavailable to available → retry all failed adapters
-    private fun onNetworkBecameAvailable() {
-        coroutineScope.launch {
-            mutex.withLock {
-                allBalanceItems.forEach { item ->
-                    if (item.state is AdapterState.NotSynced) {
-                        adapterRepository.refreshByWallet(item.wallet)
-                    }
-                }
-            }
         }
     }
 
@@ -239,7 +166,6 @@ class BalanceService(
     }
 
     private suspend fun handleWalletsUpdate(wallets: List<Wallet>) = mutex.withLock {
-
         isWatchAccount = accountManager.activeAccount?.isWatchAccount == true
         hideZeroBalances = accountManager.activeAccount?.type?.hideZeroBalances == true
 
@@ -267,9 +193,6 @@ class BalanceService(
     }
 
     override fun clear() {
-        retryJobs.values.forEach { it.cancel() }
-        retryJobs.clear()
-        retryAttempts.clear()
         coroutineScope.cancel()
         adapterRepository.clear()
     }
@@ -283,11 +206,6 @@ class BalanceService(
     }
 
     companion object {
-
-        private const val MAX_AUTO_RETRY_ATTEMPTS = 5
-        private const val INITIAL_RETRY_DELAY_MS = 2000L
-        private const val MAX_RETRY_DELAY_MS = 30000L
-
         fun getInstance(tag: String): BalanceService {
             return BalanceService(
                 BalanceActiveWalletRepository(App.walletManager, App.evmSyncSourceManager),

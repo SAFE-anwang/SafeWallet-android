@@ -40,6 +40,7 @@ interface IAppConfigProvider {
     val labsSwapWebLink: String
     val blocksDecodedEthereumRpc: String
     val twitterBearerToken: String
+    val safeTwitterUser: String
     val etherscanApiKey: List<String>
     val bscscanApiKey: List<String>
     val blockscoutApiKey: List<String>

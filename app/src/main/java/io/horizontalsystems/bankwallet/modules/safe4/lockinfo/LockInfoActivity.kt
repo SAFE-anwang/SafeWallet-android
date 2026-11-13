@@ -14,25 +14,25 @@ import androidx.compose.ui.unit.dp
 import androidx.recyclerview.widget.RecyclerView
 import android.util.Log
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseActivity
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseActivity
 import io.horizontalsystems.bankwallet.core.adapters.SafeAdapter
-import io.horizontalsystems.bankwallet.core.providers.Translator.getString
+import io.horizontalsystems.walletkit.core.providers.Translator.getString
 import io.horizontalsystems.bankwallet.databinding.ActivityLockInfoBinding
 import io.horizontalsystems.bankwallet.databinding.ViewHolderLockItemBinding
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.balance.BalanceAdapterRepository
-import io.horizontalsystems.bankwallet.modules.balance.BalanceCache
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.MenuItem
-import io.horizontalsystems.bankwallet.ui.helpers.TextHelper
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.balance.BalanceAdapterRepository
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
+import io.horizontalsystems.walletkit.ui.helpers.TextHelper
 import io.horizontalsystems.bitcoincore.storage.UnspentOutput
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.core.helpers.HudHelper
 import java.math.BigDecimal
 import java.util.*
+import io.horizontalsystems.bankwallet.modules.balance.balanceAdapterRepository
 
 class LockInfoActivity : BaseActivity() {
 
@@ -51,7 +51,7 @@ class LockInfoActivity : BaseActivity() {
         overridePendingTransition(R.anim.slide_from_bottom, R.anim.slide_to_top)
 
         val wallet: Wallet = intent.getParcelableExtra(WALLET) ?: run { finish(); return }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val balanceData =  balanceAdapterRepository.balanceData(wallet)
         Log.i("safe4", "---balanceData: ${balanceData.timeLocked}")
         val adapter = App.adapterManager.getAdapterForWallet<SafeAdapter>(wallet) as SafeAdapter

@@ -3,7 +3,7 @@ package io.horizontalsystems.bankwallet.modules.safe4.revokemanager
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import com.tencent.mmkv.MMKV
-import io.horizontalsystems.bankwallet.entities.Account
+import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.ethereumkit.models.Chain
 
 class RevokeCashViewModel(

@@ -6,15 +6,17 @@ import io.horizontalsystems.walletkit.modules.transactions.TransactionSource
 import io.horizontalsystems.marketkit.models.Token
 
 import io.horizontalsystems.marketkit.models.TokenType
+import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 import java.util.Objects
 
+@Parcelize
 @Serializable
 data class Wallet(
     val token: Token,
     val account: Account
-) {
+) : Parcelable {
 
     val coin
         get() = token.coin

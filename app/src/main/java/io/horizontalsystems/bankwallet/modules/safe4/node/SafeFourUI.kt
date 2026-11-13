@@ -75,12 +75,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.entities.DataState
-import io.horizontalsystems.bankwallet.ui.compose.ColoredTextStyle
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.LightGrey50
-import io.horizontalsystems.bankwallet.ui.compose.components.FormsInputStateWarning
-import io.horizontalsystems.bankwallet.ui.compose.components.HsIconButton
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.ui.compose.ColoredTextStyle
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.LightGrey50
+import io.horizontalsystems.walletkit.ui.compose.components.FormsInputStateWarning
+import io.horizontalsystems.walletkit.ui.compose.components.HsIconButton
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 
 @Composable
 fun HintView(

@@ -1,29 +1,22 @@
-package io.horizontalsystems.walletkit.modules.managewallets
+﻿package io.horizontalsystems.walletkit.modules.managewallets
 
-import io.horizontalsystems.ethereumkit.core.AddressValidator
-import io.horizontalsystems.marketkit.models.*
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
-import io.horizontalsystems.marketkit.SafeExtend.isSafeFourCustomCoin
-import io.horizontalsystems.walletkit.core.*
 import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.walletkit.core.collectSafely
 import io.horizontalsystems.walletkit.core.eligibleTokens
 import io.horizontalsystems.walletkit.core.isDefault
 import io.horizontalsystems.walletkit.core.isNative
-import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.walletkit.core.managers.RestoreSettings
 import io.horizontalsystems.walletkit.core.managers.WalletManager
 import io.horizontalsystems.walletkit.core.restoreSettingTypes
 import io.horizontalsystems.walletkit.core.sorting.SortCriterion
-import io.horizontalsystems.walletkit.core.sorting.sortedByCriteria
 import io.horizontalsystems.walletkit.core.sorting.TokenSortContext
+import io.horizontalsystems.walletkit.core.sorting.sortedByCriteria
 import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.modules.balance.BalanceService
 import io.horizontalsystems.walletkit.modules.enablecoin.restoresettings.RestoreSettingsService
 import io.horizontalsystems.walletkit.modules.receive.FullCoinsProvider
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.FullCoin
 import io.horizontalsystems.marketkit.models.Token
@@ -58,23 +51,6 @@ class ManageWalletsService(
     private val coroutineScope = CoroutineScope(Dispatchers.Default)
 
     private var filter: String = ""
-
-    var blockchains: List<Blockchain?> = listOf(
-        null,
-        Blockchain(BlockchainType.Bitcoin, App.instance.getString(R.string.Manage_Wallets_Bitcoin), null),
-        Blockchain(BlockchainType.Safe, "SAFE", null),
-        Blockchain(BlockchainType.Ethereum, "ETH", null),
-        Blockchain(BlockchainType.BinanceSmartChain, "BSC", null),
-        Blockchain(BlockchainType.Polygon, "Polygon", null),
-        Blockchain(BlockchainType.ArbitrumOne, "Arbitrum", null),
-        Blockchain(BlockchainType.Optimism, "Optimism", null),
-        Blockchain(BlockchainType.Avalanche, "Avalanche", null),
-        Blockchain(BlockchainType.Tron, "TRON", null),
-        Blockchain(BlockchainType.Zcash, "ZCASH", null)
-    )
-
-    var selectedBlockchain: Blockchain? = null
-        private set
 
     init {
         coroutineScope.launch {
@@ -152,9 +128,7 @@ class ManageWalletsService(
         ) {
             eligibleTokens.filter { isEnabled(it) || it.type.isDefault }
         } else {
-            eligibleTokens.filter { isEnabled(it) || it.type.isNative || it.type.isCustom }
-        }.filter {
-            isFilterToken(it)
+            eligibleTokens.filter { isEnabled(it) || it.type.isNative }
         }
 
         return tokens.map { getItemForToken(it) }
@@ -233,48 +207,6 @@ class ManageWalletsService(
         syncFullCoins()
         sortItems()
         syncState()
-    }
-
-    fun setFilter(filter: Blockchain?) {
-        this.selectedBlockchain = filter
-
-        syncFullCoins()
-        sortItems()
-        syncState()
-    }
-
-    private fun isFilterToken(token: Token):Boolean {
-        if (selectedBlockchain == null) return true
-        return if (selectedBlockchain!!.type == BlockchainType.Bitcoin) {
-            isBitcoins(token.blockchain.type)
-        } else if (selectedBlockchain!!.type == BlockchainType.Safe && (token.coin.isSafeCoin() || token.coin.uid.isSafeFourCustomCoin())) {
-            true
-        } else if ((selectedBlockchain!!.type == BlockchainType.ArbitrumOne
-            || selectedBlockchain!!.type == BlockchainType.Optimism
-            || selectedBlockchain!!.type == BlockchainType.Avalanche
-            || selectedBlockchain!!.type == BlockchainType.Tron
-            || selectedBlockchain!!.type == BlockchainType.Zcash
-            || selectedBlockchain!!.type == BlockchainType.Polygon) && token.blockchainType == selectedBlockchain!!.type) {
-            true
-        }
-        else {
-            when(token.blockchain.name) {
-                "Ethereum" -> selectedBlockchain!!.name == "ETH"
-                "BNB Smart Chain" -> selectedBlockchain!!.name == "BSC"
-                "TRON" -> selectedBlockchain!!.name == "TRON"
-                "Avalanche" -> selectedBlockchain!!.name == "Avalanche"
-                "Polygon" -> selectedBlockchain!!.name == "Polygon"
-                "ZCASH" -> selectedBlockchain!!.name == "ZCASH"
-                "Optimism" -> selectedBlockchain!!.name == "Optimism"
-                else -> false
-            }
-        }
-    }
-
-    private fun isBitcoins(type: BlockchainType):Boolean {
-        return type == BlockchainType.BitcoinCash || type == BlockchainType.Litecoin
-                || type == BlockchainType.Dash || type == BlockchainType.Bitcoin
-                || type == BlockchainType.Dogecoin
     }
 
     fun enable(token: Token) {

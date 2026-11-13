@@ -10,7 +10,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Observer
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.stringResId
+import io.horizontalsystems.walletkit.core.stringResId
 import io.horizontalsystems.bankwallet.databinding.ViewHodlerInputBinding
 import io.horizontalsystems.bankwallet.modules.safe4.linelock.LineLockSendHandler
 import io.horizontalsystems.bankwallet.modules.send.SendModule

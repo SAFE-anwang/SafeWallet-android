@@ -1,14 +1,9 @@
-package io.horizontalsystems.walletkit.modules.transactions
+﻿package io.horizontalsystems.walletkit.modules.transactions
 
-import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -26,8 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
-import androidx.compose.material.IconButton
-import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,8 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,32 +68,7 @@ import io.horizontalsystems.walletkit.uiv3.components.tabs.TabsTop
 import io.horizontalsystems.walletkit.uiv3.components.tabs.TabsTopType
 import kotlinx.coroutines.delay
 
-import io.horizontalsystems.core.findNavController
-
-
 private const val SlideDurationMillis = 300L
-
-class TransactionsFragment : BaseFragment() {
-
-    private val viewModel by viewModels<TransactionsViewModel> { TransactionsModule.Factory() }
-    //    private val viewModel by navGraphViewModels<TransactionsViewModel>(R.id.mainFragment) { TransactionsModule.Factory() }
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?
-    ): View {
-        return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(
-                ViewCompositionStrategy.DisposeOnLifecycleDestroyed(viewLifecycleOwner)
-            )
-            setContent {
-                ComposeAppTheme {
-                    TransactionsScreen(findNavController(), viewModel)
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun TransactionsScreen(
@@ -125,9 +90,6 @@ fun TransactionsScreen(
         delay(SlideDurationMillis)
         listVisible = true
     }
-
-    val filterBlockchains by viewModel.filterBlockchainsLiveData.observeAsState()
-    val filterZeroTransactions by viewModel.filterZeroTransactionLiveData.observeAsState()
 
     HSScaffold(
         title = stringResource(R.string.Transactions_Title),
@@ -163,65 +125,6 @@ fun TransactionsScreen(
                         )
                     }
                 )
-            }
-
-
-            filterBlockchains?.let { filterBlockchains ->
-                CellHeaderSorting(borderBottom = true) {
-                    var showFilterBlockchainDialog by remember { mutableStateOf(false) }
-                    var showFilterTransaction by remember { mutableStateOf(false) }
-                    if (showFilterBlockchainDialog) {
-                        SelectorDialogCompose(
-                                title = stringResource(R.string.Transactions_Filter_Blockchain),
-                                items = filterBlockchains.map {
-                                    SelectorItem(it.item?.name ?: stringResource(R.string.Transactions_Filter_AllBlockchains), it.selected, it)
-                                },
-                                onDismissRequest = {
-                                    showFilterBlockchainDialog = false
-                                },
-                                onSelectItem = viewModel::onEnterFilterBlockchain
-                        )
-                    }
-
-                    if (showFilterTransaction) {
-                        filterZeroTransactions?.let { filterZeroTransactions ->
-                            SelectorDialogCompose(
-                                    title = stringResource(R.string.Zero_Transactions_Filter),
-                                    items = filterZeroTransactions.map {
-                                        SelectorItem(it.item, it.selected, it)
-                                    },
-                                    onDismissRequest = {
-                                        showFilterTransaction = false
-                                    },
-                                    onSelectItem = viewModel::setFilterZeroIncomingTransaction
-                            )
-                        }
-                    }
-
-                    val filterBlockchain = filterBlockchains.firstOrNull { it.selected }?.item
-                    val filterZeroTransaction = filterZeroTransactions?.firstOrNull { it.selected }?.item
-                    Row(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        ButtonSecondaryTransparent(
-                                title = filterBlockchain?.name ?: stringResource(R.string.Transactions_Filter_AllBlockchains),
-                                iconRight = R.drawable.ic_down_arrow_20,
-                                onClick = {
-                                    showFilterBlockchainDialog = true
-                                }
-                        )
-
-                        ButtonSecondaryTransparent(
-                                title = filterZeroTransaction ?: stringResource(R.string.Transaction_Non_Zero_Transaction),
-                                iconRight = R.drawable.ic_down_arrow_20,
-                                onClick = {
-                                    showFilterTransaction = true
-                                }
-                        )
-                    }
-                }
             }
 
             Crossfade(
@@ -270,8 +173,6 @@ fun TransactionsScreen(
                                 state = listState,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(vertical = 16.dp, horizontal = 16.dp)
-                                    .clip(RoundedCornerShape(16.dp))
                                     .background(ComposeAppTheme.colors.lawrence)
                             ) {
                                 transactionList(
@@ -296,12 +197,10 @@ private fun onTransactionClick(
 ) {
     val transactionItem = viewModel.getTransactionItem(transactionViewItem) ?: return
 
-//    TransactionInfoPayload.record = transactionItem.record
+    TransactionInfoPayload.record = transactionItem.record
 
-    App.tmpItemToShow = transactionItem
-    App.tmpItemToShow?.let {
-        navigation.slideFromBottom(TransactionInfoPage)
-    }
+    navigation.slideFromBottom(TransactionInfoPage)
+
     stat(page = StatPage.Transactions, event = StatEvent.Open(StatPage.TransactionInfo))
 }
 
@@ -348,17 +247,6 @@ fun getBottomReachedUid(transactionsMap: Map<String, List<TransactionViewItem>>)
 }
 
 @Composable
-fun DateHeader(dateHeader: String) {
-    HeaderSorting(borderTop = false, borderBottom = true, isModifyBg = true) {
-        subhead1_grey(
-            modifier = Modifier.padding(horizontal = 16.dp),
-            text = dateHeader,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
 fun TransactionCell(item: TransactionViewItem, onClick: () -> Unit) {
 
     Column {
@@ -389,30 +277,25 @@ fun TransactionCell(item: TransactionViewItem, onClick: () -> Unit) {
                     }
 
                     is TransactionViewItem.Icon.Platform -> {
-                        if (icon.iconRes == R.drawable.logo_safe_24) {
-                            Image(
-                                modifier = Modifier.size(32.dp),
-                                painter = painterResource(icon.iconRes),
-                                contentDescription = null,
-                            )
-                        } else {
-                            Icon(
-                                modifier = Modifier.size(32.dp),
-                                painter = painterResource(
-                                    icon.iconRes ?: R.drawable.coin_placeholder
-                                ),
-                                tint = ComposeAppTheme.colors.leah,
-                                contentDescription = null
-                            )
-                        }
+                        Icon(
+                            modifier = Modifier.size(32.dp),
+                            painter = painterResource(
+                                icon.iconRes ?: R.drawable.coin_placeholder
+                            ),
+                            tint = ComposeAppTheme.colors.leah,
+                            contentDescription = null
+                        )
                     }
 
                     is TransactionViewItem.Icon.Regular -> {
                         val shape =
                             if (icon.rectangle) RoundedCornerShape(CornerSize(4.dp)) else CircleShape
-                        CoinImageSafe(
-                            uid = icon.coinUid,
-                            iconUrl = icon.url,
+                        HsImage(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(shape),
+                            url = icon.url,
+                            alternativeUrl = icon.alternativeUrl,
                             placeholder = icon.placeholder
                         )
                     }
@@ -422,15 +305,15 @@ fun TransactionCell(item: TransactionViewItem, onClick: () -> Unit) {
                             if (icon.back.rectangle) RoundedCornerShape(CornerSize(4.dp)) else CircleShape
                         val frontShape =
                             if (icon.front.rectangle) RoundedCornerShape(CornerSize(4.dp)) else CircleShape
-                        CoinImageSafe(
-                            uid = icon.back.coinUid,
-                            iconUrl = icon.back.url,
-                            placeholder = icon.back.placeholder,
+                        HsImage(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
                                 .padding(top = 4.dp, start = 6.dp)
                                 .size(24.dp)
                                 .clip(backShape),
+                            url = icon.back.url,
+                            alternativeUrl = icon.back.alternativeUrl,
+                            placeholder = icon.back.placeholder,
                         )
 
                         Box(
@@ -442,15 +325,15 @@ fun TransactionCell(item: TransactionViewItem, onClick: () -> Unit) {
                                 .background(ComposeAppTheme.colors.tyler)
                         )
 
-                        CoinImageSafe(
-                            uid = icon.front.coinUid,
-                            iconUrl = icon.front.url,
-                            placeholder = icon.front.placeholder,
+                        HsImage(
                             modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(top = 4.dp, start = 6.dp)
+                                .align(Alignment.BottomEnd)
+                                .padding(bottom = 4.dp, end = 6.dp)
                                 .size(24.dp)
-                                .clip(backShape),
+                                .clip(frontShape),
+                            url = icon.front.url,
+                            alternativeUrl = icon.front.alternativeUrl,
+                            placeholder = icon.front.placeholder,
                         )
                     }
 
@@ -538,11 +421,7 @@ private fun FilterTypeTabs(
     onTransactionTypeClick: (FilterTransactionType) -> Unit
 ) {
     val tabItems = filterTypes.map {
-        TabItem(
-            stringResource(it.item.title),
-            it.selected,
-            it.item
-        )
+        TabItem(stringResource(it.item.title), it.selected, it.item)
     }
 
     TabsTop(TabsTopType.Scrolled, tabItems) { transactionType ->

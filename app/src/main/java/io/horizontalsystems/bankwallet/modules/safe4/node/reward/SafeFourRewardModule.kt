@@ -1,13 +1,15 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.reward
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.os.Parcelable
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.bankwallet.core.providers.safe4Api
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.SafeFourProvider
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.info.ProposalInfoViewItem
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.info.ProposalVoteViewItem
@@ -17,6 +19,7 @@ import io.horizontalsystems.bankwallet.modules.safe4.node.withdraw.WithdrawServi
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 
 class SafeFourRewardModule {
 
@@ -50,7 +53,7 @@ class SafeFourRewardModule {
 
     @Parcelize
     data class Input(
-            val wallet: Wallet
+            val wallet: @RawValue Wallet
     ): Parcelable {
 
     }

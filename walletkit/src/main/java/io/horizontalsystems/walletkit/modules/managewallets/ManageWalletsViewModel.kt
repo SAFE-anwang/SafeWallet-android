@@ -1,47 +1,35 @@
-package io.horizontalsystems.walletkit.modules.managewallets
+﻿package io.horizontalsystems.walletkit.modules.managewallets
 
-import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.viewModelScope
-
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.badge
-import io.horizontalsystems.walletkit.core.Clearable
-import io.horizontalsystems.walletkit.core.customCoinUid
 import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.core.order
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.core.supported
-import io.horizontalsystems.walletkit.core.supportedCoinManager
 import io.horizontalsystems.walletkit.core.title
-import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.modules.market.ImageSource
 import io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains.CoinViewItem
 import io.horizontalsystems.walletkit.modules.tokenselect.SelectChainTab
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.launch
-import io.horizontalsystems.core.SingleLiveEvent
-import io.horizontalsystems.bankwallet.modules.transactions.Filter
-import io.horizontalsystems.marketkit.SafeExtend.isSafeFourCustomCoin
-import io.horizontalsystems.marketkit.models.Blockchain
-import io.horizontalsystems.marketkit.models.FullCoin
-import io.reactivex.disposables.CompositeDisposable
 
 class ManageWalletsViewModel(
     private val service: ManageWalletsService,
     private val clearables: List<Clearable>
 ) : ViewModelUiState<ManageWalletsViewModel.ManageWalletsUiState>() {
 
-    val filterBlockchainsLiveData = MutableLiveData<List<Filter<Blockchain?>>>()
-
     private var coinItems: List<CoinViewItem<Token>> = listOf()
     private var searchQuery = ""
     private val allTab = SelectChainTab(title = Translator.getString(R.string.Market_All), null)
     private var selectedChainTab: SelectChainTab = allTab
     private var availableBlockchainTypes: List<BlockchainType>? =
-        BlockchainType.supportedCoinManager.sortedBy { it.order }
+        BlockchainType.supported.sortedBy { it.order }
 
     val addTokenEnabled: Boolean
         get() = service.accountType?.canAddTokens ?: false
@@ -52,7 +40,6 @@ class ManageWalletsViewModel(
                 sync(it)
             }
         }
-        updateFilterBlockchains(service.selectedBlockchain)
     }
 
     override fun createState() = ManageWalletsUiState(
@@ -101,8 +88,7 @@ class ManageWalletsViewModel(
         subtitle = item.token.coin.name,
         enabled = item.enabled,
         hasInfo = item.hasInfo,
-        label = item.token.badge,
-        isSafe4Deploy = item.token.tokenQuery.customCoinUid.isSafeFourCustomCoin()
+        label = item.token.badge
     )
 
     fun enable(token: Token) {
@@ -121,30 +107,10 @@ class ManageWalletsViewModel(
         clearables.forEach(Clearable::clear)
     }
 
-    fun onEnterFilterBlockchain(filterBlockchain: Filter<Blockchain?>) {
-        service.setFilter(filterBlockchain.item)
-
-        updateFilterBlockchains(filterBlockchain.item)
-    }
-
-    private fun updateFilterBlockchains(select: Blockchain?) {
-        val filterBlockchains = service.blockchains.map {
-            Filter(it, it == select)
-        }
-        filterBlockchainsLiveData.postValue(filterBlockchains)
-    }
-
-
     data class ManageWalletsUiState(
         val items: List<CoinViewItem<Token>>,
         val searchQuery: String,
         val selectedTab: SelectChainTab,
         val tabs: List<SelectChainTab>,
-    )
-
-    data class BirthdayHeightViewItem(
-        val blockchainIcon: ImageSource,
-        val blockchainName: String,
-        val birthdayHeight: String
     )
 }

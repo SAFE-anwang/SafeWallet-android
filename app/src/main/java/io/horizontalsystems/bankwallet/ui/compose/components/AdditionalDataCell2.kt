@@ -1,5 +1,7 @@
 package io.horizontalsystems.bankwallet.ui.compose.components
 
+import io.horizontalsystems.walletkit.ui.compose.components.*
+
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -11,7 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 
 @Composable
 fun AdditionalDataCell2(content: @Composable() (RowScope.() -> Unit)) {

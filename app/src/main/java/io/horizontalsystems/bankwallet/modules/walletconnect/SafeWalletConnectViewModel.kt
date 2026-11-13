@@ -1,7 +1,7 @@
 package io.horizontalsystems.bankwallet.modules.walletconnect
 
 import androidx.lifecycle.ViewModel
-import io.horizontalsystems.bankwallet.core.Clearable
+import io.horizontalsystems.walletkit.core.Clearable
 
 class SafeWalletConnectViewModel(
     private val clearables: List<Clearable>

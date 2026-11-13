@@ -81,7 +81,6 @@ class ReceiveMoneroAddressViewModel(
         amount = amount,
         amountString = amount?.let { App.numberFormatter.formatCoinFull(it, wallet.token.coin.code, wallet.token.decimals) },
         subaddresses = subaddresses,
-        showMoreButton = false
     )
 
     fun onErrorClick() {
@@ -126,7 +125,6 @@ data class ReceiveMoneroUiState(
     override val watchAccount: Boolean,
     override val amount: BigDecimal?,
     override val amountString: String?,
-    override val showMoreButton: Boolean,
     val subaddresses: List<SubaddressViewItem>,
 ) : ReceiveModule.AbstractUiState() {
     override val addressFormat = null

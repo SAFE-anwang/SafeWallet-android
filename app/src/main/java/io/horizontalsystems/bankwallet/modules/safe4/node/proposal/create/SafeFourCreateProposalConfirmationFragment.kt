@@ -1,4 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.proposal.create
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -40,19 +41,19 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
-import io.horizontalsystems.bankwallet.core.getInput
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.getInput
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.SafeFourProposalModule
 import io.horizontalsystems.bankwallet.modules.send.SendResult
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.HsBackButton
-import io.horizontalsystems.bankwallet.ui.compose.components.body_bran
-import io.horizontalsystems.bankwallet.ui.compose.components.body_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead1_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead1_leah
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
+import io.horizontalsystems.walletkit.ui.compose.components.body_bran
+import io.horizontalsystems.walletkit.ui.compose.components.body_grey
+import io.horizontalsystems.walletkit.ui.compose.components.subhead1_grey
+import io.horizontalsystems.walletkit.ui.compose.components.subhead1_leah
 import io.horizontalsystems.core.SnackbarDuration
 import io.horizontalsystems.core.helpers.HudHelper
 import io.horizontalsystems.marketkit.models.BlockchainType

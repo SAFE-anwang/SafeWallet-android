@@ -1,23 +1,17 @@
-package io.horizontalsystems.walletkit.modules.walletconnect.session
+﻿package io.horizontalsystems.walletkit.modules.walletconnect.session
 
 import androidx.lifecycle.viewModelScope
-
-import io.horizontalsystems.core.SingleLiveEvent
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.SingleLiveEvent
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.INetworkManager
+import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.core.managers.ConnectivityManager
-import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
 import io.horizontalsystems.walletkit.core.managers.PaidActionSettingsManager
 import io.horizontalsystems.walletkit.core.managers.ServiceWCWhitelist
-import io.horizontalsystems.walletkit.core.providers.AppConfigProvider
 import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
 import io.horizontalsystems.walletkit.core.providers.Translator
-import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.entities.Account
-import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionServiceState.Invalid
-import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionServiceState.Killed
-import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionServiceState.Ready
-import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionServiceState.WaitingForApproveSession
 import io.horizontalsystems.walletkit.modules.walletconnect.WCDelegate
 import io.horizontalsystems.walletkit.modules.walletconnect.WCManager
 import io.horizontalsystems.walletkit.modules.walletconnect.WCSessionManager
@@ -30,8 +24,6 @@ import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionSer
 import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionServiceState.Killed
 import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionServiceState.Ready
 import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionServiceState.WaitingForApproveSession
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.SingleLiveEvent
 import io.horizontalsystems.dapp.core.DAppManager
 import io.horizontalsystems.dapp.core.HSDAppEvent
 import io.horizontalsystems.dapp.core.HSDAppProposal
@@ -188,9 +180,8 @@ class WCSessionViewModel(
 
         viewModelScope.launch {
             UserSubscriptionManager.activeSubscriptionStateFlow.collect {
-//                hasSubscription = it != null
-//                scamProtectionActionAllowed = UserSubscriptionManager.isActionAllowed(ScamProtection)
-                hasSubscription = true
+                hasSubscription = it != null
+                scamProtectionActionAllowed = UserSubscriptionManager.isActionAllowed(ScamProtection)
                 emitState()
             }
         }

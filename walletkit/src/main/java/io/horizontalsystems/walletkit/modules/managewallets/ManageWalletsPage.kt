@@ -1,15 +1,10 @@
-package io.horizontalsystems.walletkit.modules.managewallets
+﻿package io.horizontalsystems.walletkit.modules.managewallets
 
-import android.os.Bundle
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -20,9 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.*
-import androidx.compose.runtime.livedata.observeAsState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -97,8 +89,6 @@ private fun ManageWalletsScreen(
         LazyListState()
     }
 
-    val filterBlockchains by viewModel.filterBlockchainsLiveData.observeAsState()
-
     LaunchedEffect(lazyListState.isScrollInProgress) {
         if (lazyListState.isScrollInProgress) {
             if (isSearchActive) {
@@ -153,39 +143,6 @@ private fun ManageWalletsScreen(
             listOf()
         },
     ) {
-        filterBlockchains?.let { filterBlockchains ->
-            CellHeaderSorting(borderBottom = true) {
-                var showFilterBlockchainDialog by remember { mutableStateOf(false) }
-                if (showFilterBlockchainDialog) {
-                    SelectorDialogCompose(
-                        title = stringResource(R.string.Transactions_Filter_Blockchain),
-                        items = filterBlockchains.map {
-                            SelectorItem(it.item?.name ?: stringResource(R.string.Transactions_Filter_AllBlockchains), it.selected, it)
-                        },
-                        onDismissRequest = {
-                            showFilterBlockchainDialog = false
-                        },
-                        onSelectItem = viewModel::onEnterFilterBlockchain
-                    )
-                }
-
-                val filterBlockchain = filterBlockchains.firstOrNull { it.selected }?.item
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    ButtonSecondaryTransparent(
-                        title = filterBlockchain?.name
-                            ?: stringResource(R.string.Transactions_Filter_AllBlockchains),
-                        iconRight = R.drawable.ic_arrow_big_down_20,
-                        onClick = {
-                            showFilterBlockchainDialog = true
-                        }
-                    )
-                }
-            }
-        }
         Column {
             val tabItems: List<TabItem<SelectChainTab>> = uiState.tabs.map { chainTab ->
                 TabItem(
@@ -275,23 +232,10 @@ private fun CoinCell(
 ) {
     CellPrimary(
         left = {
-            /*CellLeftImage(
+            CellLeftImage(
                 painter = viewItem.imageSource.painter(),
                 type = ImageType.Ellipse,
                 size = 32
-            )*/
-            val uid = if (viewItem.isSafe4Deploy) {
-                viewItem.item.tokenQuery.customCoinUid
-            } else {
-                viewItem.item.coin.uid
-            }
-            CoinImageSafe(
-                uid = uid,
-                painter = viewItem.imageSource.painter(),
-                placeholder = R.drawable.ic_platform_placeholder_32,
-                modifier = Modifier
-                    .padding(end = 16.dp, top = 12.dp, bottom = 12.dp)
-                    .size(32.dp)
             )
         },
         middle = {

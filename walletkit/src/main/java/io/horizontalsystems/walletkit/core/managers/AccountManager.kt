@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.core.managers
+﻿package io.horizontalsystems.walletkit.core.managers
 
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
@@ -18,8 +18,7 @@ import kotlinx.coroutines.launch
 
 class AccountManager(
     private val storage: IAccountsStorage,
-    private val accountCleaner: IAccountCleaner,
-    private val walletRecordWriter: WalletRecordWriter? = null
+    private val accountCleaner: IAccountCleaner
 ) : IAccountManager {
     private val coroutineScope = CoroutineScope(Dispatchers.Default)
     private var accountsCache = mutableMapOf<String, Account>()
@@ -27,7 +26,6 @@ class AccountManager(
     private val _accountsDeletedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val _activeAccountStateFlow = MutableStateFlow<ActiveAccountState>(ActiveAccountState.NotLoaded)
     private var currentLevel = Int.MAX_VALUE
-    private var isFirstLoad = true
 
     override val activeAccountStateFlow = _activeAccountStateFlow
 
@@ -69,8 +67,6 @@ class AccountManager(
     override fun save(account: Account) {
         storage.save(account)
 
-        walletRecordWriter?.writeWalletRecord(account.id, account.name)
-
         updateCache(account)
         _accountsFlow.tryEmit(accounts)
 
@@ -80,8 +76,6 @@ class AccountManager(
     override fun import(accounts: List<Account>) {
         for (account in accounts) {
             storage.save(account)
-            walletRecordWriter?.writeWalletRecord(account.id, account.name)
-
             updateCache(account)
         }
 
@@ -147,13 +141,6 @@ class AccountManager(
             _activeAccountStateFlow.update {
                 ActiveAccountState.ActiveAccount(activeAccount)
             }
-        }
-
-        if (isFirstLoad) {
-            isFirstLoad = false
-            walletRecordWriter?.writeAllWalletRecords(
-                accounts.map { it.id to it.name }
-            )
         }
 
         _accountsFlow.tryEmit(accounts)

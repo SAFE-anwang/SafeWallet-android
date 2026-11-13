@@ -1,6 +1,5 @@
-package io.horizontalsystems.walletkit.modules.createaccount
+﻿package io.horizontalsystems.walletkit.modules.createaccount
 
-import android.os.Bundle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -65,8 +64,6 @@ data class CreateAccountStandardPage(val input: ManageAccountsModule.Input?) : H
         val popUpToInclusiveId = input?.popOffOnSuccess ?: CreateAccountPage::class
         val inclusive = input?.popOffInclusive ?: true
         CreateAccountIntroScreen(
-            navController = navController,
-            popUpToInclusiveId = popUpToInclusiveId,
             onBackClick = { navigation.removeLastOrNull() },
             onFinish = { navigation.removeLastUntil(popUpToInclusiveId, inclusive) },
         )
@@ -76,8 +73,6 @@ data class CreateAccountStandardPage(val input: ManageAccountsModule.Input?) : H
 
 @Composable
 private fun CreateAccountIntroScreen(
-    navController: NavController,
-    popUpToInclusiveId: Int,
     onBackClick: () -> Unit,
     onFinish: () -> Unit
 ) {
@@ -97,22 +92,14 @@ private fun CreateAccountIntroScreen(
                 iconTint = R.color.white
             )
             delay(300)
+
+            onFinish.invoke()
             viewModel.onSuccessMessageShown()
 
             stat(
                 page = if (advancedOptionsEnabled) StatPage.NewWalletAdvanced else StatPage.NewWallet,
                 event = StatEvent.CreateWallet(accountType.statAccountType)
             )
-
-            // Navigate to backup key flow to force mnemonic backup
-            val account = viewModel.createdAccount
-            if (account != null) {
-                navController.popBackStack(popUpToInclusiveId, true)
-                val args = Bundle().apply { putParcelable("input", account) }
-                navController.navigate(R.id.backupKeyFragment, args)
-            } else {
-                onFinish.invoke()
-            }
         }
     }
 

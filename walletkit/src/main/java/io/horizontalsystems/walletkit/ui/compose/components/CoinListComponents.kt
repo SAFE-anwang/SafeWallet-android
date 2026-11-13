@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.ui.compose.components
+﻿package io.horizontalsystems.walletkit.ui.compose.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -48,7 +47,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -57,20 +55,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
-
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.alternativeImageUrl
-import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.modules.market.ImageSource
 import io.horizontalsystems.walletkit.modules.market.MarketViewItem
 import io.horizontalsystems.walletkit.modules.market.search.MarketSearchModule.DiscoveryItem
-import io.horizontalsystems.walletkit.modules.theme.ThemeType
-import io.horizontalsystems.walletkit.modules.walletconnect.list.ui.ActionsRow
-import io.horizontalsystems.walletkit.modules.walletconnect.list.ui.DraggableCardSimple
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.walletkit.uiv3.components.BoxBordered
 import io.horizontalsystems.walletkit.uiv3.components.ConcealOnScroll
 import io.horizontalsystems.walletkit.uiv3.components.HSSwipeToReveal
@@ -78,8 +70,8 @@ import io.horizontalsystems.walletkit.uiv3.components.cell.CellLeftImage
 import io.horizontalsystems.walletkit.uiv3.components.cell.CellMiddleInfo
 import io.horizontalsystems.walletkit.uiv3.components.cell.CellPrimary
 import io.horizontalsystems.walletkit.uiv3.components.cell.CellRightInfo
-import io.horizontalsystems.walletkit.uiv3.components.cell.hs
 import io.horizontalsystems.walletkit.uiv3.components.cell.ImageType
+import io.horizontalsystems.walletkit.uiv3.components.cell.hs
 import io.horizontalsystems.walletkit.uiv3.components.controls.HSCellButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -102,9 +94,6 @@ fun CoinListSlidable(
     ConcealOnScroll(listState) { revealedCardId = null }
 
     LazyColumn(
-        modifier = Modifier.wrapContentHeight().padding(vertical = 16.dp, horizontal = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(ComposeAppTheme.colors.lawrence),
         state = listState,
         userScrollEnabled = userScrollEnabled
     ) {
@@ -144,9 +133,9 @@ fun CoinListSlidable(
                     },
                     content = {
                         MarketCoin(
-                            coinUid = item.fullCoin.coin.uid,
                             title = item.fullCoin.coin.code,
                             subtitle = item.subtitle,
+                            coinUid = item.fullCoin.coin.uid,
                             coinIconUrl = item.fullCoin.coin.imageUrl,
                             coinIconPlaceholder = item.fullCoin.iconPlaceholder,
                             value = item.value,

@@ -6,8 +6,10 @@ import io.horizontalsystems.walletkit.core.IFeeRateProvider
 import io.horizontalsystems.walletkit.core.providers.BitcoinCashFeeRateProvider
 import io.horizontalsystems.walletkit.core.providers.BitcoinFeeRateProvider
 import io.horizontalsystems.walletkit.core.providers.DashFeeRateProvider
+import io.horizontalsystems.walletkit.core.providers.DogecoinFeeRateProvider
 import io.horizontalsystems.walletkit.core.providers.ECashFeeRateProvider
 import io.horizontalsystems.walletkit.core.providers.LitecoinFeeRateProvider
+import io.horizontalsystems.walletkit.core.providers.SafeFeeRateProvider
 import io.horizontalsystems.marketkit.models.BlockchainType
 
 object FeeRateProviderFactory {

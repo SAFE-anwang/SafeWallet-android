@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.enteraddress
+﻿package io.horizontalsystems.walletkit.modules.enteraddress
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -114,9 +114,6 @@ fun EnterAddressScreen(
                     state = uiState.inputState,
                     showStateIcon = false,
                     textPreprocessor = paymentAddressViewModel,
-                    navController = navController,
-                    chooseContactEnable = true,
-                    blockchainType = token.blockchainType,
                 ) {
                     viewModel.onEnterAddress(it)
                 }

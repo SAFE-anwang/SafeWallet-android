@@ -4,9 +4,9 @@ import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
-import io.horizontalsystems.bankwallet.core.getInput
-import io.horizontalsystems.bankwallet.core.slideFromRight
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.getInput
+import io.horizontalsystems.walletkit.core.slideFromRight
 
 class Safe4DAppRegisterFragment : BaseComposeFragment() {
 

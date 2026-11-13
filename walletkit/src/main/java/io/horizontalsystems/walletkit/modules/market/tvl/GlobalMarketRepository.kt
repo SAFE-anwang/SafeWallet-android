@@ -1,13 +1,5 @@
-package io.horizontalsystems.walletkit.modules.market.tvl
+﻿package io.horizontalsystems.walletkit.modules.market.tvl
 
-import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
-import io.horizontalsystems.walletkit.entities.Currency
-import io.horizontalsystems.walletkit.entities.CurrencyValue
-import io.horizontalsystems.walletkit.modules.market.MarketField
-import io.horizontalsystems.walletkit.modules.market.MarketItem
-import io.horizontalsystems.walletkit.modules.market.SortingField
-import io.horizontalsystems.walletkit.modules.market.sort
-import io.horizontalsystems.walletkit.modules.metricchart.MetricsType
 import io.horizontalsystems.chartview.models.ChartPoint
 import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.walletkit.entities.Currency

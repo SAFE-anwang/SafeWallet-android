@@ -3,13 +3,14 @@ package io.horizontalsystems.bankwallet.modules.swap.liquidity.send
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinService
+import io.horizontalsystems.walletkit.core.ethereum.EvmCoinService
 import io.horizontalsystems.bankwallet.entities.DataState
+import io.horizontalsystems.bankwallet.entities.toBankWallet
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.modules.evmfee.IEvmFeeService
-import io.horizontalsystems.bankwallet.modules.evmfee.IEvmGasPriceService
-import io.horizontalsystems.bankwallet.modules.evmfee.Transaction
-import io.horizontalsystems.bankwallet.modules.fee.FeeItem
+import io.horizontalsystems.walletkit.modules.evmfee.IEvmFeeService
+import io.horizontalsystems.walletkit.modules.evmfee.IEvmGasPriceService
+import io.horizontalsystems.walletkit.modules.evmfee.Transaction
+import io.horizontalsystems.walletkit.modules.fee.FeeItem
 import io.reactivex.disposables.CompositeDisposable
 import kotlinx.coroutines.launch
 
@@ -27,7 +28,7 @@ class LiquidityFeeCellViewModel(
     init {
         viewModelScope.launch {
             feeService.transactionStatusFlow.collect {
-                syncTransactionStatus(it)
+                syncTransactionStatus(it.toBankWallet())
             }
         }
     }

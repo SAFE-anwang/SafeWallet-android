@@ -1,20 +1,22 @@
 package io.horizontalsystems.bankwallet.modules.swap.confirmation.uniswap
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItemFactory
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinServiceFactory
-import io.horizontalsystems.bankwallet.modules.evmfee.EvmCommonGasDataService
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ethereum.CautionViewItemFactory
+import io.horizontalsystems.walletkit.core.ethereum.EvmCoinServiceFactory
+import io.horizontalsystems.walletkit.modules.evmfee.EvmCommonGasDataService
 import io.horizontalsystems.bankwallet.modules.evmfee.EvmFeeCellViewModel
-import io.horizontalsystems.bankwallet.modules.evmfee.EvmFeeService
-import io.horizontalsystems.bankwallet.modules.evmfee.IEvmGasPriceService
-import io.horizontalsystems.bankwallet.modules.evmfee.eip1559.Eip1559GasPriceService
-import io.horizontalsystems.bankwallet.modules.evmfee.legacy.LegacyGasPriceService
+import io.horizontalsystems.walletkit.modules.evmfee.EvmFeeService
+import io.horizontalsystems.walletkit.modules.evmfee.IEvmGasPriceService
+import io.horizontalsystems.walletkit.modules.evmfee.eip1559.Eip1559GasPriceService
+import io.horizontalsystems.walletkit.modules.evmfee.legacy.LegacyGasPriceService
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmNonceService
+import io.horizontalsystems.bankwallet.modules.send.evm.EvmPriceImpactLevel
+import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmNonceService
 import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmNonceViewModel
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmSettingsService
+import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmSettingsService
 import io.horizontalsystems.bankwallet.modules.sendevmtransaction.SendEvmTransactionService
 import io.horizontalsystems.bankwallet.modules.sendevmtransaction.SendEvmTransactionViewModel
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
@@ -23,7 +25,7 @@ import io.horizontalsystems.ethereumkit.core.LegacyGasPriceProvider
 import io.horizontalsystems.ethereumkit.core.eip1559.Eip1559GasPriceProvider
 import io.horizontalsystems.ethereumkit.models.TransactionData
 import io.horizontalsystems.marketkit.models.Token
-import io.reactivex.Flowable
+import kotlinx.coroutines.flow.emptyFlow
 
 object UniswapConfirmationModule {
 
@@ -40,7 +42,7 @@ object UniswapConfirmationModule {
             val evmKit = evmKitWrapper.evmKit
             if (evmKit.chain.isEIP1559Supported) {
                 val gasPriceProvider = Eip1559GasPriceProvider(evmKit)
-                Eip1559GasPriceService(gasPriceProvider, Flowable.empty())
+                Eip1559GasPriceService(gasPriceProvider, emptyFlow())
             } else {
                 val gasPriceProvider = LegacyGasPriceProvider(evmKit)
                 LegacyGasPriceService(gasPriceProvider)
@@ -101,8 +103,8 @@ object UniswapConfirmationModule {
 
         private fun getSendService(): SendEvmTransactionService {
             val warnings = when (additionalInfo?.uniswapInfo?.priceImpact?.level) {
-                SwapMainModule.PriceImpactLevel.Forbidden -> listOf(SwapMainModule.UniswapWarnings.PriceImpactForbidden(dex.provider.title))
-                SwapMainModule.PriceImpactLevel.Warning -> listOf(SwapMainModule.UniswapWarnings.PriceImpactWarning)
+                EvmPriceImpactLevel.Forbidden -> listOf(SwapMainModule.UniswapWarnings.PriceImpactForbidden(dex.provider.title))
+                EvmPriceImpactLevel.Warning -> listOf(SwapMainModule.UniswapWarnings.PriceImpactWarning)
                 else -> listOf()
             }
 

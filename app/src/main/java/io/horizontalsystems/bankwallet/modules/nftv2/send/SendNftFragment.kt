@@ -20,17 +20,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
-import io.horizontalsystems.bankwallet.core.slideFromRight
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.bankwallet.modules.address.HSAddressInput
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
-import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.SendEvmConfirmationFragment
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.VSpacer
-import io.horizontalsystems.bankwallet.ui.compose.components.body_leah
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
-import io.horizontalsystems.bankwallet.uiv3.components.HSScaffold
+import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.SendEvmConfirmationModule
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.nftkit.models.NftType
 import kotlinx.parcelize.Parcelize
@@ -102,9 +102,9 @@ private fun SendNftScreen(
                     )
                     navController.slideFromRight(
                         R.id.sendEvmConfirmationFragment,
-                        SendEvmConfirmationFragment.Input(
+                        SendEvmConfirmationModule.Input(
                             sendData,
-                            input.blockchainType,
+                            R.id.sendEvmConfirmationFragment,
                             R.id.nftCollectionFragment
                         )
                     )
@@ -150,8 +150,6 @@ private fun SendNftScreen(
                 modifier = Modifier.fillMaxWidth(),
                 tokenQuery = viewModel.tokenQuery,
                 coinCode = viewModel.coinCode,
-                hint = stringResource(R.string.Send_EnterAddress),
-                navController = navController,
                 onValueChange = viewModel::onAddressChange
             )
         }

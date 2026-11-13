@@ -1,7 +1,8 @@
 package io.horizontalsystems.bankwallet.modules.nftv2.src721
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.Dispatchers

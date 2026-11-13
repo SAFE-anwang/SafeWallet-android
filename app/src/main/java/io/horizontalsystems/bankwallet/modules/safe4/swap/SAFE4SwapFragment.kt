@@ -32,32 +32,33 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.NavController
 import androidx.navigation.navGraphViewModels
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.BaseFragment
-import io.horizontalsystems.bankwallet.core.HSCaution
-import io.horizontalsystems.bankwallet.core.requireInput
-import io.horizontalsystems.bankwallet.core.slideFromRight
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.BaseFragment
+import io.horizontalsystems.walletkit.core.HSCaution
+import io.horizontalsystems.walletkit.core.requireInput
+import io.horizontalsystems.walletkit.core.slideFromRight
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmModule
 import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.EvmKitWrapperHoldingViewModel
 import io.horizontalsystems.bankwallet.modules.sendevm.confirmation.SendEvmConfirmationModule
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.bankwallet.ui.compose.SwitchCoinsSection
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.HsBackButton
-import io.horizontalsystems.bankwallet.ui.compose.components.VSpacer
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
+import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.core.helpers.HudHelper
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 
 class SAFE4SwapFragment: BaseFragment() {
 
 
     @Parcelize
     data class Input(
-        val wallet1: Wallet,
-        val wallet2: Wallet,
+        val wallet1: @RawValue Wallet,
+        val wallet2: @RawValue Wallet,
         val swapEntryPointDestId: Int = 0
     ) : Parcelable
 

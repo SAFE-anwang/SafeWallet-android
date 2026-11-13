@@ -3,9 +3,10 @@ package io.horizontalsystems.bankwallet.modules.safe4.node
 import com.anwang.types.masternode.MasterNodeInfo
 import com.anwang.types.supernode.SuperNodeInfo
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.HSCaution
-import io.horizontalsystems.bankwallet.core.LocalizedException
+import io.horizontalsystems.bankwallet.entities.toWalletKit
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.HSCaution
+import io.horizontalsystems.walletkit.core.LocalizedException
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.ProposalInfo
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.ProposalStatus
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.ProposalViewItem
@@ -16,7 +17,10 @@ import io.horizontalsystems.bankwallet.modules.safe4.node.vote.LockIdsInfo
 import io.horizontalsystems.bankwallet.modules.safe4.node.vote.LockIdsView
 import io.horizontalsystems.bankwallet.modules.safe4.node.vote.VoteRecordInfo
 import io.horizontalsystems.bankwallet.modules.safe4.node.vote.VoteRecordView
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeIncentivePlan
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeInfo
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeMemberInfo
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.ethereumkit.models.Address
 import org.apache.commons.lang3.time.DateFormatUtils
 import java.math.BigDecimal
@@ -187,9 +191,9 @@ object NodeCovertFactory {
 			info.enode,
 			info.description,
 			info.isOfficial,
-			if (info.state.toInt() == 2) NodeStatus.Exception else NodeStatus.Online,
+			if (info.state.toInt() == 2) io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Exception else io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Online,
 			info.founders.map {
-				NodeMemberInfo(it.lockID.toLong(), io.horizontalsystems.bankwallet.entities.Address(it.addr.value), it.amount, it.unlockHeight.toLong())
+				NodeMemberInfo(it.lockID.toLong(), io.horizontalsystems.bankwallet.entities.Address(it.addr.value).toWalletKit(), it.amount, it.unlockHeight.toLong())
 			},
 			NodeIncentivePlan(info.incentivePlan.creator.toInt(), info.incentivePlan.partner.toInt(), info.incentivePlan.voter.toInt()),
 			info.lastRewardHeight.toLong(),
@@ -211,9 +215,9 @@ object NodeCovertFactory {
 			info.enode,
 			info.description,
 			info.isOfficial,
-			if (info.state.toInt() == 2) NodeStatus.Exception else NodeStatus.Online ,
+			if (info.state.toInt() == 2) io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Exception else io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Online,
 			info.founders.map {
-				NodeMemberInfo(it.lockID.toLong(), io.horizontalsystems.bankwallet.entities.Address(it.addr.value), it.amount, it.unlockHeight.toLong())
+				NodeMemberInfo(it.lockID.toLong(), io.horizontalsystems.bankwallet.entities.Address(it.addr.value).toWalletKit(), it.amount, it.unlockHeight.toLong())
 			},
 			NodeIncentivePlan(info.incentivePlan.creator.toInt(), info.incentivePlan.partner.toInt(), info.incentivePlan.voter.toInt()),
 			info.lastRewardHeight.toLong(),

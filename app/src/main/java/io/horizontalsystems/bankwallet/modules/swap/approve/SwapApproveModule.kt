@@ -3,9 +3,9 @@ package io.horizontalsystems.bankwallet.modules.swap.approve
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.adapters.Eip20Adapter
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinService
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.adapters.Eip20Adapter
+import io.horizontalsystems.walletkit.core.ethereum.EvmCoinService
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 import io.horizontalsystems.ethereumkit.models.Address
 

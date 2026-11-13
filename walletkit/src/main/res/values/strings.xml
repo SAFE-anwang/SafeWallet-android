@@ -578,6 +578,7 @@
     <string name="Send_Fee">Fee</string>
     <string name="Send_Fee_Info">The estimated cost of processing this transaction on the blockchain.</string>
     <string name="Send_Button_Paste">Paste</string>
+    <string name="Send_Button_Max">Max</string>
     <string name="Send_Advanced">Advanced</string>
     <string name="Send_Hodler_Description">TimeLock works only for sending to BIP44 addresses (starting with 1).</string>
     <string name="Send_Hodler_PrivateSendUnavailable">Not available when Private Send is on.</string>
@@ -674,6 +675,7 @@
     <string name="Send_TxSpeed_Recommended">Recommended</string>
     <string name="Send_TxSpeed_Custom">Custom</string>
     <string name="Send_TxSpeed_CustomFeeHint" translatable="false">sat/byte</string>
+    <string name="Send_DialogAvailableBalance">Available Balance</string>
     <string name="Send_DialogFee">Fee</string>
     <string name="Send_DialogProceed">Next</string>
     <string name="Send_LockTime_Off">Off</string>
@@ -1574,6 +1576,7 @@
     <string name="ZanoNodeSettings_Description">Choose the node SafeWallet app should use for synchronizing wallet(s).</string>
     <!--Zcash Endpoint Settings-->
     <string name="ZcashEndpointSettings_Description">Choose the lightwallet server SafeWallet app should use for synchronizing Zcash wallet(s).</string>
+    <string name="ZcashEndpointSettings_AutoSelectDescription">Automatically use the fastest server</string>
     <string name="AddZcashEndpoint_AddEndpoint">Add Endpoint</string>
     <string name="AddZcashEndpoint_EndpointUrl">Endpoint URL</string>
     <string name="AddZcashEndpoint_Warning_UrlExists">Endpoint with this URL already exists</string>
@@ -3139,5 +3142,64 @@
 
     <string name="TransactionSourceSettings_Title">EVM Browser Settings</string>
     <string name="TransactionSource_Etherscan">EtherScan Direct Connection</string>
+    <string name="TransactionSource_Chainstack">Chainstack</string>
     <string name="TransactionSource_Proxy">Proxy</string>
+
+    <!-- SAFE NFT (SRC721) -->
+    <string name="Balance_TabNft">NFT</string>
+    <string name="Nft_Tab_All">All</string>
+    <string name="Nft_Tab_Favorites">Favorites</string>
+    <string name="Nft_Favorites_Empty">No favorite collections</string>
+    <string name="Nft_EmptyList">No NFT collections</string>
+    <string name="Nft_No_Collection_In_Chain">No collections on this chain</string>
+    <string name="Nft_Collection_Count">%1$d collections</string>
+    <string name="Nft_Item_Count">%1$d items</string>
+    <string name="Nft_Collection_Title">Collection</string>
+    <string name="Nft_Favorite">Favorite</string>
+    <string name="Nft_FloorPrice24h">Floor (24h)</string>
+    <string name="Nft_AveragePrice24h">Average (24h)</string>
+    <string name="Nft_Volume24h">Volume (24h)</string>
+    <string name="Nft_Assets">Assets</string>
+    <string name="Nft_Asset_Title">NFT</string>
+    <string name="Nft_Description">Description</string>
+    <string name="Nft_Events">Events</string>
+    <string name="Nft_NoEvents">No events</string>
+    <string name="Nft_Send_Title">Send NFT</string>
+    <string name="Nft_Issue_Section_Title">NFT</string>
+    <string name="Nft_Issue_Action">Issue NFT</string>
+    <string name="Nft_Manage_Action">Manage NFT</string>
+    <string name="Nft_Issue_Title">Issue SRC721</string>
+    <string name="Nft_Manager_Title">Manage contract</string>
+    <string name="Nft_Manager_Empty">No contracts</string>
+    <string name="Nft_Remove_Confirm">Remove this contract?</string>
+    <string name="Nft_Remove_Not_Allowed">Cannot remove</string>
+    <string name="Nft_Minted_Count">Minted: %1$s</string>
+    <string name="Nft_Remain_Count">Remaining: %1$s</string>
+    <string name="Nft_Burned_Count">Burned: %1$s</string>
+    <string name="Nft_Mint_Action">Mint</string>
+    <string name="Nft_Burn_Action">Burn</string>
+    <string name="Nft_Burn_TokenId_Hint">Enter token ID to burn</string>
+    <string name="Nft_Burn_TokenId_Field_Hint">Token ID</string>
+    <string name="Nft_Burn_Error_NotOwner">You do not own this token</string>
+    <string name="Nft_Burn_Error_NotExist">Token does not exist</string>
+    <string name="Nft_Mint_Title">Mint NFT</string>
+    <string name="Nft_Mint_To">Recipient</string>
+    <string name="Nft_Mint_Amount">Amount</string>
+    <string name="Nft_Mint_Price">Price: %1$s SAFE</string>
+    <string name="Nft_Mint_Allowed">Allowed: %1$s</string>
+    <string name="Nft_Mint_Cost">Cost: %1$s SAFE</string>
+    <string name="Nft_Edit_Title">Edit contract</string>
+    <string name="Nft_Edit_OrgName">Organization</string>
+    <string name="Nft_Edit_OfficialUrl">Official URL</string>
+    <string name="Nft_Edit_WhitePaperUrl">White paper URL</string>
+    <string name="Nft_Edit_Logo">Logo</string>
+    <string name="Nft_Edit_Logo_Fee">Logo fee: %1$s SAFE</string>
+    <string name="Nft_Edit_Logo_MaxSize">Max logo size 200 KB</string>
+    <string name="Nft_Deploy_BaseURI">Base URI</string>
+    <string name="Nft_Deploy_MaxSupply">Max supply</string>
+    <string name="Nft_Deploy_MintPrice">Mint price (wei)</string>
+    <string name="SRC721_Deploy_Type_Normal">Standard</string>
+    <string name="SRC721_Deploy_Type_Burnable">Burnable</string>
+    <string name="SRC721_Deploy_Type_Normal_Desc">Standard SRC721 contract</string>
+    <string name="SRC721_Deploy_Type_Burnable_Desc">SRC721 with burn support</string>
 </resources>

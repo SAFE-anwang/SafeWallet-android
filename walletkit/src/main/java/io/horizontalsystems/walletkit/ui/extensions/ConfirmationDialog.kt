@@ -17,7 +17,7 @@ import io.horizontalsystems.walletkit.uiv3.components.controls.ButtonVariant
 import io.horizontalsystems.walletkit.uiv3.components.controls.ButtonStyle
 
 @Composable
-fun ConfirmationDialog(
+fun InlineConfirmationDialog(
     title: String,
     icon: Int?,
     warningTitle: String?,

@@ -3,7 +3,7 @@ package io.horizontalsystems.bankwallet.modules.safe4.dapp
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
 
 class Safe4DAppManageFragment : BaseComposeFragment() {
 

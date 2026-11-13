@@ -1,7 +1,8 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.proposal
 
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.storage.ProposalRecordDao
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.storage.ProposalRecordDao
+import io.horizontalsystems.walletkit.modules.safe4.node.proposal.ProposalRecordInfo
 
 class ProposalRecordRepository(
     private val proposalRecordDao: ProposalRecordDao

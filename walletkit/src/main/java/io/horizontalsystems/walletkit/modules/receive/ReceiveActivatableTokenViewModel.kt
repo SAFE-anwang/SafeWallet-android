@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.receive
+﻿package io.horizontalsystems.walletkit.modules.receive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -70,8 +70,6 @@ class ReceiveActivatableTokenViewModel(
         // asset is inactive — an incoming transfer would be rejected — so only the action goes.
         activationOffered = !watchAccount && activated == false,
         coinCode = wallet.coin.code,
-        trustlineEstablished = trustlineEstablished,
-        showMoreButton = false
     )
 
     fun setAmount(amount: BigDecimal?) {
@@ -114,7 +112,6 @@ data class ReceiveActivatableTokenUiState(
     override val watchAccount: Boolean,
     override val amount: BigDecimal?,
     override val amountString: String?,
-    override val showMoreButton: Boolean,
     val activationRequired: Boolean,
     val activationOffered: Boolean,
     val coinCode: String,

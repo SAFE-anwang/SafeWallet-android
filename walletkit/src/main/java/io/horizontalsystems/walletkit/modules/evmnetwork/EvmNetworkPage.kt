@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.evmnetwork
+﻿package io.horizontalsystems.walletkit.modules.evmnetwork
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -36,15 +36,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
-
-import io.horizontalsystems.core.helpers.HudHelper
-import io.horizontalsystems.marketkit.SafeExtend.isSafeIcon
-import io.horizontalsystems.walletkit.core.BaseComposeFragment
-import io.horizontalsystems.walletkit.core.composablePopup
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.imageUrl
-import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
+import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.entities.EvmSyncSource
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.btcblockchainsettings.BlockchainSettingCell
@@ -57,21 +53,17 @@ import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.uiv3.components.ConcealOnScroll
 import io.horizontalsystems.walletkit.uiv3.components.HSSwipeToReveal
 import io.horizontalsystems.walletkit.ui.compose.TranslatableString
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.ui.compose.components.AppBar
-import io.horizontalsystems.walletkit.ui.compose.components.body_jacob
 import io.horizontalsystems.walletkit.ui.compose.components.CellUniversalLawrenceSection
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
 import io.horizontalsystems.walletkit.ui.compose.components.HeaderText
-import io.horizontalsystems.walletkit.ui.compose.components.headline2_leah
 import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
 import io.horizontalsystems.walletkit.ui.compose.components.HsIconButton
 import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
 import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
-import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
-import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.body_jacob
+import io.horizontalsystems.walletkit.ui.compose.components.headline2_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 import io.horizontalsystems.marketkit.models.Blockchain
 import kotlinx.serialization.Serializable
 
@@ -121,10 +113,16 @@ private fun EvmNetworkScreen(
             AppBar(
                 title = viewModel.title,
                 navigationIcon = {
-                    CoinImageSafe(
-                        uid = viewModel.blockchain.uid,
-                        iconUrl = viewModel.blockchain.type.imageUrl,
-                        placeholder = R.drawable.ic_platform_placeholder_32
+                    Image(
+                        painter = rememberAsyncImagePainter(
+                            model = viewModel.blockchain.type.imageUrl,
+                            error = painterResource(R.drawable.ic_platform_placeholder_32)
+                        ),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .padding(start = 14.dp)
+                            .size(24.dp)
+                            .clip(RoundedCornerShape(8.dp))
                     )
                 },
                 menuItems = listOf(

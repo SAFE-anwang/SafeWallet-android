@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.receive.ui
+﻿package io.horizontalsystems.walletkit.modules.receive.ui
 
 import android.content.Intent
 import android.graphics.drawable.AdaptiveIconDrawable
@@ -107,7 +107,6 @@ fun ReceiveAddressScreen(
     slot1: @Composable () -> Unit = {},
     onBackPress: () -> Unit,
     closeModule: (() -> Unit)? = null,
-    onMoreClikc: () -> Unit,
 ) {
     val localView = LocalView.current
     val openAmountDialog = remember { mutableStateOf(false) }
@@ -263,8 +262,6 @@ fun ReceiveAddressScreen(
                                 uri = uiState.uri,
                                 watchAccount = uiState.watchAccount,
                                 openAmountDialog = openAmountDialog,
-                                onMoreClikc = onMoreClikc,
-                                isAnBaoWallet = uiState.showMoreButton
                             )
 
                             VSpacer(32.dp)
@@ -292,8 +289,8 @@ fun ReceiveAddressScreen(
 private fun QrCodeImage(address: String) {
     val logoPainter: Painter =
         adaptiveIconPainterResource(
-            id = R.drawable.logo_safe_24,
-            fallbackDrawable = R.drawable.logo_safe_24
+            id = R.mipmap.launcher_main,
+            fallbackDrawable = R.drawable.launcher_main_preview
         )
     val qrcodePainter: Painter =
         rememberQrCodePainter(address) {
@@ -339,9 +336,7 @@ private fun WarningTextView(
 private fun ActionButtonsRow(
     uri: String,
     watchAccount: Boolean,
-    isAnBaoWallet: Boolean,
     openAmountDialog: MutableState<Boolean>,
-    onMoreClikc: () -> Unit,
 ) {
     val localView = LocalView.current
     val context = LocalContext.current
@@ -389,15 +384,6 @@ private fun ActionButtonsRow(
                 stat(page = StatPage.Receive, event = StatEvent.Copy(StatEntity.ReceiveAddress))
             },
         )
-        if (isAnBaoWallet) {
-            ReceiveActionButton(
-                    icon = R.drawable.ic_more2_20,
-                    buttonText = stringResource(R.string.Contacts_ActionMore),
-                    onClick = {
-                        onMoreClikc.invoke()
-                    },
-            )
-        }
     }
 }
 

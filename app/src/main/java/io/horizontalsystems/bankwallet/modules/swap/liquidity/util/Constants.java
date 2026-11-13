@@ -2,10 +2,14 @@ package io.horizontalsystems.bankwallet.modules.swap.liquidity.util;
 
 import java.math.BigInteger;
 
-import io.horizontalsystems.bankwallet.core.App;
 import io.horizontalsystems.bankwallet.core.providers.AppConfigProvider;
+import io.horizontalsystems.walletkit.core.App;
 
 public class Constants {
+
+    private static AppConfigProvider appConfig() {
+        return (AppConfigProvider) App.Companion.getAppConfigProvider();
+    }
 
     public static final String NULL_ADDRESS = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 
@@ -58,9 +62,9 @@ public class Constants {
         public static final String UNISWAP_V2_FACTORY_ADDRESS = "0x5c69bee701ef814a2b6a3edd4b1652cb9cc5aa6f";
 
 
-        public static final String SAFESWAP_SAFE4_V2_ROUTER_ADDRESS = App.appConfigProvider.getSafeSwapv2Safe4Router();
+        public static final String SAFESWAP_SAFE4_V2_ROUTER_ADDRESS = appConfig().getSafeSwapv2Safe4Router();
 
-        public static final String SAFESWAP_SAFE4_V2_FACTORY_ADDRESS = App.appConfigProvider.getSafeSwapv2Safe4Factory();
+        public static final String SAFESWAP_SAFE4_V2_FACTORY_ADDRESS = appConfig().getSafeSwapv2Safe4Factory();
 
     }
 
@@ -72,7 +76,7 @@ public class Constants {
 
         public static final String UNI_SWAP_FACTORY_INIT_CODE_HASH = "0x96e8ac4277198ff8b6f785478aa9a39f403cb768dd02cbee326c3e7da348845f";
 
-        public static final String SAFE_SWAP_SAFE4_FACTORY_INIT_CODE_HASH = App.appConfigProvider.getSafeSwapv2Safe4CodeHash();
+        public static final String SAFE_SWAP_SAFE4_FACTORY_INIT_CODE_HASH = appConfig().getSafeSwapv2Safe4CodeHash();
 
     }
 

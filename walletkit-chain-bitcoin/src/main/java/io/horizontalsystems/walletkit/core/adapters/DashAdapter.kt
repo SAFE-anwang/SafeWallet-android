@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.core.adapters
+﻿package io.horizontalsystems.walletkit.core.adapters
 
 import io.horizontalsystems.bitcoincore.BitcoinCore
 import io.horizontalsystems.bitcoincore.models.BalanceInfo
@@ -79,8 +79,7 @@ class DashAdapter(
         private const val confirmationsThreshold = 1
 
         fun firstAddress(accountType: AccountType,
-                         isAnBaoWallet: Boolean,
-                         isSafe3Wallet: Boolean): String {
+                         isAnBaoWallet: Boolean = false, isSafe3Wallet: Boolean = false): String {
             when (accountType) {
                 is AccountType.Mnemonic -> {
                     val address = DashKit.firstAddress(

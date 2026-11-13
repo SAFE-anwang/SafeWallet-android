@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.ui.compose.components
+﻿package io.horizontalsystems.walletkit.ui.compose.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,9 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
 
 @Composable
 fun TabBalance(

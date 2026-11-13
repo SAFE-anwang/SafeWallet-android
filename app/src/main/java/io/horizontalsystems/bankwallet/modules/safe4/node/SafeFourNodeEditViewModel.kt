@@ -5,17 +5,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import cash.z.ecc.android.sdk.ext.collectWith
-import io.horizontalsystems.bankwallet.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.bankwallet.entities.toWalletKit
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.createCaution
 import io.horizontalsystems.bankwallet.modules.send.SendResult
-import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmAddressService
+import io.horizontalsystems.walletkit.modules.send.evm.SendEvmAddressService
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeIncentivePlan
 
 class SafeFourNodeEditViewModel(
         val wallet: Wallet,
@@ -68,9 +70,10 @@ class SafeFourNodeEditViewModel(
 
     private fun handleUpdatedAddressState(addressState: SendEvmAddressService.State) {
         this.addressState = addressState
-        if (addressState.canBeSend && addressState.address != null) {
-            checkNodeExist(addressState.address.hex)
-            existNodeFounder(addressState.address.hex)
+        val address = addressState.address
+        if (addressState.canBeSend && address != null) {
+            checkNodeExist(address.hex)
+            existNodeFounder(address.hex)
         }
         if (!addressState.canBeSend) {
             existNode = false
@@ -121,7 +124,7 @@ class SafeFourNodeEditViewModel(
             return
         }
         isInputCurrentWalletAddress = false
-        addressService.setAddress(address)
+        addressService.setAddress(address?.toWalletKit())
     }
 
     private fun existENode(eNode: String?) {

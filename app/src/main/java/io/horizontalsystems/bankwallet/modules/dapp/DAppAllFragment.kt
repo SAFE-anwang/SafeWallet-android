@@ -7,7 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.navigation.navGraphViewModels
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.*
+import io.horizontalsystems.walletkit.core.*
 import io.horizontalsystems.bankwallet.databinding.FragmentDappAllBinding
 import io.horizontalsystems.core.findNavController
 

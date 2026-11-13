@@ -1,34 +1,26 @@
-package io.horizontalsystems.walletkit.modules.multiswap.history
+﻿package io.horizontalsystems.walletkit.modules.multiswap.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-
-import io.horizontalsystems.core.helpers.DateHelper
-import io.horizontalsystems.ethereumkit.models.Chain
-import io.horizontalsystems.ethereumkit.models.TransactionSource.SourceType
+import io.horizontalsystems.walletkit.modules.multiswap.providers.THORCHAIN_PROVIDER_ID
+import io.horizontalsystems.walletkit.modules.multiswap.providers.MAYA_PROVIDER_ID
 import io.horizontalsystems.walletkit.BuildConfig
-import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.coinIconUrl
 import io.horizontalsystems.walletkit.core.IAppNumberFormatter
+import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.alternativeImageUrl
+import io.horizontalsystems.walletkit.core.coinIconUrl
 import io.horizontalsystems.walletkit.core.managers.CurrencyManager
 import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
-import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.modules.contacts.ContactsRepository
 import io.horizontalsystems.walletkit.entities.SimulateFailSwapMode
 import io.horizontalsystems.walletkit.helpers.DateHelper
 import io.horizontalsystems.walletkit.modules.multiswap.formatDuration
 import io.horizontalsystems.walletkit.modules.multiswap.formatSwapTimeRange
-import io.horizontalsystems.walletkit.modules.multiswap.providers.MAYA_PROVIDER_ID
-import io.horizontalsystems.walletkit.modules.multiswap.providers.MayaProvider
 import io.horizontalsystems.walletkit.modules.multiswap.providers.MultiSwapProviderRegistry
 import io.horizontalsystems.walletkit.modules.multiswap.providers.SwapProviderType
-import io.horizontalsystems.walletkit.modules.multiswap.providers.THORCHAIN_PROVIDER_ID
-import io.horizontalsystems.walletkit.modules.multiswap.providers.ThorChainProvider
 import io.horizontalsystems.walletkit.modules.multiswap.providers.UProvider
-import io.horizontalsystems.walletkit.modules.multiswap.swapTimeStatus
-import io.horizontalsystems.walletkit.net.SafeNetWork
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -232,9 +224,9 @@ class SwapInfoViewModel(
             BlockchainType.Thorchain -> "https://runescan.io/tx/$txHash"
             BlockchainType.Mayachain -> "https://www.mayascan.org/tx/$txHash"
             BlockchainType.Zano -> "https://explorer.zano.org/transaction/$txHash"
-            BlockchainType.Safe -> "https://${SafeNetWork.getSafeDomainName()}/tx/$txHash"
-            BlockchainType.SafeFour -> "${if(Chain.SafeFour.isSafe4TestNetId) "https://safe4testnet.anwang.com" else "https://safe4.anwang.com"}/tx/$txHash"
-            BlockchainType.Dogecoin -> "https://blockchair.com/dogecoin/transaction/$txHash"
+            BlockchainType.Safe,
+            BlockchainType.SafeFour,
+            BlockchainType.Dogecoin -> null
             is BlockchainType.Unsupported -> null
         }
 

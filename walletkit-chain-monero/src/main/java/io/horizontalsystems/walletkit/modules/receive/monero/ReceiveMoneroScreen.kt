@@ -66,8 +66,5 @@ fun ReceiveMoneroScreen(navigation: HSNavigation, wallet: Wallet, receiveEntryPo
                 navigation.removeLastUntil(receiveEntryPointDestId, true)
             }
         },
-        onMoreClikc = {
-
-        }
     )
 }

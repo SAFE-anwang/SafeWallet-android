@@ -1,9 +1,9 @@
 # Creates a new standard wallet with the suggested name.
 # Starts from the intro of a freshly launched app, ends on the balance screen.
-appId: ${APP_ID || 'io.horizontalsystems.bankwallet.dev'}
+appId: ${APP_ID || 'com.anwang.safewallet.dev'}
 ---
 - runFlow: pass_intro.yaml
-- tapOn: "New Wallet"
+- tapOn: "创建"
 - runFlow: accept_terms.yaml
-- tapOn: "Standard"
-- tapOn: "Create"
+- tapOn: "标准"
+- tapOn: "创建"

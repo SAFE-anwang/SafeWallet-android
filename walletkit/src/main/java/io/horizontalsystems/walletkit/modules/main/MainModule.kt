@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.main
+﻿package io.horizontalsystems.walletkit.modules.main
 
 import android.app.Activity
 import android.content.Context
@@ -19,6 +19,9 @@ import io.horizontalsystems.walletkit.modules.walletconnect.WCManager
 import kotlin.system.exitProcess
 
 object MainModule {
+
+    /** True while a full-screen DApp browser is open (suppresses main-tab side effects). */
+    var isOpenDapp: Boolean = false
 
     /** The activity-scoped [MainViewModel]; created on first use. */
     fun viewModel(owner: ViewModelStoreOwner): MainViewModel =
@@ -110,10 +113,10 @@ object MainModule {
     enum class MainNavigation(val iconRes: Int, val titleRes: Int) {
         Market(R.drawable.ic_market_24, R.string.Market_Title),
         Balance(R.drawable.ic_wallet_24, R.string.Balance_Title),
-//        Swap(R.drawable.ic_swap_filled_24, R.string.Swap),
+        Swap(R.drawable.ic_swap_filled_24, R.string.Swap),
 //        Transactions(R.drawable.ic_transactions_24, R.string.Transactions_Title),
         Safe4(R.drawable.ic_safe_20, R.string.Transactions_Title),
-        Tg(R.drawable.ic_telegram_20, R.string.Transactions_Title),
+        Tg(io.horizontalsystems.icons.R.drawable.ic_telegram_20, R.string.Transactions_Title),
         Settings(R.drawable.ic_settings_24, R.string.Settings_Title);
 
         companion object {
@@ -140,9 +143,6 @@ object MainModule {
         // lock fallback would keep the outgoing wallet tab composed while locked.
         val snapTabSwitch: Boolean = false,
     )
-
-    var isOpenDapp = false
-
 }
 
 data class DeeplinkPage(

@@ -1,16 +1,20 @@
 package io.horizontalsystems.bankwallet.core.fiat
 
 import io.horizontalsystems.bankwallet.core.fiat.AmountTypeSwitchServiceSendEvm.AmountType
-import io.horizontalsystems.bankwallet.core.managers.CurrencyManager
-import io.horizontalsystems.bankwallet.core.managers.MarketKitWrapper
-import io.horizontalsystems.bankwallet.entities.CoinValue
-import io.horizontalsystems.bankwallet.entities.Currency
-import io.horizontalsystems.bankwallet.entities.CurrencyValue
-import io.horizontalsystems.bankwallet.modules.send.SendModule.AmountInfo
+import io.horizontalsystems.walletkit.core.managers.CurrencyManager
+import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
+import io.horizontalsystems.walletkit.entities.CoinValue
+import io.horizontalsystems.walletkit.entities.Currency
+import io.horizontalsystems.walletkit.entities.CurrencyValue
+import io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo
 import io.horizontalsystems.marketkit.models.CoinPrice
 import io.horizontalsystems.marketkit.models.Token
 import io.reactivex.Observable
 import io.reactivex.disposables.CompositeDisposable
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import io.reactivex.subjects.PublishSubject
@@ -28,6 +32,8 @@ class FiatService(
 
     private val disposables = CompositeDisposable()
     private var latestRateDisposable: Disposable? = null
+    private var latestRateJob: Job? = null
+    private val scope = CoroutineScope(kotlinx.coroutines.Dispatchers.Main.immediate)
 
     private var token: Token? = null
     private var coinAmount: BigDecimal? = null
@@ -53,18 +59,18 @@ class FiatService(
 
     private fun subscribeToLatestRate() {
         latestRateDisposable?.dispose()
+        latestRateJob?.cancel()
         latestRateDisposable = null
 
         val token = token ?: return
 
         syncLatestRate(marketKit.coinPrice(token.coin.uid, currency.code))
 
-        latestRateDisposable = marketKit.coinPriceObservable("fiat-service", token.coin.uid, currency.code)
-            .distinct()
-            .subscribeOn(Schedulers.io())
-            .subscribe {
-                syncLatestRate(it)
-            }
+        latestRateJob = scope.launch {
+            marketKit.coinPriceObservable("fiat-service", token.coin.uid, currency.code)
+                .distinctUntilChanged()
+                .collect { syncLatestRate(it) }
+        }
     }
 
     private fun syncLatestRate(coinPrice: CoinPrice?) {

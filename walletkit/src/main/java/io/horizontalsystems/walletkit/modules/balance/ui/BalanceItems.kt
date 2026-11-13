@@ -1,6 +1,5 @@
-package io.horizontalsystems.walletkit.modules.balance.ui
+﻿package io.horizontalsystems.walletkit.modules.balance.ui
 
-import android.content.Intent
 import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -382,37 +380,6 @@ fun BalanceItems(
                             if (!uiState.networkAvailable) {
                                 subheadSB_lucian(stringResource(R.string.Hud_Text_NoInternet))
                             }
-                            HsIconButton(
-                                onClick = {
-                                    navController.slideFromRight(R.id.listLiquidity)
-                                },
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (App.localStorage.currentTheme == ThemeType.Blue)
-                                            ComposeAppTheme.colors.tyler
-                                        else
-                                            ComposeAppTheme.colors.leah
-                                    ),
-                                rippleColor = ComposeAppTheme.colors.lawrence
-                            ) {
-                                Icon(
-                                    painter = painterResource(id = R.drawable.ic_liquidity),
-                                    contentDescription = stringResource(R.string.ManageCoins_title),
-                                    tint = ComposeAppTheme.colors.lawrence
-                                )
-                            }
-
-                            ButtonSecondaryCircle(
-                                icon = R.drawable.ic_transactions_24,
-                                onClick = {
-                                    navController.slideFromRight(
-                                        R.id.transactionFragment
-                                    )
-                                }
-                            )
-
                             if (uiState.loading) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),

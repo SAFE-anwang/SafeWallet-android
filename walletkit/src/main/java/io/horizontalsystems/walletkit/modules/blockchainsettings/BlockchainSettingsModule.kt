@@ -20,7 +20,7 @@ object BlockchainSettingsModule {
                     App.evmSyncSourceManager,
                     App.marketKit
                 )
-            return BlockchainSettingsViewModel(service, App.localStorage) as T
+            return BlockchainSettingsViewModel(service) as T
         }
     }
 

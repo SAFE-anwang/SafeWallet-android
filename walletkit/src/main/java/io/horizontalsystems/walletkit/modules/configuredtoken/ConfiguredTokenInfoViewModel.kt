@@ -1,26 +1,20 @@
-package io.horizontalsystems.walletkit.modules.configuredtoken
+﻿package io.horizontalsystems.walletkit.modules.configuredtoken
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
-import io.horizontalsystems.marketkit.SafeExtend.isSafeFourCustomCoin
-import io.horizontalsystems.walletkit.core.*
-import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.IAccountManager
+import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.assetUrl
 import io.horizontalsystems.walletkit.core.displayCode
 import io.horizontalsystems.walletkit.core.nep141TokenUrl
 import io.horizontalsystems.walletkit.core.xrpAssetUrl
 import io.horizontalsystems.walletkit.core.eip20TokenUrl
-import io.horizontalsystems.walletkit.core.IAccountManager
 import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.core.jettonUrl
 import io.horizontalsystems.walletkit.core.managers.RestoreSettingsManager
 import io.horizontalsystems.walletkit.modules.market.ImageSource
-import io.horizontalsystems.walletkit.modules.safe4.src20.SyncSafe4Tokens
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenType
@@ -34,23 +28,18 @@ class ConfiguredTokenInfoViewModel(
     val uiState: ConfiguredTokenInfoUiState
 
     init {
-        val imageUrl = if (token.tokenQuery.customCoinUid.isSafeFourCustomCoin()) {
-            SyncSafe4Tokens.getLogo(token.tokenQuery.customCoinUid) ?: ""
-        } else {
-            token.coin.imageUrl
-        }
         val type = when (val type = token.type) {
             is TokenType.Eip20 -> {
-                ConfiguredTokenInfoType.Contract(token.coin.uid, type.address, imageUrl, token.blockchain.eip20TokenUrl(type.address))
+                ConfiguredTokenInfoType.Contract(type.address, token.blockchain.type.imageUrl, token.blockchain.eip20TokenUrl(type.address))
             }
             is TokenType.Spl -> {
-                ConfiguredTokenInfoType.Contract(token.coin.uid, type.address, token.blockchain.type.imageUrl, token.blockchain.eip20TokenUrl(type.address))
+                ConfiguredTokenInfoType.Contract(type.address, token.blockchain.type.imageUrl, token.blockchain.eip20TokenUrl(type.address))
             }
             is TokenType.Jetton -> {
-                ConfiguredTokenInfoType.Contract(token.coin.uid, type.address, token.blockchain.type.imageUrl, token.blockchain.jettonUrl(type.address))
+                ConfiguredTokenInfoType.Contract(type.address, token.blockchain.type.imageUrl, token.blockchain.jettonUrl(type.address))
             }
             is TokenType.Asset -> {
-                ConfiguredTokenInfoType.Contract(token.coin.uid,"${type.code}-${type.issuer}", token.blockchain.type.imageUrl, token.blockchain.assetUrl(type.code, type.issuer))
+                ConfiguredTokenInfoType.Contract("${type.code}-${type.issuer}", token.blockchain.type.imageUrl, token.blockchain.assetUrl(type.code, type.issuer))
             }
             is TokenType.XrpAsset -> {
                 ConfiguredTokenInfoType.Contract("${type.displayCode}.${type.issuer}", token.blockchain.type.imageUrl, token.blockchain.xrpAssetUrl(type))
@@ -73,7 +62,7 @@ class ConfiguredTokenInfoViewModel(
                 else -> null
             }
             is TokenType.ZanoAsset -> {
-                ConfiguredTokenInfoType.Contract(token.coin.uid, type.reference, token.blockchain.type.imageUrl, null)
+                ConfiguredTokenInfoType.Contract(type.reference, token.blockchain.type.imageUrl, null)
             }
             is TokenType.ThorchainAsset -> {
                 ConfiguredTokenInfoType.Contract(type.denom, token.blockchain.type.imageUrl, null)
@@ -82,7 +71,7 @@ class ConfiguredTokenInfoViewModel(
         }
 
         uiState = ConfiguredTokenInfoUiState(
-            iconSource = if (token.coin.isSafeCoin() && imageUrl.isEmpty()) ImageSource.Local(R.drawable.logo_safe_24) else ImageSource.Remote(imageUrl, token.iconPlaceholder),
+            iconSource = ImageSource.Remote(token.coin.imageUrl, token.iconPlaceholder, token.coin.alternativeImageUrl),
             title = token.coin.code,
             subtitle = token.coin.name,
             tokenInfoType = type
@@ -118,7 +107,6 @@ data class ConfiguredTokenInfoUiState(
 
 sealed class ConfiguredTokenInfoType {
     data class Contract(
-        val coinUid: String,
         val reference: String,
         val platformImageUrl: String,
         val explorerUrl: String?

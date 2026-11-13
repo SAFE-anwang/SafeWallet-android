@@ -8,4 +8,4 @@ class ContractCreationTransactionRecord(
     baseToken: Token,
     source: TransactionSource,
     protected: Boolean
-) : EvmTransactionRecord(transaction, baseToken, source)
+) : EvmTransactionRecord(transaction, baseToken, source, protected)

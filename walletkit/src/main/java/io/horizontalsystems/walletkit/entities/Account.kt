@@ -1,6 +1,5 @@
-package io.horizontalsystems.walletkit.entities
+﻿package io.horizontalsystems.walletkit.entities
 
-import android.os.Parcelable
 import io.horizontalsystems.hdwalletkit.HDExtendedKey
 import io.horizontalsystems.hdwalletkit.HDWallet
 import io.horizontalsystems.hdwalletkit.Language
@@ -8,21 +7,19 @@ import io.horizontalsystems.hdwalletkit.Mnemonic
 import io.horizontalsystems.hdwalletkit.WordList
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.TokenType
-
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.managers.PassphraseValidator
 import io.horizontalsystems.walletkit.core.providers.Translator
-import io.horizontalsystems.walletkit.core.shorten
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.title
 import io.horizontalsystems.walletkit.serializers.BigIntegerSerializer
-import kotlinx.parcelize.IgnoredOnParcel
+import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 import kotlinx.serialization.Serializable
-import org.consenlabs.tokencore.wallet.model.Metadata
-import org.consenlabs.tokencore.wallet.WalletManager
 import java.math.BigInteger
 import java.text.Normalizer
 
+@Parcelize
 @Serializable
 data class Account(
     val id: String,
@@ -76,13 +73,6 @@ data class Account(
         }
     }
 
-    @IgnoredOnParcel
-    val manageCoinsAllowed: Boolean
-        get() = when (this.type) {
-            is AccountType.EvmAddress -> false
-            else -> true
-        }
-
     override fun equals(other: Any?): Boolean {
         if (other is Account) {
             return id == other.id
@@ -133,33 +123,43 @@ sealed class CexType {
 @Serializable
 sealed class AccountType : Parcelable {
 
+    @Parcelize
     @Serializable
     data class EvmAddress(val address: String) : AccountType()
 
+    @Parcelize
     @Serializable
     data class SolanaAddress(val address: String) : AccountType()
 
+    @Parcelize
     @Serializable
     data class TronAddress(val address: String) : AccountType()
 
+    @Parcelize
     @Serializable
     data class TonAddress(val address: String) : AccountType()
 
+    @Parcelize
     @Serializable
     data class StellarAddress(val address: String) : AccountType()
 
+    @Parcelize
     @Serializable
     data class XrpAddress(val address: String) : AccountType()
 
+    @Parcelize
     @Serializable
     data class NearAddress(val address: String) : AccountType()
 
+    @Parcelize
     @Serializable
     data class ThorchainAddress(val address: String) : AccountType()
 
+    @Parcelize
     @Serializable
     data class MayachainAddress(val address: String) : AccountType()
 
+    @Parcelize
     @Serializable
     data class BitcoinAddress(
         val address: String,
@@ -182,6 +182,7 @@ sealed class AccountType : Parcelable {
         }
     }
 
+    @Parcelize
     @Serializable
     data class MoneroWatchAccount(
         val address: String,
@@ -205,31 +206,45 @@ sealed class AccountType : Parcelable {
         }
     }
 
-    @Serializable
     @Parcelize
+    @Serializable
     data class Mnemonic(
         val words: List<String>,
         val passphrase: String,
         val isAnBaoWallet: Boolean = false,
-        val isSafe3Wallet: Boolean = false
-    ) : AccountType(), Parcelable {
-        @IgnoredOnParcel
+        val isSafe3Wallet: Boolean = false,
+    ) : AccountType() {
         val seed by lazy { Mnemonic().toSeed(words, passphrase) }
 
         override fun equals(other: Any?): Boolean {
             return other is Mnemonic
                     && words.toTypedArray().contentEquals(other.words.toTypedArray())
                     && passphrase == other.passphrase
+                    && isAnBaoWallet == other.isAnBaoWallet
+                    && isSafe3Wallet == other.isSafe3Wallet
         }
 
         override fun hashCode(): Int {
-            return words.toTypedArray().contentHashCode() + passphrase.hashCode()
+            return words.toTypedArray().contentHashCode() + passphrase.hashCode() +
+                isAnBaoWallet.hashCode() + isSafe3Wallet.hashCode()
+        }
+    }
+
+    @Parcelize
+    data class PrivateKey(val key: ByteArray) : AccountType() {
+        override fun equals(other: Any?): Boolean {
+            return other is PrivateKey && key.contentEquals(other.key)
+        }
+
+        override fun hashCode(): Int {
+            return key.contentHashCode()
         }
     }
 
     // Monero legacy 25-word (Electrum-style) mnemonic. Unlike Mnemonic it encodes a raw
     // ed25519 spend key, so no other blockchain can be derived from it; the passphrase is
     // wallet2's seed offset, not a BIP39 passphrase.
+    @Parcelize
     @Serializable
     data class MoneroMnemonic(val words: List<String>, val passphrase: String) : AccountType() {
         override fun equals(other: Any?): Boolean {
@@ -243,6 +258,7 @@ sealed class AccountType : Parcelable {
         }
     }
 
+    @Parcelize
     @Serializable
     data class StellarSecretKey(val key: String) : AccountType() {
         override fun equals(other: Any?): Boolean {
@@ -254,8 +270,9 @@ sealed class AccountType : Parcelable {
         }
     }
 
+    @Parcelize
     @Serializable
-    data class EvmPrivateKey(@Serializable(with = BigIntegerSerializer::class) val key: BigInteger) : AccountType() {
+    data class EvmPrivateKey(@Serializable(with = BigIntegerSerializer::class) val key: @RawValue BigInteger) : AccountType() {
         override fun equals(other: Any?): Boolean {
             return other is EvmPrivateKey && key == other.key
         }
@@ -264,8 +281,9 @@ sealed class AccountType : Parcelable {
             return key.hashCode()
         }
     }
+    @Parcelize
     @Serializable
-    data class TronPrivateKey(@Serializable(with = BigIntegerSerializer::class) val key: BigInteger) : AccountType() {
+    data class TronPrivateKey(@Serializable(with = BigIntegerSerializer::class) val key: @RawValue BigInteger) : AccountType() {
         override fun equals(other: Any?): Boolean {
             return other is TronPrivateKey && key == other.key
         }
@@ -275,6 +293,7 @@ sealed class AccountType : Parcelable {
         }
     }
 
+    @Parcelize
     @Serializable
     data class Passkey(val credentialId: String) : AccountType() {
         override fun equals(other: Any?): Boolean {
@@ -286,6 +305,7 @@ sealed class AccountType : Parcelable {
         }
     }
 
+    @Parcelize
     @Serializable
     data class HdExtendedKey(val keySerialized: String) : AccountType() {
         val hdExtendedKey: HDExtendedKey
@@ -300,31 +320,7 @@ sealed class AccountType : Parcelable {
         }
     }
 
-    @Parcelize
-    data class PrivateKey(val key: ByteArray) : AccountType() {
-        override fun equals(other: Any?): Boolean {
-            return other is PrivateKey && key.contentEquals(other.key)
-        }
-
-        override fun hashCode(): Int {
-            return key.contentHashCode()
-        }
-
-        fun getAddress(coinType: String): String {
-            val mateType = when(coinType) {
-                "BTC" -> "BITCOIN"
-                "ETH" -> "ETHEREUM"
-                else -> "ETHEREUM"
-            }
-            val meta = Metadata(mateType, "MAINNET", "", "")
-            val privateKey = String(key)
-            return WalletManager.getAddressFromPrivateKey(meta,
-                privateKey, "")
-        }
-    }
-
-    @Parcelize
-    enum class Derivation(val value: String) : Parcelable {
+    enum class Derivation(val value: String) {
         bip44("bip44"),
         bip49("bip49"),
         bip84("bip84"),
@@ -405,6 +401,7 @@ sealed class AccountType : Parcelable {
             is ThorchainAddress -> "THORChain Address"
             is MayachainAddress -> "Maya Address"
             is EvmPrivateKey -> "EVM Private Key"
+            is PrivateKey -> "Private Key"
             is TronPrivateKey -> "TRON Private Key"
             is Passkey -> "Passkey"
             is StellarSecretKey -> "Stellar Secret Key"
@@ -422,24 +419,12 @@ sealed class AccountType : Parcelable {
                     else -> ""
                 }
             }
-            is PrivateKey -> Translator.getString(R.string.ManageAccount_Private_Key)
         }
 
     val supportedDerivations: List<Derivation>
         get() = when (this) {
             is Mnemonic -> {
                 listOf(Derivation.bip44, Derivation.bip49, Derivation.bip84, Derivation.bip86)
-            }
-            is HdExtendedKey -> {
-                hdExtendedKey.purposes.map { it.derivation }
-            }
-            else -> emptyList()
-        }
-
-    val dogeCoiSupportedDerivations: List<Derivation>
-        get() = when (this) {
-            is Mnemonic -> {
-                listOf(Derivation.bip44)
             }
             is HdExtendedKey -> {
                 hdExtendedKey.purposes.map { it.derivation }
@@ -526,29 +511,6 @@ sealed class AccountType : Parcelable {
             else -> null
         }
 
-    fun evmAddress(chain: Chain) = when (this) {
-        is Mnemonic -> Signer.address(seed, chain, isAnBaoWallet, isSafe3Wallet)
-        is EvmPrivateKey -> Signer.address(key)
-        else -> null
-    }
-
-    fun sign(message: ByteArray, isLegacy: Boolean = false): ByteArray? {
-        val signer = when (this) {
-            is Mnemonic -> {
-                Signer.getInstance(seed, App.evmBlockchainManager.getChain(BlockchainType.Ethereum), isAnBaoWallet, isSafe3Wallet)
-            }
-            is EvmPrivateKey -> {
-                Signer.getInstance(key, App.evmBlockchainManager.getChain(BlockchainType.Ethereum))
-            }
-            else -> null
-        } ?: return null
-
-        return if (isLegacy) {
-            signer.signByteArrayLegacy(message)
-        } else {
-            signer.signByteArray(message)
-        }
-    }
 }
 
 val HDWallet.Purpose.derivation: AccountType.Derivation
@@ -567,8 +529,9 @@ val HDWallet.Purpose.tokenTypeDerivation: TokenType.Derivation
         HDWallet.Purpose.BIP86 -> TokenType.Derivation.Bip86
     }
 
+@Parcelize
 @Serializable
-enum class AccountOrigin(val value: String) {
+enum class AccountOrigin(val value: String) : Parcelable {
     Created("Created"),
     Restored("Restored");
 }

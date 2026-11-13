@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.watchaddress.selectblockchains
+﻿package io.horizontalsystems.walletkit.modules.watchaddress.selectblockchains
 
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.ViewModelUiState
@@ -44,8 +44,9 @@ class SelectBlockchainsViewModel(
             is AccountType.Mnemonic,
             is AccountType.MoneroMnemonic,
             is AccountType.EvmPrivateKey,
-            is AccountType.TronPrivateKey,
             is AccountType.PrivateKey,
+            is AccountType.TronPrivateKey,
+            is AccountType.Passkey,
             is AccountType.StellarSecretKey -> Unit // N/A
             is AccountType.EvmAddress -> {
                 title = R.string.Watch_Select_Blockchains
@@ -76,7 +77,7 @@ class SelectBlockchainsViewModel(
         val blockchain = token.blockchain
         return CoinViewItem(
             item = token,
-            imageSource = getImageSource(token, R.drawable.ic_platform_placeholder_32),
+            imageSource = ImageSource.Remote(blockchain.type.imageUrl, R.drawable.ic_platform_placeholder_32),
             title = blockchain.name,
             subtitle = blockchain.description,
             enabled = false
@@ -86,20 +87,12 @@ class SelectBlockchainsViewModel(
     private fun coinViewItemForToken(token: Token, label: String?): CoinViewItem<Token> {
         return CoinViewItem(
             item = token,
-            imageSource = getImageSource(token),
+            imageSource = ImageSource.Remote(token.fullCoin.coin.imageUrl, R.drawable.coin_placeholder, token.fullCoin.coin.alternativeImageUrl),
             title = token.fullCoin.coin.code,
             subtitle = token.fullCoin.coin.name,
             enabled = false,
             label = label
         )
-    }
-
-    private fun getImageSource(token: Token, placeHolder: Int = R.drawable.coin_placeholder): ImageSource {
-        return if (token.coin.isSafeCoin()) {
-            ImageSource.Local(R.drawable.logo_safe_24)
-        } else {
-            ImageSource.Remote(token.fullCoin.coin.imageUrl, placeHolder)
-        }
     }
 
     fun onToggle(token: Token) {

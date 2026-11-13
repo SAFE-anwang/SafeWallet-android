@@ -1,10 +1,8 @@
-package io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains
+﻿package io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains
 
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,15 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Divider
-import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.Icon
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material.ModalBottomSheetLayout
-import androidx.compose.material.ModalBottomSheetValue
-import androidx.compose.material.Text
-import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,38 +24,34 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-import io.horizontalsystems.core.helpers.HudHelper
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
-import io.horizontalsystems.walletkit.entities.AccountType
+import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.enablecoin.blockchaintokens.BlockchainTokensViewModel
 import io.horizontalsystems.walletkit.modules.enablecoin.restoresettings.RestoreSettingsViewModel
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.modules.restoreaccount.RestoreViewModel
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.ui.compose.components.body_leah
-import io.horizontalsystems.walletkit.ui.compose.components.CellMultilineClear
-import io.horizontalsystems.walletkit.ui.compose.components.HsIconButton
-import io.horizontalsystems.walletkit.ui.compose.components.HSpacer
-import io.horizontalsystems.walletkit.ui.compose.components.HsSwitch
-import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
-import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.CellMultilineClear
+import io.horizontalsystems.walletkit.ui.compose.components.HSpacer
+import io.horizontalsystems.walletkit.ui.compose.components.HsIconButton
+import io.horizontalsystems.walletkit.ui.compose.components.HsSwitch
+import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 import io.horizontalsystems.walletkit.ui.extensions.BottomSheetSelectorMultiple
+import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 import io.horizontalsystems.walletkit.uiv3.components.controls.ButtonVariant
 import io.horizontalsystems.walletkit.uiv3.components.controls.HSButton
-import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 import io.horizontalsystems.walletkit.uiv3.components.info.TextBlock
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.Token
@@ -94,17 +81,13 @@ fun ManageWalletsScreen(
 
     val manualBackup = mainViewModel.manualBackup
     val fileBackup = mainViewModel.fileBackup
-    val isAnBaoWallet = if (accountType is AccountType.Mnemonic) accountType.isAnBaoWallet else false
-    val isSafe3Wallet = if (accountType is AccountType.Mnemonic) accountType.isSafe3Wallet else false
 
     val factory = RestoreBlockchainsModule.Factory(
         mainViewModel.accountName,
         accountType,
         manualBackup,
         fileBackup,
-        statPage,
-        isAnBaoWallet,
-        isSafe3Wallet
+        statPage
     )
     val viewModel: RestoreBlockchainsViewModel = viewModel(factory = factory)
     val restoreSettingsViewModel: RestoreSettingsViewModel = viewModel(factory = factory)
@@ -213,32 +196,10 @@ fun ManageWalletsScreen(
                                     .clip(RoundedCornerShape(8.dp))
                             )
                             Column(modifier = Modifier.weight(1f)) {
-                                Row {
-                                    body_leah(
-                                        text = viewItem.title,
-                                        maxLines = 1,
-                                    )
-                                    viewItem.bridge?.let {
-                                        Box(
-                                            modifier = Modifier
-                                                .padding(start = 6.dp)
-                                                .clip(RoundedCornerShape(4.dp))
-                                                .background(ComposeAppTheme.colors.jacob)
-                                        ) {
-                                            Text(
-                                                modifier = Modifier.padding(
-                                                    start = 4.dp,
-                                                    end = 4.dp,
-                                                    bottom = 1.dp
-                                                ),
-                                                text = it,
-                                                color = ComposeAppTheme.colors.lawrence,
-                                                style = ComposeAppTheme.typography.microSB,
-                                                maxLines = 1,
-                                            )
-                                        }
-                                    }
-                                }
+                                body_leah(
+                                    text = viewItem.title,
+                                    maxLines = 1,
+                                )
                                 subhead2_grey(
                                     text = viewItem.subtitle,
                                     maxLines = 1,

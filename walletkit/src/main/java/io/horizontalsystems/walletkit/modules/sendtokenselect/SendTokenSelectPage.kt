@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.sendtokenselect
+﻿package io.horizontalsystems.walletkit.modules.sendtokenselect
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -27,28 +27,15 @@ data class SendTokenSelectPage(val input: Input? = null) : HSPage() {
             title = stringResource(R.string.Balance_Send),
             onClickItem = { item ->
                 val page = if (input != null) {
-                    val amount = input?.amount?.humanReadable(it.wallet.token.decimals)
-                    val sendTitle = Translator.getString(R.string.Send_Title, it.wallet.token.fullCoin.coin.code)
-                    if (it.wallet.coin.uid == "safe-coin" && it.wallet.token.blockchain.type is BlockchainType.Safe) {
-                        navController.slideFromBottom(
-                            R.id.sendSafeFragment,
-                            SendFragment.Input(
-                                wallet = it.wallet,
-                                sendEntryPointDestId = R.id.sendTokenSelectFragment,
-                                title = sendTitle,
-                            )
-                        )
-                    } else {
-                        // base-unit amounts (eip-681 `value`/`uint256`) can only be converted to a
-                        // readable amount here, where the selected token's decimals are known
-                        SendRecipientPage(
-                            wallet = item.wallet,
-                            address = input.address,
-                            amount = input.amount?.humanReadable(item.wallet.token.decimals),
-                            memo = input.memo,
-                            sendEntryPointDestId = SendTokenSelectPage::class,
-                        )
-                    }
+                    // base-unit amounts (eip-681 `value`/`uint256`) can only be converted to a
+                    // readable amount here, where the selected token's decimals are known
+                    SendRecipientPage(
+                        wallet = item.wallet,
+                        address = input.address,
+                        amount = input.amount?.humanReadable(item.wallet.token.decimals),
+                        memo = input.memo,
+                        sendEntryPointDestId = SendTokenSelectPage::class,
+                    )
                 } else {
                     SendV2Page(
                         wallet = item.wallet,
@@ -71,8 +58,4 @@ data class SendTokenSelectPage(val input: Input? = null) : HSPage() {
     )
 }
 
-@Parcelize
-data class PrefilledData(
-    val address: String,
-    val amount: BigDecimal? = null,
-) : Parcelable
+typealias PrefilledData = SendTokenSelectPage.Input

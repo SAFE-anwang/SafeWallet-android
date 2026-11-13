@@ -1,24 +1,28 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.bankwallet.entities.toWalletKit
 import io.horizontalsystems.bankwallet.modules.safe4.SafeFourProvider
 import io.horizontalsystems.bankwallet.modules.safe4.node.addlockday.AddLockDayViewModel
-import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmAddressService
+import io.horizontalsystems.walletkit.modules.send.evm.SendEvmAddressService
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.ethereumkit.core.toHexString
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 import java.math.BigInteger
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeIncentivePlan
 
 class SafeFourModule {
 
-    class Factory(val address: Address, val nodeType: Int, val title: String, val wallet: Wallet) : ViewModelProvider.Factory {
+    class Factory(val address: Address, val nodeType: Int, val title: String, val wallet: @RawValue Wallet) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val adapter = (App.adapterManager.getAdapterForWallet(wallet) as? ISendEthereumAdapter) ?: throw IllegalArgumentException("SendEthereumAdapter is null")
@@ -31,7 +35,7 @@ class SafeFourModule {
 
 
     class FactoryEdit(
-            private val wallet: Wallet,
+            private val wallet: @RawValue Wallet,
             private val nodeType: Int,
             private val name: String,
             private val enode: String,
@@ -52,7 +56,7 @@ class SafeFourModule {
             val isSuperNode = nodeType == NodeType.SuperNode.ordinal
 
             val addressService = SendEvmAddressService()
-            addressService.setAddress(io.horizontalsystems.bankwallet.entities.Address(adapter.evmKitWrapper.evmKit.receiveAddress.hex))
+            addressService.setAddress(io.horizontalsystems.bankwallet.entities.Address(adapter.evmKitWrapper.evmKit.receiveAddress.hex).toWalletKit())
             return SafeFourNodeEditViewModel(
                 wallet,
                 isSuperNode,
@@ -73,7 +77,7 @@ class SafeFourModule {
 
 
     class FactoryAddLockDay(
-            private val wallet: Wallet,
+            private val wallet: @RawValue Wallet,
             private val lockId: List<Long>
     ) : ViewModelProvider.Factory {
         val adapter = (App.adapterManager.getAdapterForWallet(wallet) as? ISendEthereumAdapter) ?: throw IllegalArgumentException("SendEthereumAdapter is null")
@@ -128,7 +132,7 @@ class SafeFourModule {
     data class Input(
             val titleRes: Int,
             val nodeType: Int,
-            val wallet: Wallet
+            val wallet: @RawValue Wallet
     ): Parcelable {
 
     }
@@ -136,14 +140,14 @@ class SafeFourModule {
     @Parcelize
     data class AddLockDayInput(
             val lockId: List<Long>,
-            val wallet: Wallet
+            val wallet: @RawValue Wallet
     ): Parcelable {
 
     }
 
     @Parcelize
     data class CreateInput(
-            val wallet: Wallet,
+            val wallet: @RawValue Wallet,
             val isSuper: Boolean
     ): Parcelable {
 
@@ -151,7 +155,7 @@ class SafeFourModule {
 
     @Parcelize
     data class LineLockInput(
-            val wallet: Wallet
+            val wallet: @RawValue Wallet
     ): Parcelable {
 
     }

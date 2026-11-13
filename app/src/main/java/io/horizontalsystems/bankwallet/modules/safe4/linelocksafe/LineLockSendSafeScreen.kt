@@ -31,23 +31,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.slideFromRight
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bankwallet.modules.address.HSAddressInput
 import io.horizontalsystems.bankwallet.modules.amount.AmountInputModeViewModel
-import io.horizontalsystems.bankwallet.modules.amount.AmountInputType
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
 import io.horizontalsystems.bankwallet.modules.amount.HSAmountInput
 import io.horizontalsystems.bankwallet.modules.availablebalance.AvailableBalance
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.create.ButtonDatePickerView
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.create.SingleButtonDatePickerView
 import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.SendEvmConfirmationModule
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.FormsInput
-import io.horizontalsystems.bankwallet.ui.compose.components.HsBackButton
-import io.horizontalsystems.bankwallet.ui.compose.components.body_bran
-import io.horizontalsystems.bankwallet.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.FormsInput
+import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
+import io.horizontalsystems.walletkit.ui.compose.components.body_bran
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
 import io.horizontalsystems.core.helpers.HudHelper
 
 @Composable
@@ -87,7 +87,7 @@ fun LineLockSendSafeScreen(
                 fiatDecimal = viewModel.fiatMaxAllowedDecimals,
                 availableBalance = availableBalance,
                 amountInputType = AmountInputType.COIN,
-                rate = viewModel.coinRate
+                rate = viewModel.coinRate?.value
             )
 
             /*Spacer(modifier = Modifier.height(12.dp))
@@ -106,7 +106,7 @@ fun LineLockSendSafeScreen(
                     viewModel.onEnterAmount(it)
                 },
                 inputType = amountInputType,
-                rate = viewModel.coinRate
+                rate = viewModel.coinRate?.value
             )*/
 
 
@@ -117,7 +117,6 @@ fun LineLockSendSafeScreen(
                 tokenQuery = wallet.token.tokenQuery,
                 coinCode = wallet.coin.code,
                 error = addressError,
-                navController = navController
             ) {
                 viewModel.onEnterAddress(it)
             }

@@ -38,25 +38,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.providers.Translator.getString
-import io.horizontalsystems.bankwallet.core.slideFromRight
+import io.horizontalsystems.walletkit.core.providers.Translator.getString
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bankwallet.modules.address.HSAddressInput
-import io.horizontalsystems.bankwallet.modules.amount.AmountInputType
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
 import io.horizontalsystems.bankwallet.modules.amount.HSAmountInput
 import io.horizontalsystems.bankwallet.modules.availablebalance.AvailableBalance
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.Master_Node_Create_Amount
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.Super_Node_Create_Amount
 import io.horizontalsystems.bankwallet.modules.safe4.node.confirmation.SafeFourConfirmationModule
-import io.horizontalsystems.bankwallet.ui.compose.ColoredTextStyle
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.FormsInput
-import io.horizontalsystems.bankwallet.ui.compose.components.HsBackButton
-import io.horizontalsystems.bankwallet.ui.compose.components.body_bran
-import io.horizontalsystems.bankwallet.ui.compose.components.body_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.ui.compose.ColoredTextStyle
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.FormsInput
+import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
+import io.horizontalsystems.walletkit.ui.compose.components.body_bran
+import io.horizontalsystems.walletkit.ui.compose.components.body_grey
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
 
 @Composable
 fun SafeFourCreateNodeScreen(
@@ -137,7 +137,7 @@ fun SafeFourCreateNodeScreen(
 					fiatDecimal = viewModel.fiatMaxAllowedDecimals,
 					availableBalance = availableBalance,
 					amountInputType = AmountInputType.COIN,
-					rate = viewModel.coinRate
+            rate = viewModel.coinRate?.value
 			)
 			Column(
 					modifier = Modifier
@@ -188,7 +188,6 @@ fun SafeFourCreateNodeScreen(
 					tokenQuery = wallet.token.tokenQuery,
 					coinCode = wallet.coin.code,
 					error = addressError,
-					navController = navController
 			) {
 				viewModel.onEnterAddress(it)
 			}

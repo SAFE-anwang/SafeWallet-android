@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.pin.ui
+﻿package io.horizontalsystems.walletkit.modules.pin.ui
 
 import androidx.biometric.BiometricPrompt
 import androidx.compose.foundation.layout.Arrangement
@@ -46,11 +46,8 @@ fun PinUnlock(isLocked: Boolean) {
         }
     }
 
-    LaunchedEffect(uiState.unlocked) {
-        if (uiState.unlocked) {
-            onSuccess.invoke()
-            viewModel.unlocked()
-        }
+    if (uiState.unlocked) {
+        viewModel.unlocked()
     }
 
     if (showBiometricPrompt) {

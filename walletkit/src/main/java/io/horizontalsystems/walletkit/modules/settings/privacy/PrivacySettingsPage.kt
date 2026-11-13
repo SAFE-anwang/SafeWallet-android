@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.settings.privacy
+﻿package io.horizontalsystems.walletkit.modules.settings.privacy
 
 import android.app.Activity
 import androidx.activity.compose.LocalActivity

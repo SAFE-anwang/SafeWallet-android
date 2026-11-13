@@ -278,7 +278,6 @@ private fun SecurityCenterScreen(
     }
 }
 
-/*
 @Composable
 fun SecurityCenterCell(
     start: @Composable RowScope.() -> Unit,
@@ -305,4 +304,4 @@ fun SecurityCenterCell(
             end.invoke(this)
         }
     }
-}*/
+}

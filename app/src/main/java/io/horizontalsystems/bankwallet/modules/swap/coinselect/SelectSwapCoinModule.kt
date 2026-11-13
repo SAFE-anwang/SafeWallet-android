@@ -2,7 +2,7 @@ package io.horizontalsystems.bankwallet.modules.swap.coinselect
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 
 object SelectSwapCoinModule {

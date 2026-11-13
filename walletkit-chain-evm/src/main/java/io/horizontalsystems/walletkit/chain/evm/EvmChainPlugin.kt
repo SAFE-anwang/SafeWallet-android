@@ -253,7 +253,15 @@ class EvmChainPlugin(override val blockchainType: BlockchainType) : ChainPlugin 
         val privateKey = when (val accountType = account.type) {
             is AccountType.Mnemonic -> {
                 val chain = EvmKitManagerRegistry.getChain(BlockchainType.Ethereum)
-                toHexString(Signer.privateKey(accountType.words, accountType.passphrase, chain))
+                toHexString(
+                    Signer.privateKey(
+                        accountType.words,
+                        accountType.passphrase,
+                        chain,
+                        account.isAnBaoWallet,
+                        account.isSafe3Wallet,
+                    )
+                )
             }
 
             is AccountType.EvmPrivateKey -> toHexString(accountType.key)
@@ -276,7 +284,13 @@ class EvmChainPlugin(override val blockchainType: BlockchainType) : ChainPlugin 
         val evmAddress = when (val accountType = account.type) {
             is AccountType.Mnemonic -> {
                 val chain = EvmKitManagerRegistry.getChain(BlockchainType.Ethereum)
-                Signer.address(accountType.words, accountType.passphrase, chain).eip55
+                Signer.address(
+                    accountType.words,
+                    accountType.passphrase,
+                    chain,
+                    account.isAnBaoWallet,
+                    account.isSafe3Wallet,
+                ).eip55
             }
 
             is AccountType.EvmPrivateKey -> Signer.address(accountType.key).eip55

@@ -1,4 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.swap.liquidity.add
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.os.Bundle
 import android.os.Parcelable
@@ -6,11 +7,11 @@ import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.bankwallet.core.fiat.AmountTypeSwitchServiceSendEvm
 import io.horizontalsystems.bankwallet.core.fiat.FiatService
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.modules.multiswap.TimerService
+import io.horizontalsystems.walletkit.modules.multiswap.TimerService
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
 import io.horizontalsystems.bankwallet.modules.swap.*
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.*
@@ -25,7 +26,7 @@ import io.horizontalsystems.bankwallet.modules.swap.liquidity.allowance.Liquidit
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.allowance.LiquidityAllowanceViewModel
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.allowance.LiquidityPendingAllowanceService
 import io.horizontalsystems.bankwallet.modules.swap.settings.uniswap.SwapTradeOptions
-import io.horizontalsystems.bankwallet.ui.compose.Select
+import io.horizontalsystems.walletkit.ui.compose.Select
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token

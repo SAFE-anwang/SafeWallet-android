@@ -12,4 +12,4 @@ class UnknownSwapTransactionRecord(
     val valueIn: TransactionValue?,
     val valueOut: TransactionValue?,
     protected: Boolean
-) : EvmTransactionRecord(transaction, baseToken, source)
+) : EvmTransactionRecord(transaction, baseToken, source, protected)

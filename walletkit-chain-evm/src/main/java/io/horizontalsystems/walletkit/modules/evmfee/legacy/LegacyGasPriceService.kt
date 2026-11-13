@@ -7,14 +7,13 @@ import io.horizontalsystems.walletkit.modules.evmfee.GasPriceInfo
 import io.horizontalsystems.walletkit.modules.evmfee.IEvmGasPriceService
 import io.horizontalsystems.ethereumkit.core.LegacyGasPriceProvider
 import io.horizontalsystems.ethereumkit.models.GasPrice
-import io.reactivex.Single
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import kotlinx.coroutines.cancel
-import kotlin.math.max
+import kotlinx.coroutines.rx2.await
 
 class LegacyGasPriceService(
     private val gasPriceProvider: LegacyGasPriceProvider,
@@ -36,20 +35,6 @@ class LegacyGasPriceService(
         coroutineScope.cancel()
     }
 
-
-    private val recommendedGasPriceSingle
-        get() = recommendedGasPrice?.let { Single.just(it) }
-            ?: gasPriceProvider.gasPriceSingle()
-                .map { it }
-                .doOnSuccess { gasPrice ->
-                    val adjustedGasPrice = max(gasPrice.toLong(), minRecommendedGasPrice ?: 0)
-                    recommendedGasPrice = adjustedGasPrice
-                }
-
-    init {
-        start()
-    }
-
     override fun start() {
         if (initialGasPrice != null) {
             setGasPrice(initialGasPrice)
@@ -63,7 +48,7 @@ class LegacyGasPriceService(
             return it
         }
 
-        val gasPrice = gasPriceProvider.gasPrice()
+        val gasPrice = gasPriceProvider.gasPriceSingle().await()
         val adjustedGasPrice = gasPrice.coerceAtLeast(minRecommendedGasPrice ?: 0)
 
         recommendedGasPrice = adjustedGasPrice

@@ -25,11 +25,11 @@ import io.horizontalsystems.bankwallet.modules.swap.liquidity.*
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.add.AddLiquidityModule
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.add.AddLiquidityViewModel
 import io.horizontalsystems.bankwallet.modules.swap.ui.*
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.Keyboard
-import io.horizontalsystems.bankwallet.ui.compose.components.*
-import io.horizontalsystems.bankwallet.ui.compose.observeKeyboardState
-import io.horizontalsystems.bankwallet.ui.extensions.BottomSheetHeader
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.Keyboard
+import io.horizontalsystems.walletkit.ui.compose.components.*
+import io.horizontalsystems.walletkit.ui.compose.observeKeyboardState
+import io.horizontalsystems.walletkit.ui.extensions.BottomSheetHeader
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterialApi::class)

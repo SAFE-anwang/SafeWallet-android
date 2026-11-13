@@ -1,11 +1,5 @@
 package io.horizontalsystems.walletkit.modules.send.evm.settings
 
-
-import android.util.Log
-import io.horizontalsystems.bankwallet.core.Warning
-import io.horizontalsystems.bankwallet.entities.DataState
-import io.horizontalsystems.bankwallet.modules.evmfee.GasData
-import io.horizontalsystems.bankwallet.modules.evmfee.IEvmFeeService
 import io.horizontalsystems.walletkit.core.Warning
 import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.walletkit.modules.evmfee.GasData
@@ -35,9 +29,6 @@ class SendEvmSettingsService(
         MutableSharedFlow(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     val stateFlow: Flow<DataState<Transaction>> = _stateFlow.asSharedFlow()
 
-    var nonce: Long? = null
-    var gasData: GasData? = null
-
     suspend fun start() = withContext(Dispatchers.IO) {
         launch {
             feeService.transactionStatusFlow.collect {
@@ -50,9 +41,6 @@ class SendEvmSettingsService(
                 sync()
             }
         }
-        launch {
-            nonceService.start()
-        }
     }
 
     fun clear() {
@@ -62,8 +50,6 @@ class SendEvmSettingsService(
     private fun sync() {
         val feeState = feeState
         val nonceState = nonceService.state
-        nonce = nonceState.dataOrNull?.nonce
-        gasData = feeState?.dataOrNull?.gasData
 
         state = when {
             feeState == DataState.Loading -> DataState.Loading

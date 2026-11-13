@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.core.adapters
+﻿package io.horizontalsystems.walletkit.core.adapters
 
 import io.horizontalsystems.bitcoincash.BitcoinCashKit
 import io.horizontalsystems.bitcoincash.BitcoinCashKit.NetworkType
@@ -148,8 +148,7 @@ class BitcoinCashAdapter(
             NetworkType.MainNet(kitCoinType)
 
         fun firstAddress(accountType: AccountType, tokenType: TokenType,
-                         isAnBaoWallet: Boolean,
-                         isSafe3Wallet: Boolean) : String {
+                         isAnBaoWallet: Boolean = false, isSafe3Wallet: Boolean = false) : String {
             val bitcoinCashCoinType = tokenType.bitcoinCashCoinType ?: throw IllegalArgumentException()
 
             val kitCoinType = when (bitcoinCashCoinType) {

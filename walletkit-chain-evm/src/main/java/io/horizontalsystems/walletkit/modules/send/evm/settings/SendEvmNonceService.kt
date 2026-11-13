@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.rx2.await
 import kotlinx.coroutines.withContext
 
 class SendEvmNonceService(
@@ -29,7 +30,7 @@ class SendEvmNonceService(
 
     suspend fun start() {
         try {
-            latestNonce = evmKit.getNonce(DefaultBlockParameter.Latest)
+            latestNonce = evmKit.getNonce(DefaultBlockParameter.Latest).await()
         } catch (e: Throwable) {
             e.printStackTrace()
         }
@@ -90,7 +91,7 @@ class SendEvmNonceService(
 
     private suspend fun setRecommended() = withContext(Dispatchers.IO) {
         try {
-            val nonce = evmKit.getNonce(DefaultBlockParameter.Pending)
+            val nonce = evmKit.getNonce(DefaultBlockParameter.Pending).await()
             sync(nonce, default = true)
         } catch (e: Throwable) {
             state = DataState.Error(e)

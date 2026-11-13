@@ -2,7 +2,7 @@ package io.horizontalsystems.bankwallet.modules.dapp
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.entities.Account
+import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.bankwallet.modules.dapp.service.DAppApiService
 import io.horizontalsystems.bankwallet.modules.dapp.service.DAppService
 import io.horizontalsystems.bankwallet.modules.safe4.dapp.Safe4DAppService

@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.releasenotes
+﻿package io.horizontalsystems.walletkit.modules.releasenotes
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -19,26 +19,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-import androidx.navigation.NavController
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.BaseComposeFragment
-import io.horizontalsystems.walletkit.core.BaseFragment
-import io.horizontalsystems.walletkit.core.getInput
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.modules.markdown.MarkdownContent
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
-import io.horizontalsystems.walletkit.modules.theme.ThemeType
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.ui.compose.components.caption_jacob
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
 import io.horizontalsystems.walletkit.ui.compose.components.HsIconButton
 import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
-import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.caption_jacob
 import io.horizontalsystems.walletkit.ui.helpers.LinkHelper
 import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
-import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 
 @Serializable

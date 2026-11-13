@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.core.managers
+﻿package io.horizontalsystems.walletkit.core.managers
 
 import io.horizontalsystems.walletkit.core.storage.BlockchainSettingsStorage
 import io.horizontalsystems.walletkit.entities.AccountOrigin
@@ -23,13 +23,7 @@ class BtcBlockchainManager(
         MutableSharedFlow<BlockchainType>(extraBufferCapacity = Int.MAX_VALUE)
     val transactionSortModeUpdatedFlow: Flow<BlockchainType> = _transactionSortModeUpdatedFlow
 
-    private val blockchairSyncEnabledBlockchains = listOf(
-        BlockchainType.Bitcoin,
-        BlockchainType.BitcoinCash,
-        BlockchainType.Litecoin,
-        BlockchainType.Dash,
-        BlockchainType.Dogecoin
-    )
+    private val blockchairSyncEnabledBlockchains = listOf(BlockchainType.Bitcoin, BlockchainType.BitcoinCash, BlockchainType.Litecoin)
 
     val blockchainTypes by lazy {
         listOf(
@@ -38,8 +32,6 @@ class BtcBlockchainManager(
             BlockchainType.Litecoin,
             BlockchainType.Dash,
             BlockchainType.ECash,
-            BlockchainType.Dogecoin,
-            BlockchainType.Safe
         )
     }
 
@@ -64,23 +56,6 @@ class BtcBlockchainManager(
                 values
             }
         }
-
-    fun syncMode(blockchainType: BlockchainType, accountOrigin: AccountOrigin): SyncMode {
-        if (accountOrigin == AccountOrigin.Created && blockchainType in blockchairSyncEnabledBlockchains) {
-            return SyncMode.Blockchair()
-        }
-        if (blockchainType == BlockchainType.Dogecoin) {
-            return when (restoreMode(blockchainType)) {
-                BtcRestoreMode.Blockchair, BtcRestoreMode.Hybrid -> SyncMode.Blockchair()
-                BtcRestoreMode.Blockchain -> SyncMode.Full()
-            }
-        }
-        return when (restoreMode(blockchainType)) {
-            BtcRestoreMode.Blockchair -> SyncMode.Blockchair()
-            BtcRestoreMode.Hybrid -> SyncMode.Api()
-            BtcRestoreMode.Blockchain -> SyncMode.Full()
-        }
-    }
 
     fun save(restoreMode: BtcRestoreMode, blockchainType: BlockchainType) {
         storage.save(restoreMode, blockchainType)

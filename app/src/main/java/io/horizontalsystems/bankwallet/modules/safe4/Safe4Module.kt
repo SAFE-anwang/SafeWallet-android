@@ -8,13 +8,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.*
-import io.horizontalsystems.bankwallet.core.providers.Translator
-import io.horizontalsystems.bankwallet.core.providers.Translator.getString
-import io.horizontalsystems.bankwallet.entities.AccountType
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.balance.BalanceAdapterRepository
-import io.horizontalsystems.bankwallet.modules.balance.BalanceCache
+import io.horizontalsystems.walletkit.core.*
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.core.providers.Translator.getString
+import io.horizontalsystems.walletkit.entities.AccountType
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.balance.BalanceAdapterRepository
 import io.horizontalsystems.bankwallet.modules.safe4.linelock.LineLockSendActivity
 import io.horizontalsystems.bankwallet.modules.safe4.linelock.LineLockSendFragment
 import io.horizontalsystems.bankwallet.modules.safe4.lockinfo.LockInfoActivity
@@ -37,6 +36,7 @@ import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.marketkit.SafeExtend
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.TokenType
+import io.horizontalsystems.bankwallet.modules.balance.balanceAdapterRepository
 
 object Safe4Module {
 
@@ -81,7 +81,7 @@ object Safe4Module {
             }
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         if (state is AdapterState.Synced){
             navController.navigate(
@@ -134,14 +134,9 @@ object Safe4Module {
             return
         }
 
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(wsafeWallet)
         if (state is AdapterState.Synced){
-            val bundle = Bundle()
-            bundle.putParcelable(SafeConvertSendActivity.WALLET_SAFE, safeWallet)
-            bundle.putParcelable(SafeConvertSendActivity.WALLET_WSAFE, wsafeWallet)
-            bundle.putBoolean(SafeConvertSendActivity.IS_ETH, chainType == ChainType.ETH)
-            bundle.putBoolean(SafeConvertSendActivity.IS_MATIC, chainType == ChainType.MATIC)
             navController.slideFromBottom(
                 R.id.sendWsafeFragment,
                 SendEvmModule.Input(safeWallet, wsafeWallet, chainType == ChainType.ETH, chainType == ChainType.MATIC)
@@ -182,7 +177,7 @@ object Safe4Module {
             Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE4"), Toast.LENGTH_SHORT).show()
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         if (state is AdapterState.Synced){
             navController.slideFromBottom(
@@ -257,7 +252,7 @@ object Safe4Module {
             Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE USDT"), Toast.LENGTH_SHORT).show()
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(usdtWallet)
         if (state is AdapterState.Synced){
             navController.slideFromBottom(
@@ -309,7 +304,7 @@ object Safe4Module {
             Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE USDT"), Toast.LENGTH_SHORT).show()
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         if (state is AdapterState.Synced){
             navController.slideFromBottom(
@@ -374,7 +369,7 @@ object Safe4Module {
             return
         }
 
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(wsafeWallet)
         if (state is AdapterState.Synced){
             navController.slideFromBottom(
@@ -409,7 +404,7 @@ object Safe4Module {
             Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE SRC20"), Toast.LENGTH_SHORT).show()
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         val state2 =  balanceAdapterRepository.state(safeSRC20Wallet)
         if (state is AdapterState.Synced && state2 is AdapterState.Synced){
@@ -438,7 +433,7 @@ object Safe4Module {
             return
         }
 
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         if (state is AdapterState.Synced){
             when(withdrawType) {
@@ -500,7 +495,7 @@ object Safe4Module {
         }
 
 
-        /*val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        /*val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         if (state is AdapterState.Synced){
 
@@ -550,7 +545,7 @@ object Safe4Module {
             Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "Safe"), Toast.LENGTH_SHORT).show()
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         if (state is AdapterState.Synced){
             val bundle = Bundle()
@@ -582,7 +577,7 @@ object Safe4Module {
             Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "Safe"), Toast.LENGTH_SHORT).show()
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         if (state is AdapterState.Synced){
             navController.slideFromRight(
@@ -607,7 +602,7 @@ object Safe4Module {
             Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "Safe"), Toast.LENGTH_SHORT).show()
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         if (state is AdapterState.Synced){
             context.startActivity(Intent(context, LockInfoActivity::class.java).apply {
@@ -632,7 +627,7 @@ object Safe4Module {
             Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "Safe"), Toast.LENGTH_SHORT).show()
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safeWallet)
         if (state is AdapterState.Synced){
             navController.slideFromRight(
@@ -645,7 +640,7 @@ object Safe4Module {
     }
 
     fun handlerNode(type: SafeFourType, navController: NavController) {
-        if (App.accountManager.activeAccount?.type is AccountType.EvmAddress) return
+        if (App.accountManager.activeAccount?.type is io.horizontalsystems.walletkit.entities.AccountType.EvmAddress) return
         val context = App.instance
         val walletList: List<Wallet> = App.walletManager.activeWallets
         var safe4Wallet: Wallet? = null
@@ -658,7 +653,7 @@ object Safe4Module {
             Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE4"), Toast.LENGTH_SHORT).show()
             return
         }
-        val balanceAdapterRepository = BalanceAdapterRepository(App.adapterManager, BalanceCache(App.appDatabase.enabledWalletsCacheDao()))
+        val balanceAdapterRepository = balanceAdapterRepository()
         val state =  balanceAdapterRepository.state(safe4Wallet)
         if (state is AdapterState.Synced){
             when(type) {
@@ -710,7 +705,7 @@ object Safe4Module {
     }
 
     fun getSafe3TestCoin(navController: NavController) {
-        if (App.accountManager.activeAccount?.type is AccountType.EvmAddress) return
+        if (App.accountManager.activeAccount?.type is io.horizontalsystems.walletkit.entities.AccountType.EvmAddress) return
         val context = App.instance
         val walletList: List<Wallet> = App.walletManager.activeWallets
         var safeWallet: Wallet? = null

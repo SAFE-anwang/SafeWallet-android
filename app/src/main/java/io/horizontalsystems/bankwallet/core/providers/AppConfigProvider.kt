@@ -51,24 +51,8 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppC
     override val labsSignalSwapBotLink = "https://unstoppable.money/signal"
     override val labsSwapWebLink = "https://swap.unstoppable.money"
 
-    override val blocksDecodedEthereumRpc = BuildConfig.BLOCKS_DECODED_ETHEREUM_RPC
-    override val twitterBearerToken = BuildConfig.TWITTER_BEARER_TOKEN
-    override val etherscanApiKey = BuildConfig.ETHERSCAN_KEY.split(",")
-    override val bscscanApiKey = BuildConfig.BSCSCAN_KEY.split(",")
     override val blockscoutApiKey = BuildConfig.BLOCKSCOUT_KEY.split(",")
     override val alchemyApiKey = BuildConfig.ALCHEMY_API_KEY.split(",")
-    override val guidesUrl = BuildConfig.GUIDES_URL
-    override val eduUrl = BuildConfig.EDU_URL
-    override val faqUrl = BuildConfig.FAQ_URL
-    override val coinsJsonUrl = BuildConfig.COINS_JSON_URL
-    override val providerCoinsJsonUrl = BuildConfig.PROVIDER_COINS_JSON_URL
-    override val marketApiBaseUrl = BuildConfig.MARKET_API_BASE_URL
-    override val marketApiKey = BuildConfig.MARKET_API_KEY
-    override val openSeaApiKey = BuildConfig.OPEN_SEA_API_KEY
-    override val trongridApiKeys: List<String> = BuildConfig.TRONGRID_API_KEYS.split(",")
-    override val udnApiKey = BuildConfig.UDN_API_KEY
-    override val thorchainApiKey = BuildConfig.THORCHAIN_API_KEY
-    override val appLinksHost = BuildConfig.APP_LINKS_HOST
 
     val safeBlockExplorer = "https://chain.anwang.com"
     val safeAcrossChainExplorer = "https://anwang.com/assetgate.html"
@@ -242,7 +226,7 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppC
         Translator.getString(R.string.ftmscanApiKey)
     }
 
-    override val otherScanApiKey by lazy {
+    val otherScanApiKey by lazy {
         Translator.getString(R.string.otherScanKey).split(",")
     }
     override val guidesUrl by lazy {
@@ -297,7 +281,7 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppC
         Translator.getString(R.string.udnApiKey)
     }
 
-    override val oneInchApiKey by lazy {
+    val oneInchApiKey by lazy {
         ApiKeyUtil.getApiKey("oneInch")?.let {
             val index = Random().nextInt(it.size)
             return@lazy it.get(index)
@@ -456,7 +440,7 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppC
     }
 
     override val uswapApiKey by lazy {
-        Translator.getString(R.string.uswapApiKey)
+        BuildConfig.USWAP_API_KEY
     }
 
     override val fastNearApiKey = BuildConfig.FASTNEAR_API_KEY.ifBlank { null }
@@ -467,5 +451,5 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppC
 
     override val fdroidBuild: Boolean = BuildConfig.FDROID_BUILD
 
-    val safeTwitterUser = "safeanwang"
+    override val safeTwitterUser = "safeanwang"
 }

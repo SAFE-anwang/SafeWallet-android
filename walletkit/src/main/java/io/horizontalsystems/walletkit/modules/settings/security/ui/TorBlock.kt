@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.settings.security.ui
+﻿package io.horizontalsystems.walletkit.modules.settings.security.ui
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
@@ -10,16 +10,14 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.modules.settings.privacy.tor.SecurityTorSettingsViewModel
 import io.horizontalsystems.walletkit.modules.settings.security.SecurityCenterCell
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.ui.compose.components.body_leah
-import io.horizontalsystems.walletkit.ui.compose.components.CellMultilineLawrenceSection
-import io.horizontalsystems.walletkit.ui.compose.components.HsSwitch
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.walletkit.ui.extensions.ConfirmationDialog
+import io.horizontalsystems.walletkit.ui.compose.components.HsSwitch
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.ui.extensions.InlineConfirmationDialog
 import io.horizontalsystems.walletkit.uiv3.components.bottomsheet.BottomSheetContent
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -47,7 +45,7 @@ fun TorBlock(
             },
             sheetState = modalBottomSheetState
         ) {
-            ConfirmationDialog(
+            InlineConfirmationDialog(
                 icon = R.drawable.ic_tor_connection_24,
                 title = Translator.getString(R.string.Tor_Alert_Title),
                 warningTitle = warningTitle,
@@ -66,36 +64,33 @@ fun TorBlock(
             )
         }
     }
-    CellMultilineLawrenceSection(
-        listOf {
-            SecurityCenterCell(
-                start = {
-                    Icon(
-                        modifier = Modifier.size(24.dp),
-                        painter = painterResource(R.drawable.ic_tor_connection_24),
-                        tint = ComposeAppTheme.colors.grey,
-                        contentDescription = null,
-                    )
-                },
-                center = {
-                    body_leah(
-                        text = stringResource(R.string.Tor_Title),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
-                end = {
-                    HsSwitch(
-                        checked = viewModel.torCheckEnabled,
-                        onCheckedChange = { checked ->
-                            viewModel.setTorEnabledWithChecks(checked)
-                        }
-                    )
-                },
-                onClick = {
-                    viewModel.setTorEnabledWithChecks(!viewModel.torCheckEnabled)
+
+    SecurityCenterCell(
+        start = {
+            Icon(
+                modifier = Modifier.size(24.dp),
+                painter = painterResource(R.drawable.ic_tor_connection_24),
+                tint = ComposeAppTheme.colors.grey,
+                contentDescription = null,
+            )
+        },
+        center = {
+            body_leah(
+                text = stringResource(R.string.Tor_Title),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        end = {
+            HsSwitch(
+                checked = viewModel.torCheckEnabled,
+                onCheckedChange = { checked ->
+                    viewModel.setTorEnabledWithChecks(checked)
                 }
             )
+        },
+        onClick = {
+            viewModel.setTorEnabledWithChecks(!viewModel.torCheckEnabled)
         }
     )
 }

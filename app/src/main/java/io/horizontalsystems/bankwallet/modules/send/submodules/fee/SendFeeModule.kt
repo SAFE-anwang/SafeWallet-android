@@ -2,14 +2,15 @@ package io.horizontalsystems.bankwallet.modules.send.submodules.fee
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.FeeRatePriority
-import io.horizontalsystems.bankwallet.core.factories.FeeRateProviderFactory
-import io.horizontalsystems.bankwallet.entities.CoinValue
-import io.horizontalsystems.bankwallet.entities.Currency
-import io.horizontalsystems.bankwallet.entities.CurrencyValue
-import io.horizontalsystems.bankwallet.entities.FeeRateState
-import io.horizontalsystems.bankwallet.modules.amount.AmountInputType
+import io.horizontalsystems.bankwallet.core.providers.AppConfigProvider
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.FeeRatePriority
+import io.horizontalsystems.walletkit.core.factories.FeeRateProviderFactory
+import io.horizontalsystems.walletkit.entities.CoinValue
+import io.horizontalsystems.walletkit.entities.Currency
+import io.horizontalsystems.walletkit.entities.CurrencyValue
+import io.horizontalsystems.walletkit.entities.FeeRateState
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.bankwallet.modules.send.SendModule.AmountInfo
 import io.horizontalsystems.bankwallet.modules.send.submodules.amount.SendAmountInfo
@@ -105,7 +106,8 @@ object SendFeeModule {
             val helper = SendFeePresenterHelper(App.numberFormatter, feeCoin, baseCurrency)
             val interactor = SendFeeInteractor(baseCurrency, App.marketKit, feeRateProvider, feeCoin)
 
-            val presenter = SendFeePresenter(view, interactor, helper, token, baseCurrency, feeCoinData, customPriorityUnit, FeeRateAdjustmentHelper(App.appConfigProvider))
+            val appConfig = App.appConfigProvider as AppConfigProvider
+            val presenter = SendFeePresenter(view, interactor, helper, token, baseCurrency, feeCoinData, customPriorityUnit, FeeRateAdjustmentHelper(appConfig))
 
             presenter.moduleDelegate = feeModuleDelegate
             interactor.delegate = presenter

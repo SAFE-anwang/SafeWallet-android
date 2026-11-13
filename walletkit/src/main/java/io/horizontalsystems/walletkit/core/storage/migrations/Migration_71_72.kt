@@ -1,8 +1,8 @@
-package io.horizontalsystems.walletkit.core.storage.migrations
+﻿package io.horizontalsystems.walletkit.core.storage.migrations
 
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 
 object Migration_71_72 : Migration(71, 72) {
     override fun migrate(db: SupportSQLiteDatabase) {

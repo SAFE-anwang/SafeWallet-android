@@ -25,14 +25,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.modules.rateapp.RateAppModule
-import io.horizontalsystems.bankwallet.modules.rateapp.RateAppViewModel
+import io.horizontalsystems.walletkit.modules.rateapp.RateAppModule
+import io.horizontalsystems.walletkit.modules.rateapp.RateAppViewModel
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.LiquidityListViewModel
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.LiquidityUiState
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.LiquidityViewItem
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.HSSwipeRefresh
-import io.horizontalsystems.bankwallet.ui.compose.components.*
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.HSSwipeRefresh
+import io.horizontalsystems.walletkit.ui.compose.components.*
 import io.horizontalsystems.core.helpers.HudHelper
 
 @Composable
@@ -115,7 +115,9 @@ fun LiquidityItems(
     uiState: LiquidityUiState,
     removeCallback: (Int, LiquidityViewItem) -> Unit
 ) {
-    val rateAppViewModel = viewModel<RateAppViewModel>(factory = RateAppModule.Factory())
+    val rateAppViewModel = viewModel<RateAppViewModel>(
+        factory = io.horizontalsystems.walletkit.modules.rateapp.RateAppModule.Factory(),
+    )
     DisposableEffect(true) {
         rateAppViewModel.onBalancePageActive()
         onDispose {

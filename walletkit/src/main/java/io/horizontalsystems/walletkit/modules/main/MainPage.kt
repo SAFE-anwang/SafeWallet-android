@@ -1,11 +1,5 @@
-package io.horizontalsystems.walletkit.modules.main
+﻿package io.horizontalsystems.walletkit.modules.main
 
-import android.animation.ArgbEvaluator
-import android.animation.ValueAnimator
-import android.content.Intent
-import android.net.Uri
-import android.os.Bundle
-import androidx.activity.OnBackPressedCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.Crossfade
@@ -36,9 +30,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.os.bundleOf
-import androidx.fragment.app.viewModels
-import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,6 +52,7 @@ import io.horizontalsystems.walletkit.modules.releasenotes.ReleaseNotesPage
 import io.horizontalsystems.walletkit.modules.rooteddevice.RootedDeviceModule
 import io.horizontalsystems.walletkit.modules.rooteddevice.RootedDeviceScreen
 import io.horizontalsystems.walletkit.modules.rooteddevice.RootedDeviceViewModel
+import io.horizontalsystems.walletkit.modules.safe4.Safe4Screen
 import io.horizontalsystems.walletkit.modules.sendtokenselect.SendTokenSelectPage
 import io.horizontalsystems.walletkit.modules.settings.donate.WhyDonatePage
 import io.horizontalsystems.walletkit.modules.settings.main.SettingsScreen
@@ -82,22 +74,20 @@ fun MainScreenWithRootedDeviceCheck(
     rootedDeviceViewModel: RootedDeviceViewModel = viewModel(factory = RootedDeviceModule.Factory()),
     mainActivityViewModel: MainActivityViewModel,
     parentScreenContentKey: String
-    safe4ViewModel: Safe4ViewModel = viewModel(Safe4Module.Factory()),
 ) {
     if (rootedDeviceViewModel.showRootedDeviceWarning) {
         RootedDeviceScreen { rootedDeviceViewModel.ignoreRootedDeviceWarning() }
     } else {
-        MainScreen(mainActivityViewModel, /*transactionsViewModel*/, navigation, parentScreenContentKey, safe4ViewModel = safe4ViewModel)
+        MainScreen(mainActivityViewModel, transactionsViewModel, navigation, parentScreenContentKey)
     }
 }
 
 @Composable
 private fun MainScreen(
     mainActivityViewModel: MainActivityViewModel,
-//    transactionsViewModel: TransactionsViewModel,
+    transactionsViewModel: TransactionsViewModel,
     navigation: HSNavigation,
     parentScreenContentKey: String,
-    safe4ViewModel: Safe4ViewModel,
     // Activity-scoped so the navigation root (Nav3) can reach it for widget deeplinks
     // before this screen is composed. EntryPage is never popped, so the lifetime is the same.
     viewModel: MainViewModel = MainModule.viewModel(LocalActivity.current as ComponentActivity)
@@ -141,15 +131,11 @@ private fun MainScreen(
                         HsNavigationBarItem(
                             selected = destination.selected,
                             onClick = {
-                                if (destination.mainNavItem == MainNavigation.Tg) {
-                                    openLink.invoke(App.appConfigProvider.appTelegramLink)
-                                } else {
-                                    viewModel.onSelect(destination.mainNavItem)
-                                    stat(
-                                        page = StatPage.Main,
-                                        event = StatEvent.SwitchTab(destination.mainNavItem.statTab)
-                                    )
-                                }
+                                viewModel.onSelect(destination.mainNavItem)
+                                stat(
+                                    page = StatPage.Main,
+                                    event = StatEvent.SwitchTab(destination.mainNavItem.statTab)
+                                )
                             },
                             onLongClick = if (destination.selected && destination.mainNavItem == MainNavigation.Balance) {
                                 {
@@ -194,37 +180,31 @@ private fun MainScreen(
                 when (navItem) {
                     MainNavigation.Market -> MarketScreen(navigation)
                     MainNavigation.Balance -> BalanceScreen(navigation)
-                    /*MainNavigation.Swap -> SwapScreen(
+                    MainNavigation.Swap -> SwapScreen(
                         navigation = navigation,
                         parentScreenContentKey = parentScreenContentKey,
                         onClickClose = null,
                         bottomPadding = navigationBarHeight,
                         closeAfterSwap = false,
                         autofocus = false
-                    )*/
+                    )
 
-//                    MainNavigation.Transactions -> TransactionsScreen(
-//                        fragmentNavController,
-//                        transactionsViewModel
-//                    )
-                    MainNavigation.Safe4 -> Safe4Screen(safe4ViewModel, fragmentNavController, openLink)
-                    MainNavigation.Tg -> {
-                        null
-                    }
                     MainNavigation.Settings -> SettingsScreen(navigation)
+                    MainNavigation.Safe4 -> Safe4Screen(navigation)
+                    MainNavigation.Tg -> SettingsScreen(navigation)
                 }
             }
         }
     }
 
-    /*if (uiState.showWhatsNew) {
+    if (uiState.showWhatsNew) {
         LaunchedEffect(Unit) {
             navigation.slideFromBottom(
                 ReleaseNotesPage(ReleaseNotesPage.Input(true))
             )
             viewModel.whatsNewShown()
         }
-    }*/
+    }
 
     if (uiState.showDonationPage) {
         LaunchedEffect(Unit) {
@@ -233,7 +213,16 @@ private fun MainScreen(
         }
     }
 
-
+    if (uiState.showRateAppDialog) {
+        val context = LocalContext.current
+        RateApp(
+            onRateClick = {
+                RateAppManager.openPlayMarket(context)
+                viewModel.closeRateDialog()
+            },
+            onCancelClick = { viewModel.closeRateDialog() }
+        )
+    }
 
     if (uiState.wcSupportState != null) {
         when (val wcSupportState = uiState.wcSupportState) {

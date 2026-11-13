@@ -10,20 +10,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.providers.Translator
-import io.horizontalsystems.bankwallet.core.slideFromBottom
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.balance.BalanceViewItem
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.core.slideFromBottom
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.balance.BalanceViewItem
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeType
 import io.horizontalsystems.bankwallet.modules.safe4.node.SafeFourModule
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.SafeFourProposalModule
 import io.horizontalsystems.bankwallet.modules.safe4.node.reward.SafeFourRewardModule
 import io.horizontalsystems.bankwallet.modules.safe4.node.safe3.RedeemSafe3Module
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryDefault
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.HSpacer
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryDefault
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.HSpacer
 import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.walletkit.modules.balance.token.TokenBalanceViewModel
 
 @Composable
 fun SafeFourButtonsRow(
@@ -45,7 +46,7 @@ fun SafeFourButtonsRow(
                             SafeFourModule.Input(R.string.Safe_Four_Super_Node, NodeType.SuperNode.ordinal, viewModel.wallet)
                     )
                 },
-                enabled = viewItem.sendEnabled
+                enabled = !viewItem.isWatchAccount && viewItem.errorMessage == null
         )
         HSpacer(8.dp)
 
@@ -60,7 +61,7 @@ fun SafeFourButtonsRow(
                             SafeFourModule.Input(R.string.Safe_Four_Master_Node, NodeType.MainNode.ordinal, viewModel.wallet)
                     )
                 },
-                enabled = viewItem.sendEnabled
+                enabled = !viewItem.isWatchAccount && viewItem.errorMessage == null
         )
 
         HSpacer(8.dp)
@@ -76,7 +77,7 @@ fun SafeFourButtonsRow(
                             SafeFourProposalModule.Input(viewModel.wallet)
                     )
                 },
-                enabled = viewItem.sendEnabled
+                enabled = !viewItem.isWatchAccount && viewItem.errorMessage == null
         )
     }
     Row(
@@ -94,7 +95,7 @@ fun SafeFourButtonsRow(
                             SafeFourRewardModule.Input(viewModel.wallet)
                     )
                 },
-                enabled = viewItem.sendEnabled
+                enabled = !viewItem.isWatchAccount && viewItem.errorMessage == null
         )
         HSpacer(8.dp)
         ButtonPrimaryYellow(
@@ -119,7 +120,7 @@ fun SafeFourButtonsRow(
                             RedeemSafe3Module.Input(viewModel.wallet, safeWallet)
                     )*/
                 },
-                enabled = viewItem.sendEnabled
+                enabled = !viewItem.isWatchAccount && viewItem.errorMessage == null
         )
     }
 }

@@ -3,6 +3,7 @@ package io.horizontalsystems.bankwallet.modules.walletconnect
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.horizontalsystems.dapp.core.HSDAppEvent
+import io.horizontalsystems.walletkit.modules.walletconnect.WCDelegate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn

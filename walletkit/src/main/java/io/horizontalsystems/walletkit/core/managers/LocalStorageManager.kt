@@ -5,32 +5,30 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-
-import io.horizontalsystems.ethereumkit.models.Chain
-import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.walletkit.core.address.AddressCheckType
+import io.horizontalsystems.walletkit.ILockoutStorage
+import io.horizontalsystems.walletkit.IPinSettingsStorage
+import io.horizontalsystems.walletkit.IThirdKeyboard
 import io.horizontalsystems.walletkit.core.ILocalStorage
 import io.horizontalsystems.walletkit.core.IMarketStorage
+import io.horizontalsystems.walletkit.core.address.AddressCheckType
 import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.walletkit.entities.AppVersion
 import io.horizontalsystems.walletkit.entities.LaunchPage
 import io.horizontalsystems.walletkit.entities.SimulateFailSwapMode
 import io.horizontalsystems.walletkit.entities.SyncMode
-import io.horizontalsystems.walletkit.ILockoutStorage
-import io.horizontalsystems.walletkit.IPinSettingsStorage
-import io.horizontalsystems.walletkit.IThirdKeyboard
 import io.horizontalsystems.walletkit.modules.amount.AmountInputType
 import io.horizontalsystems.walletkit.modules.balance.BalanceSortType
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewType
 import io.horizontalsystems.walletkit.modules.main.MainModule
-import io.horizontalsystems.walletkit.modules.market.favorites.WatchlistSorting
 import io.horizontalsystems.walletkit.modules.market.MarketModule
 import io.horizontalsystems.walletkit.modules.market.TimeDuration
+import io.horizontalsystems.walletkit.modules.market.favorites.WatchlistSorting
 import io.horizontalsystems.walletkit.modules.roi.PerformanceCoin
 import io.horizontalsystems.walletkit.modules.settings.appearance.AppIcon
 import io.horizontalsystems.walletkit.modules.settings.appearance.PriceChangeInterval
 import io.horizontalsystems.walletkit.modules.settings.security.autolock.AutoLockInterval
 import io.horizontalsystems.walletkit.modules.theme.ThemeType
+import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.HsTimePeriod
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -58,6 +56,7 @@ class LocalStorageManager(
     private val BASE_ETHEREUM_PROVIDER = "base_ethereum_provider"
     private val BASE_DASH_PROVIDER = "base_dash_provider"
     private val BASE_SAFE_PROVIDER = "base_safe_provider"
+    private val LIQUIDITY_PROVIDER_PREFIX = "liquidity_provider_"
     private val BASE_ZCASH_PROVIDER = "base_zcash_provider"
     private val SYNC_MODE = "sync_mode"
     private val SORT_TYPE = "balance_sort_type"
@@ -82,7 +81,6 @@ class LocalStorageManager(
     private val CURRENT_THEME = "current_theme"
     private val CHANGELOG_SHOWN_FOR_APP_VERSION = "changelog_shown_for_app_version"
     private val IGNORE_ROOTED_DEVICE_WARNING = "ignore_rooted_device_warning"
-    private val LIQUIDITY_PROVIDER = "liquidity_provider_"
     private val LAUNCH_PAGE = "launch_page"
     private val APP_ICON = "app_icon"
     private val MAIN_TAB = "main_tab"
@@ -98,6 +96,8 @@ class LocalStorageManager(
     private val APP_ID = "app_id"
     private val APP_AUTO_LOCK_INTERVAL = "app_auto_lock_interval"
     private val HIDE_SUSPICIOUS_TX = "hide_suspicious_tx"
+    private val HIDE_WITHDRAW_TX = "hide_withdraw_tx"
+    private val HIDE_UPLOAD_TX = "hide_upload_tx"
     private val PIN_RANDOMIZED = "pin_randomized"
     private val UTXO_EXPERT_MODE = "utxo_expert_mode"
     private val RBF_ENABLED = "rbf_enabled"
@@ -106,10 +106,6 @@ class LocalStorageManager(
     private val UI_STATS_ENABLED = "ui_stats_enabled"
     private val LAST_MIGRATION_VERSION = "last_migration_version"
     private val ENABLED_PAID_ACTIONS = "enabled_paid_actions"
-    private val DISABLED_PAID_ACTIONS = "disabled_paid_actions"
-    private val HIDE_WITHDRAW_TX = "hide_withdraw_tx"
-    private val HIDE_UPLOAD_TX = "hide_upload_tx"
-    private val SAFE4_TEST_NET = "safe4_test_net"
     private val USWAP_SUSPENSIONS = "uswap_suspensions"
     private val USWAP_SUSPENSIONS_SYNC_TIME = "uswap_suspensions_sync_time"
     private val USWAP_EXECUTION_TYPES = "uswap_execution_types"
@@ -340,6 +336,20 @@ class LocalStorageManager(
         set(encryptedText) {
             preferences.edit().putString(ENCRYPTION_CHECKER_TEXT, encryptedText).apply()
         }
+
+    override var isSafe4TestNet: Boolean
+        get() = preferences.getBoolean("is_safe4_test_net", false)
+        set(value) {
+            preferences.edit().putBoolean("is_safe4_test_net", value).apply()
+        }
+
+    override fun getLiquidityProviderId(blockchainType: io.horizontalsystems.marketkit.models.BlockchainType): String? {
+        return preferences.getString(LIQUIDITY_PROVIDER_PREFIX + blockchainType.uid, null)
+    }
+
+    override fun setLiquidityProviderId(blockchainType: io.horizontalsystems.marketkit.models.BlockchainType, providerId: String) {
+        preferences.edit().putString(LIQUIDITY_PROVIDER_PREFIX + blockchainType.uid, providerId).apply()
+    }
 
     override fun clear() {
         preferences.edit().clear().apply()
@@ -678,6 +688,18 @@ class LocalStorageManager(
             preferences.edit().putBoolean(HIDE_SUSPICIOUS_TX, value).apply()
         }
 
+    override var hideWithdrawTransactions: Boolean
+        get() = preferences.getBoolean(HIDE_WITHDRAW_TX, true)
+        set(value) {
+            preferences.edit().putBoolean(HIDE_WITHDRAW_TX, value).apply()
+        }
+
+    override var hideUploadTransactions: Boolean
+        get() = preferences.getBoolean(HIDE_UPLOAD_TX, true)
+        set(value) {
+            preferences.edit().putBoolean(HIDE_UPLOAD_TX, value).apply()
+        }
+
     override var pinRandomized: Boolean
         get() = preferences.getBoolean(PIN_RANDOMIZED, false)
         set(value) {
@@ -700,14 +722,6 @@ class LocalStorageManager(
         set(value) {
             preferences.edit().putBoolean("recipientAddressCheckEnabled", value).apply()
         }
-
-    override fun getLiquidityProviderId(blockchainType: BlockchainType): String? {
-        return preferences.getString(getLiquidityProviderKey(blockchainType), null)
-    }
-
-    override fun setLiquidityProviderId(blockchainType: BlockchainType, providerId: String) {
-        preferences.edit().putString(getLiquidityProviderKey(blockchainType), providerId).apply()
-    }
 
     override var utxoExpertModeEnabled: Boolean
         get() = preferences.getBoolean(UTXO_EXPERT_MODE, false)
@@ -756,34 +770,6 @@ class LocalStorageManager(
             } else {
                 editor.putBoolean(UI_STATS_ENABLED, value).apply()
             }
-        }
-
-    private fun getLiquidityProviderKey(blockchainType: BlockchainType): String {
-        return LIQUIDITY_PROVIDER + blockchainType.uid
-    }
-
-
-    override var hideWithdrawTransactions: Boolean
-        get() = preferences.getBoolean(HIDE_WITHDRAW_TX, true)
-        set(value) {
-            preferences.edit().putBoolean(HIDE_WITHDRAW_TX, value).apply()
-        }
-
-    override var hideUploadTransactions: Boolean
-        get() = preferences.getBoolean(HIDE_UPLOAD_TX, true)
-        set(value) {
-            preferences.edit().putBoolean(HIDE_UPLOAD_TX, value).apply()
-        }
-
-    override var isSafe4TestNet: Boolean
-        get() {
-            val isTestNet = preferences.getBoolean(SAFE4_TEST_NET, false)
-            Chain.isSafe4TestMode = isTestNet
-            return isTestNet
-        }
-        set(value) {
-            Chain.isSafe4TestMode = value
-            preferences.edit().putBoolean(SAFE4_TEST_NET, value).commit()
         }
 
     override var donateUsLastShownDate: Long?

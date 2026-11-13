@@ -3,9 +3,9 @@ package io.horizontalsystems.bankwallet.modules.send
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.AppLogger
-import io.horizontalsystems.bankwallet.core.providers.Translator
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.bankwallet.modules.address.AddressValidationException
 import io.horizontalsystems.bankwallet.modules.safe4.SafeInfoManager
 import io.horizontalsystems.bankwallet.modules.send.submodules.address.SendAddressModule

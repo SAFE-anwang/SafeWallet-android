@@ -1,16 +1,10 @@
-package io.horizontalsystems.walletkit.modules.walletconnect.request
+﻿package io.horizontalsystems.walletkit.modules.walletconnect.request
 
-import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-
-import com.google.gson.JsonParser
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.IAccountManager
-import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
-import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
-import io.horizontalsystems.walletkit.core.toHexString
 import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.modules.sendevmtransaction.SectionViewItem
 import io.horizontalsystems.walletkit.modules.walletconnect.WCDelegate
@@ -19,16 +13,6 @@ import io.horizontalsystems.dapp.core.HSDAppRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import io.horizontalsystems.bankwallet.modules.walletconnect.WCSessionManager
-import io.horizontalsystems.bankwallet.modules.walletconnect.WCUtils
-import io.horizontalsystems.ethereumkit.core.hexStringToByteArray
-import io.horizontalsystems.ethereumkit.models.Chain
-import io.horizontalsystems.marketkit.models.Blockchain
-import kotlinx.parcelize.Parcelize
-import org.json.JSONArray
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
-import kotlin.coroutines.suspendCoroutine
 
 class WCRequestViewModel(
     private val sessionRequest: HSDAppRequest,

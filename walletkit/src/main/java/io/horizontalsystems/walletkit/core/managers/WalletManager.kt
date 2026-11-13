@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.core.managers
+﻿package io.horizontalsystems.walletkit.core.managers
 
 import io.horizontalsystems.walletkit.core.IAccountManager
 import io.horizontalsystems.walletkit.core.IWalletStorage
@@ -17,9 +17,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.rx2.asFlow
-
-import java.util.concurrent.CopyOnWriteArraySetimport kotlin.coroutines.cancellation.CancellationException
 import kotlin.coroutines.cancellation.CancellationException
 
 class WalletManager(
@@ -40,7 +37,7 @@ class WalletManager(
     )
     val activeWalletsUpdatedFlow = _activeWalletsUpdatedFlow.asSharedFlow()
 
-    private val walletsSet = CopyOnWriteArraySet<Wallet>()
+    private val walletsSet = mutableSetOf<Wallet>()
     private val coroutineScope = CoroutineScope(Dispatchers.IO)
 
     init {

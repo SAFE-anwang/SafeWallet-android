@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.ui.compose
+﻿package io.horizontalsystems.walletkit.ui.compose
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,8 +10,6 @@ import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterialApi::class)
@@ -37,7 +35,7 @@ fun HSSwipeRefresh(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(topPadding.dp),
-            backgroundColor = if (App.localStorage.currentTheme == ThemeType.Blue) ComposeAppTheme.colors.lawrence else ComposeAppTheme.colors.blade,
+            backgroundColor = ComposeAppTheme.colors.blade,
             contentColor = ComposeAppTheme.colors.leah,
             scale = true
         )

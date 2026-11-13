@@ -4,10 +4,10 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import com.twitter.twittertext.Extractor
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.subscribeIO
+import io.horizontalsystems.walletkit.core.subscribeIO
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.core.helpers.DateHelper
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.helpers.DateHelper
 import io.reactivex.disposables.CompositeDisposable
 
 class CoinTweetsViewModel(

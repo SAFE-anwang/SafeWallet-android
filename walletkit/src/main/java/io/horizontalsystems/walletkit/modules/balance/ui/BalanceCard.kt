@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.balance.ui
+﻿package io.horizontalsystems.walletkit.modules.balance.ui
 
 import android.view.View
 import androidx.compose.foundation.background
@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material3.DropdownMenu
@@ -37,38 +35,22 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
-
-import androidx.navigation.NavController
-import io.horizontalsystems.core.helpers.HudHelper
-import io.horizontalsystems.walletkit.core.iconPlaceholder
-import io.horizontalsystems.walletkit.core.imageUrl
-import io.horizontalsystems.walletkit.core.slideFromBottom
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.balance.BalanceContextMenuItem
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewItem2
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewModel
 import io.horizontalsystems.walletkit.modules.balance.contextMenuItems
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
-import io.horizontalsystems.walletkit.modules.syncerror.SyncErrorDialog
 import io.horizontalsystems.walletkit.modules.syncerror.SyncErrorSheet
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.walletkit.modules.walletconnect.list.ui.DraggableCardSimple
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.ui.compose.components.body_leah
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
 import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
 import io.horizontalsystems.walletkit.ui.compose.components.body_leah
 import io.horizontalsystems.walletkit.uiv3.components.cell.CellLeftCoinIcon
 import io.horizontalsystems.walletkit.uiv3.components.HSSwipeToReveal
-import io.horizontalsystems.walletkit.ui.compose.components.HsIconButton
-import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.walletkit.uiv3.components.cell.CellLeftLoaderCoinSyncFailed
 import io.horizontalsystems.walletkit.uiv3.components.controls.HSCellButton
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.launch
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
-import io.horizontalsystems.marketkit.models.BlockchainType
 
 @Composable
 fun BalanceCardSwipable(

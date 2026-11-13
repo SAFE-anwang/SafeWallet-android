@@ -2,10 +2,10 @@ package io.horizontalsystems.bankwallet.modules.safe4.swap
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.Caution
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.Caution
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.marketkit.models.Token
 
 object Safe4SwapModule {

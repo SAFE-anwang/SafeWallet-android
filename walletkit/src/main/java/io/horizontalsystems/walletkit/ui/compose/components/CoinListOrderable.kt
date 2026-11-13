@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.ui.compose.components
+﻿package io.horizontalsystems.walletkit.ui.compose.components
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
@@ -126,7 +126,6 @@ fun CoinListOrderable(
                                 subtitle = item.subtitle,
                                 coinUid = item.fullCoin.coin.uid,
                                 coinIconUrl = item.fullCoin.coin.imageUrl,
-                                alternativeCoinIconUrl = item.fullCoin.coin.alternativeImageUrl,
                                 coinIconPlaceholder = item.fullCoin.iconPlaceholder,
                                 value = item.value,
                                 marketDataValue = item.marketDataValue,

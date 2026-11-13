@@ -25,26 +25,26 @@ import androidx.core.os.bundleOf
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
-import io.horizontalsystems.bankwallet.core.badge
-import io.horizontalsystems.bankwallet.core.getInput
-import io.horizontalsystems.bankwallet.core.iconPlaceholder
-import io.horizontalsystems.bankwallet.core.imageUrl
-import io.horizontalsystems.bankwallet.core.setNavigationResultX
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.badge
+import io.horizontalsystems.walletkit.core.getInput
+import io.horizontalsystems.walletkit.core.iconPlaceholder
+import io.horizontalsystems.walletkit.core.imageUrl
+import io.horizontalsystems.walletkit.core.setNavigationResultX
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule.CoinBalanceItem
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.B2
-import io.horizontalsystems.bankwallet.ui.compose.components.Badge
-import io.horizontalsystems.bankwallet.ui.compose.components.CoinImage
-import io.horizontalsystems.bankwallet.ui.compose.components.CoinImageSafe
-import io.horizontalsystems.bankwallet.ui.compose.components.D1
-import io.horizontalsystems.bankwallet.ui.compose.components.MultitextM1
-import io.horizontalsystems.bankwallet.ui.compose.components.RowUniversal
-import io.horizontalsystems.bankwallet.ui.compose.components.SearchBar
-import io.horizontalsystems.bankwallet.ui.compose.components.SectionUniversalItem
-import io.horizontalsystems.bankwallet.ui.compose.components.VSpacer
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.B2
+import io.horizontalsystems.walletkit.ui.compose.components.Badge
+import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
+import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
+import io.horizontalsystems.walletkit.ui.compose.components.D1
+import io.horizontalsystems.walletkit.ui.compose.components.MultitextM1
+import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
+import io.horizontalsystems.walletkit.ui.compose.components.SearchBar
+import io.horizontalsystems.walletkit.ui.compose.components.SectionUniversalItem
+import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
 import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
 
 class SelectSwapCoinFragment : BaseComposeFragment() {
@@ -153,7 +153,7 @@ fun SelectSwapCoinDialogScreen(
                                     )
                                 }?.let {
                                     D1(
-                                        modifier = Modifier.align(Alignment.End),
+                                        modifier = Modifier.fillMaxWidth(),
                                         text = it
                                     )
                                 }

@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.contacts
+﻿package io.horizontalsystems.walletkit.modules.contacts
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
@@ -141,22 +141,19 @@ fun ChooseContactScreen(
                     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                         VSpacer(height = 12.dp)
                         CellUniversalLawrenceSection(items, showFrame = true) { contact ->
-                            Column {
-                                contact.address.forEach { address ->
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clickable {
-                                                resultEventBus.sendResult(ChooseContactPage.Result(contact.address))
-                                                navigation.removeLastOrNull()
-                                            }
-                                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                                    ) {
-                                        headline2_leah(text = contact.name)
-                                        VSpacer(height = 1.dp)
-                                        subhead2_grey(text = contact.address.shorten())
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val address = contact.address.firstOrNull() ?: return@clickable
+                                        resultEventBus.sendResult(ChooseContactPage.Result(address))
+                                        navigation.removeLastOrNull()
                                     }
-                                }
+                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                            ) {
+                                headline2_leah(text = contact.name)
+                                VSpacer(height = 1.dp)
+                                subhead2_grey(text = contact.address.firstOrNull()?.shorten() ?: "")
                             }
                         }
                     }

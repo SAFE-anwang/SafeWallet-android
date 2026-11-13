@@ -1,13 +1,5 @@
-package io.horizontalsystems.walletkit.modules.address
+﻿package io.horizontalsystems.walletkit.modules.address
 
-
-import com.anwang.safewallet.safekit.MainNetSafe
-import io.horizontalsystems.bitcoincash.MainNetBitcoinCash
-import io.horizontalsystems.bitcoinkit.MainNet
-import io.horizontalsystems.dashkit.MainNetDash
-import io.horizontalsystems.dogecoinkit.MainNetDogecoin
-import io.horizontalsystems.ecash.MainNetECash
-import io.horizontalsystems.litecoinkit.MainNetLitecoin
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.supported
 import io.horizontalsystems.marketkit.models.BlockchainType
@@ -18,97 +10,6 @@ class AddressHandlerFactory(
     private val udnApiKey: String,
 ) {
 
-    private fun parserChainHandlers(blockchainType: BlockchainType): List<IAddressHandler> {
-        val addressHandlers = mutableListOf<IAddressHandler>()
-        when (blockchainType) {
-            BlockchainType.Bitcoin -> {
-                val network = MainNet()
-                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
-                addressHandlers.add(AddressHandlerBech32(network, blockchainType))
-            }
-
-            BlockchainType.BitcoinCash -> {
-                val network = MainNetBitcoinCash()
-                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
-                addressHandlers.add(AddressHandlerBitcoinCash(network, blockchainType))
-            }
-
-            BlockchainType.ECash -> {
-                val network = MainNetECash()
-                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
-                addressHandlers.add(AddressHandlerBitcoinCash(network, blockchainType))
-            }
-
-            BlockchainType.Litecoin -> {
-                val network = MainNetLitecoin()
-                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
-                addressHandlers.add(AddressHandlerBech32(network, blockchainType))
-            }
-
-            BlockchainType.Dogecoin -> {
-                val network = MainNetDogecoin()
-                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
-                addressHandlers.add(AddressHandlerBech32(network, blockchainType))
-            }
-
-            BlockchainType.Dash -> {
-                val network = MainNetDash()
-                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
-            }
-
-            BlockchainType.Safe -> {
-                val network = MainNetSafe()
-                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
-            }
-
-            BlockchainType.Zcash -> {
-                addressHandlers.add(AddressHandlerZcash())
-            }
-
-            BlockchainType.SafeFour,
-            BlockchainType.Ethereum,
-            BlockchainType.BinanceSmartChain,
-            BlockchainType.Polygon,
-            BlockchainType.Avalanche,
-            BlockchainType.Optimism,
-            BlockchainType.Base,
-            BlockchainType.ZkSync,
-            BlockchainType.Gnosis,
-            BlockchainType.Fantom,
-            BlockchainType.ArbitrumOne -> {
-                addressHandlers.add(AddressHandlerEvm(blockchainType))
-            }
-
-            BlockchainType.Solana -> {
-                addressHandlers.add(AddressHandlerSolana())
-            }
-
-            BlockchainType.Tron -> {
-                addressHandlers.add(AddressHandlerTron())
-            }
-
-            BlockchainType.Ton -> {
-                addressHandlers.add(AddressHandlerTon())
-            }
-
-            BlockchainType.Stellar -> {
-                addressHandlers.add(AddressHandlerStellar())
-            }
-
-            BlockchainType.Monero -> {
-                addressHandlers.add(AddressHandlerMonero())
-            }
-
-            BlockchainType.Zano -> {
-                addressHandlers.add(AddressHandlerZano())
-            }
-
-            is BlockchainType.Unsupported -> {
-            }
-        }
-        return addressHandlers
-    }
-
     private fun domainHandlers(blockchainType: BlockchainType): List<IAddressHandler> {
         val udnHandler = AddressHandlerUdn(TokenQuery(blockchainType, TokenType.Native), null, udnApiKey)
         // Chain-specific name services go first: they reject foreign input without a network
@@ -117,7 +18,6 @@ class AddressHandlerFactory(
         domainAddressHandlers.addAll(ChainRegistry[blockchainType]?.domainAddressHandlers().orEmpty())
         domainAddressHandlers.add(udnHandler)
         when (blockchainType) {
-            BlockchainType.SafeFour,
             BlockchainType.Ethereum,
             BlockchainType.BinanceSmartChain,
             BlockchainType.Polygon,

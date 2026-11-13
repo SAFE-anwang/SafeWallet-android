@@ -24,6 +24,9 @@ import io.horizontalsystems.uniswapkit.decorations.SwapDecoration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.reactive.asFlow
+import kotlinx.coroutines.rx2.await
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -79,7 +82,7 @@ class EvmAccountManager(
         // collector for the previous wrapper has to be dropped here, not only on `false`.
         transactionSubscriptionJob?.cancel()
         transactionSubscriptionJob = coroutineScope.launch {
-            evmKitWrapper.evmKit.allTransactionsFlow
+            evmKitWrapper.evmKit.allTransactionsFlowable.asFlow()
                 .collect { (fullTransactions, initial) ->
                     handle(fullTransactions, account, evmKitWrapper, initial)
                 }
@@ -271,7 +274,7 @@ class EvmAccountManager(
             async {
                 if (contractAddress != null) {
                     val balance = try {
-                        dataProvider.getBalance(contractAddress, userAddress)
+                        dataProvider.getBalance(contractAddress, userAddress).await()
                     } catch (error: Throwable) {
                         null
                     }

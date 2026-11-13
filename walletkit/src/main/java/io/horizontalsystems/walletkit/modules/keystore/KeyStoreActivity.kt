@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.keystore
+﻿package io.horizontalsystems.walletkit.modules.keystore
 
 import android.content.Context
 import android.content.Intent
@@ -32,18 +32,14 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
-
-import io.horizontalsystems.core.parcelable
-import io.horizontalsystems.core.putParcelableExtra
-import io.horizontalsystems.walletkit.core.BaseActivity
-import io.horizontalsystems.walletkit.core.KeystoreAuthLogger
-import io.horizontalsystems.walletkit.modules.main.MainModule
 import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.core.BaseActivity
+import io.horizontalsystems.walletkit.modules.main.MainModule
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.BottomSheetsElementsButtons
 import io.horizontalsystems.walletkit.ui.compose.components.BottomSheetsElementsHeader
 import io.horizontalsystems.walletkit.ui.compose.components.BottomSheetsElementsText
 import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
-import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 
 class KeyStoreActivity : BaseActivity() {
 
@@ -55,7 +51,6 @@ class KeyStoreActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        KeystoreAuthLogger.init(applicationContext)
 
         setContent {
             ComposeAppTheme {
@@ -69,15 +64,11 @@ class KeyStoreActivity : BaseActivity() {
     }
 
     private fun showBiometricPrompt() {
-        KeystoreAuthLogger.info("KeyStoreAct", "showBiometricPrompt | SDK_INT=${Build.VERSION.SDK_INT}")
-
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
             .setTitle(getString(R.string.OSPin_Confirm_Title))
             .setDescription(getString(R.string.OSPin_Prompt_Desciption))
 
-        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
-            promptInfo.setDeviceCredentialAllowed(true)
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             promptInfo.setAllowedAuthenticators(DEVICE_CREDENTIAL)
         } else {
             @Suppress("DEPRECATION")
@@ -90,13 +81,11 @@ class KeyStoreActivity : BaseActivity() {
             BiometricPrompt(this, executor, object : BiometricPrompt.AuthenticationCallback() {
                 override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                     super.onAuthenticationSucceeded(result)
-                    KeystoreAuthLogger.info("KeyStoreAct", "BiometricPrompt → onAuthenticationSucceeded | cryptoObject=${result.cryptoObject}")
                     viewModel.onAuthenticationSuccess()
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                     super.onAuthenticationError(errorCode, errString)
-                    KeystoreAuthLogger.warning("KeyStoreAct", "BiometricPrompt → onAuthenticationError | errorCode=$errorCode | errString=$errString")
 
                     if (errorCode == BiometricPrompt.ERROR_USER_CANCELED
                         || errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON
@@ -107,7 +96,6 @@ class KeyStoreActivity : BaseActivity() {
                 }
             })
 
-        KeystoreAuthLogger.info("KeyStoreAct", "Calling biometricPrompt.authenticate()...")
         biometricPrompt.authenticate(promptInfo.build())
     }
 
@@ -177,13 +165,8 @@ private fun KeyStoreScreen(
         }
     }
 
-        if (viewModel.showInvalidKeyWarning) {
-            KeysInvalidatedDialog { viewModel.onCloseInvalidKeyWarning() }
-        }
-
-        if (viewModel.showAuthRetryExceeded) {
-            AuthRetryExceededDialog { viewModel.onDismissAuthRetryExceeded() }
-        }
+    if (viewModel.showInvalidKeyWarning) {
+        KeysInvalidatedDialog { viewModel.onCloseInvalidKeyWarning() }
     }
 }
 
@@ -232,45 +215,11 @@ private fun KeysInvalidatedDialog(onClick: () -> Unit) {
     }
 }
 
-@Composable
-private fun AuthRetryExceededDialog(onClick: () -> Unit) {
-    Dialog(onDismissRequest = onClick) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(ComposeAppTheme.colors.lawrence)
-        ) {
-            BottomSheetsElementsHeader(
-                icon = painterResource(R.drawable.ic_attention_24),
-                title = stringResource(R.string.Alert_KeystoreAuthFailedTitle),
-                subtitle = stringResource(R.string.Error),
-                onClickClose = onClick
-            )
-            BottomSheetsElementsText(
-                text = stringResource(R.string.Alert_KeystoreAuthFailedDescription)
-            )
-            BottomSheetsElementsButtons(
-                buttonPrimaryText = stringResource(R.string.Button_Ok),
-                onClickPrimary = onClick
-            )
-        }
-    }
-}
-
 @Preview
 @Composable
 private fun Preview_KeysInvalidatedDialog() {
     ComposeAppTheme {
         KeysInvalidatedDialog {}
-    }
-}
-
-@Preview
-@Composable
-private fun Preview_AuthRetryExceededDialog() {
-    ComposeAppTheme {
-        AuthRetryExceededDialog {}
     }
 }
 

@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.balance.ui
+﻿package io.horizontalsystems.walletkit.modules.balance.ui
 
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -14,10 +14,7 @@ fun BalanceScreen(
     val viewModel = viewModel<BalanceAccountsViewModel>(factory = BalanceModule.AccountsFactory())
 
     when (val tmpAccount = viewModel.balanceScreenState) {
-        BalanceScreenState.NoAccount -> {
-            App.accountManager.setLevel(0)
-            BalanceNoAccount(navigation)
-        }
+        BalanceScreenState.NoAccount -> BalanceNoAccount(navigation)
         is BalanceScreenState.HasAccount -> {
             BalanceForAccount(navigation, tmpAccount.accountViewItem)
         }

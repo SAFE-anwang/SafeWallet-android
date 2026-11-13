@@ -1,9 +1,8 @@
-package io.horizontalsystems.walletkit.ui.extensions
+﻿package io.horizontalsystems.walletkit.ui.extensions
 
 import java.util.UUID
 
 class BottomSheetSelectorMultipleDialog {
->>>>>>> theirs
     data class Config(
         val title: String,
         val selectedIndexes: List<Int>,

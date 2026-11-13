@@ -1,21 +1,14 @@
-package io.horizontalsystems.walletkit.modules.receive.ui
+﻿package io.horizontalsystems.walletkit.modules.receive.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,13 +18,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
@@ -40,28 +30,18 @@ import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.modules.receive.viewmodels.CoinForReceiveType
 import io.horizontalsystems.walletkit.modules.receive.viewmodels.ReceiveTokenSelectViewModel
-import io.horizontalsystems.walletkit.modules.safe4.node.Safe3Badge
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
 import io.horizontalsystems.walletkit.ui.compose.components.HsImageCircle
 import io.horizontalsystems.walletkit.ui.compose.components.ListEmptyView
-import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
-import io.horizontalsystems.walletkit.ui.compose.components.SearchBar
-import io.horizontalsystems.walletkit.ui.compose.components.SectionUniversalItem
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
-import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 import io.horizontalsystems.walletkit.uiv3.components.bottom.BottomSearchBar
 import io.horizontalsystems.walletkit.uiv3.components.cell.CellMiddleInfo
 import io.horizontalsystems.walletkit.uiv3.components.cell.CellPrimary
 import io.horizontalsystems.walletkit.uiv3.components.cell.CellRightNavigation
 import io.horizontalsystems.walletkit.uiv3.components.cell.hs
-import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 import io.horizontalsystems.marketkit.models.FullCoin
-import io.horizontalsystems.bankwallet.ui.compose.components.body_leah
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -122,11 +102,9 @@ fun ReceiveTokenSelectScreen(
                             ReceiveCoin(
                                 coinName = fullCoin.coin.name,
                                 coinCode = fullCoin.coin.code,
-                                uid = fullCoin.coin.uid,
                                 coinIconUrl = fullCoin.coin.imageUrl,
                                 alternativeCoinIconUrl = fullCoin.coin.alternativeImageUrl,
                                 coinIconPlaceholder = fullCoin.iconPlaceholder,
-                                badge = viewModel.getBadge(fullCoin.coin),
                                 onClick = {
                                     scope.launch {
                                         val type = viewModel.getCoinForReceiveType(fullCoin)
@@ -204,22 +182,18 @@ private fun processCoinClick(
 fun ReceiveCoin(
     coinName: String,
     coinCode: String,
-    uid: String,
     coinIconUrl: String,
     alternativeCoinIconUrl: String?,
     coinIconPlaceholder: Int,
-    badge: String? = null,
     onClick: (() -> Unit)? = null
 ) {
     CellPrimary(
         left = {
-            CoinImageSafe(
-                uid = uid,
-                iconUrl = coinIconUrl,
-                placeholder = coinIconPlaceholder,
-                modifier = Modifier
-                    .padding(end = 16.dp)
-                    .size(32.dp)
+            HsImageCircle(
+                Modifier.size(32.dp),
+                coinIconUrl,
+                alternativeCoinIconUrl,
+                coinIconPlaceholder,
             )
         },
         middle = {

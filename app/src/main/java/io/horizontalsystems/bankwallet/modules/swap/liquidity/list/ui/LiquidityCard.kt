@@ -38,18 +38,18 @@ import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.*
-import io.horizontalsystems.bankwallet.core.providers.Translator
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.*
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.LiquidityListViewModel
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.LiquidityViewItem
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
-import io.horizontalsystems.bankwallet.modules.walletconnect.list.ui.DraggableCardSimple
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.CellMultilineClear
-import io.horizontalsystems.bankwallet.ui.compose.components.CoinImageSafe
-import io.horizontalsystems.bankwallet.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
+import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.ui.DraggableCardSimple
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.CellMultilineClear
+import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
 
 @Composable
 fun LiquidityCardSwipable(

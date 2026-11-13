@@ -1,10 +1,10 @@
 package io.horizontalsystems.bankwallet.modules.swap.liquidity.allowance
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.IAdapter
-import io.horizontalsystems.bankwallet.core.IAdapterManager
-import io.horizontalsystems.bankwallet.core.adapters.Eip20Adapter
-import io.horizontalsystems.bankwallet.entities.CoinValue
+import io.horizontalsystems.walletkit.core.IAdapter
+import io.horizontalsystems.walletkit.core.IAdapterManager
+import io.horizontalsystems.walletkit.core.adapters.Eip20Adapter
+import io.horizontalsystems.walletkit.entities.CoinValue
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.LiquidityMainModule
@@ -17,7 +17,10 @@ import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable
 import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.asSharedFlow
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -110,15 +113,16 @@ class LiquidityAllowanceService(
             state = State.Loading
         }
 
-        allowanceDisposable = adapter.allowance(address, DefaultBlockParameter.Latest)
-            .subscribeOn(Schedulers.io())
-            .subscribe({ allowance ->
+        GlobalScope.launch(Dispatchers.IO) {
+            try {
+                val allowance = adapter.allowance(address, DefaultBlockParameter.Latest)
                 Log.d("addLiquidity", "allowance=$allowance")
                 state = State.Ready(CoinValue(token, allowance))
-            }, { error ->
+            } catch (error: Throwable) {
                 Log.d("addLiquidity", "allowance error=$error")
                 state = State.NotReady(error)
-            })
+            }
+        }
     }
 
     //region models

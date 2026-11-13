@@ -11,12 +11,10 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
-import androidx.navigation.compose.composable
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import coil.load
-import io.horizontalsystems.ethereumkit.core.toRawHexString
 import io.horizontalsystems.walletkit.core.sorting.FullCoinSortContext
 import io.horizontalsystems.walletkit.core.sorting.SortCriterion
 import io.horizontalsystems.walletkit.core.sorting.sortedByCriteria
@@ -37,7 +35,13 @@ import io.reactivex.Flowable
 import io.reactivex.Observable
 import io.reactivex.Single
 import io.reactivex.disposables.Disposable
+import io.reactivex.disposables.Disposables
 import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 import kotlinx.coroutines.delay
 import java.util.Locale
 import java.util.Optional
@@ -180,6 +184,16 @@ fun <T> Flowable<T>.subscribeIO(onNext: (t: T) -> Unit): Disposable {
         .subscribeOn(Schedulers.io())
         .observeOn(Schedulers.io())
         .subscribe(onNext)
+}
+
+@CheckResult
+fun <T> kotlinx.coroutines.flow.Flow<T>.subscribeIO(onNext: (t: T) -> Unit): Disposable {
+    val job = SupervisorJob()
+    val scope = CoroutineScope(Dispatchers.IO) + job
+    scope.launch {
+        collect { onNext(it) }
+    }
+    return Disposables.fromAction { job.cancel() }
 }
 
 @CheckResult

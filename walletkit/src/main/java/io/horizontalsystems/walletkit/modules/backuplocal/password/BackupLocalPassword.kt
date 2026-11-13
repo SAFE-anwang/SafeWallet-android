@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.backuplocal.password
+﻿package io.horizontalsystems.walletkit.modules.backuplocal.password
 
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,34 +16,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-import io.horizontalsystems.core.helpers.HudHelper
-import io.horizontalsystems.core.SnackbarDuration
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.SnackbarDuration
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.launchSafe
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import kotlin.coroutines.cancellation.CancellationException
 import io.horizontalsystems.walletkit.modules.evmfee.ButtonsGroupWithShade
-import io.horizontalsystems.walletkit.modules.safe4.node.FormsInputPassword2
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.SnackbarDuration
-import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellowWithSpinner
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.FormsInput
 import io.horizontalsystems.walletkit.ui.compose.components.FormsInputPassword
-import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
-import io.horizontalsystems.walletkit.ui.compose.components.InfoText
-import io.horizontalsystems.walletkit.ui.compose.components.TextImportantWarning
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
-import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.walletkit.uiv3.components.controls.HSButton
 import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
+import io.horizontalsystems.walletkit.uiv3.components.controls.HSButton
 import io.horizontalsystems.walletkit.uiv3.components.info.TextBlock
 import io.horizontalsystems.walletkit.uiv3.components.section.SectionHeaderColored
 
@@ -124,8 +115,6 @@ fun LocalBackupPasswordScreen(
         viewModel.closeScreenCalled()
         onFinish()
     }
-    val focusRequester1 = remember { FocusRequester() }
-    val focusRequester2 = remember { FocusRequester() }
 
     HSScaffold(
         title = stringResource(R.string.LocalBackup_ProtectBackup),
@@ -157,7 +146,7 @@ fun LocalBackupPasswordScreen(
                     color = ComposeAppTheme.colors.grey,
                     title = stringResource(R.string.Password)
                 )
-                FormsInputPassword2(
+                FormsInputPassword(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     hint = stringResource(R.string.LocalBackup_AddPassword),
                     state = uiState.passphraseState,
@@ -166,11 +155,10 @@ fun LocalBackupPasswordScreen(
                     hide = hidePassphrase,
                     onToggleHide = {
                         hidePassphrase = !hidePassphrase
-                    },
-                        focusRequester = focusRequester1
+                    }
                 )
                 VSpacer(16.dp)
-                FormsInputPassword2(
+                FormsInputPassword(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     hint = stringResource(R.string.LocalBackup_ConfirmPassword),
                     state = uiState.passphraseConfirmState,
@@ -179,8 +167,7 @@ fun LocalBackupPasswordScreen(
                     hide = hidePassphrase,
                     onToggleHide = {
                         hidePassphrase = !hidePassphrase
-                    },
-                        focusRequester = focusRequester2
+                    }
                 )
                 VSpacer(32.dp)
             }
@@ -195,16 +182,6 @@ fun LocalBackupPasswordScreen(
                     onClick = { viewModel.onSaveClick() }
                 )
             }
-        }
-
-        LaunchedEffect(Unit) {
-            view.post {
-                focusRequester2.requestFocus()
-                view.postDelayed({
-                    focusRequester1.requestFocus()
-                }, 300)
-            }
-
         }
     }
 }

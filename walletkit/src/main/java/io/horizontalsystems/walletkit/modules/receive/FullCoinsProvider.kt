@@ -1,11 +1,5 @@
-package io.horizontalsystems.walletkit.modules.receive
+﻿package io.horizontalsystems.walletkit.modules.receive
 
-
-import io.horizontalsystems.ethereumkit.core.AddressValidator
-import io.horizontalsystems.marketkit.models.Blockchain
-import io.horizontalsystems.walletkit.core.address.EvmAddressValidator
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.customCoinUid
 import io.horizontalsystems.walletkit.core.isCustom
 import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.walletkit.core.nativeTokenQueries
@@ -14,12 +8,10 @@ import io.horizontalsystems.walletkit.core.supported
 import io.horizontalsystems.walletkit.core.supports
 import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.walletkit.entities.Wallet
-import io.horizontalsystems.walletkit.modules.safe4.CustomToken
+import io.horizontalsystems.walletkit.core.address.EvmAddressValidator
 import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.marketkit.models.Coin
 import io.horizontalsystems.marketkit.models.FullCoin
 import io.horizontalsystems.marketkit.models.Token
-import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
 
 class FullCoinsProvider(
@@ -48,30 +40,7 @@ class FullCoinsProvider(
             .flatten()
         val supportedNativeTokens = marketKit.tokens(tokenQueries)
         val activeTokens = activeWallets.map { it.token }
-        val activeUids = activeTokens.map { it.coin.uid }
-        // 已发行和推广的资产
-        // 111 过滤未推广资产， 未推广，但是当前钱包的也显示
-        val evmKitManager = App.evmBlockchainManager.getEvmKitManager(BlockchainType.SafeFour)
-        val receiveAddress = evmKitManager.evmKitWrapper?.evmKit?.receiveAddress?.hex
-        val deployToken = App.appDatabase.customTokenDao().getAll()
-            .filter {
-                it.creator.lowercase() == receiveAddress ||
-                    (it.creator.lowercase() != receiveAddress && it.logoURI.isNotEmpty())
-            }.map {
-                getToken(it)
-            }.filter { !activeUids.contains(it.coin.uid) }
-        predefinedTokens = activeTokens + supportedNativeTokens + deployToken
-    }
-
-    private fun getToken(tokenInfo: CustomToken): Token {
-        val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(tokenInfo.address.lowercase()))
-        val coin = Coin(tokenQuery.customCoinUid, tokenInfo.name, tokenInfo.symbol, tokenInfo.decimals.toInt(), tokenInfo.symbol)
-        return Token(
-            coin = coin,
-            blockchain = Blockchain(BlockchainType.SafeFour, tokenInfo.name, tokenInfo.address),
-            type = tokenQuery.tokenType,
-            decimals = tokenInfo.decimals.toInt()
-        )
+        predefinedTokens = activeTokens + supportedNativeTokens
     }
 
     fun setQuery(q: String) {

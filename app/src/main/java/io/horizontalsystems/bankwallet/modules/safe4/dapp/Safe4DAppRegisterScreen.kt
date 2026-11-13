@@ -33,9 +33,9 @@ import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bankwallet.modules.address.HSAddressInput
 import io.horizontalsystems.bankwallet.modules.send.SendResult
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.*
-import io.horizontalsystems.bankwallet.uiv3.components.HSScaffold
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.*
+import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 import io.horizontalsystems.core.SnackbarDuration
 import io.horizontalsystems.core.helpers.HudHelper
 
@@ -116,10 +116,8 @@ fun Safe4DAppRegisterScreen(
                         initial = state.contractAddr.ifBlank { null }?.let { Address(it) },
                         tokenQuery = wallet.token.tokenQuery,
                         coinCode = wallet.coin.code,
-                        hint = stringResource(R.string.Safe4_DApp_ContractAddr_Hint),
-                    ) {
-                        viewModel.updateContractAddr(it)
-                    }
+                        onValueChange = { address -> viewModel.updateContractAddr(address?.hex.orEmpty()) },
+                    )
                 }
 
                 Spacer(Modifier.height(16.dp))

@@ -1,10 +1,7 @@
-package io.horizontalsystems.walletkit.entities.transactionrecords.evm
+﻿package io.horizontalsystems.walletkit.entities.transactionrecords.evm
 
-
-import io.horizontalsystems.ethereumkit.models.Transaction
-import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
 import io.horizontalsystems.walletkit.entities.TransactionValue
+import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
 import io.horizontalsystems.walletkit.modules.transactions.TransactionSource
 import io.horizontalsystems.marketkit.models.Token
 import java.math.BigDecimal
@@ -13,6 +10,7 @@ open class EvmTransactionRecord(
     transaction: EvmTransactionInfo,
     baseToken: Token,
     source: TransactionSource,
+    val protected: Boolean,
     val foreignTransaction: Boolean = false,
     spam: Boolean = false,
     // display identity override; the two records of one AA swap share a
@@ -24,15 +22,10 @@ open class EvmTransactionRecord(
         transactionHash = transaction.hashString,
         transactionIndex = transaction.transactionIndex ?: 0,
         blockHeight = transaction.blockNumber?.toInt(),
-        confirmationsThreshold = if (baseToken.blockchainType == BlockchainType.SafeFour)
-                                    CONFIRMATIONS_THRESHOLD_SAFE4
-                                else
-                                    CONFIRMATIONS_THRESHOLD,
+        confirmationsThreshold = CONFIRMATIONS_THRESHOLD,
         timestamp = transaction.timestamp,
         failed = transaction.isFailed,
         spam = spam,
-        withdraw = transaction.isWithdraw(),
-        uploadTransaction = transaction.isUploadTransaction(),
         source = source
     ) {
 
@@ -55,7 +48,6 @@ open class EvmTransactionRecord(
 
     companion object {
         const val CONFIRMATIONS_THRESHOLD: Int = 12
-        const val CONFIRMATIONS_THRESHOLD_SAFE4: Int = 6
 
         private fun sameType(value: TransactionValue, value2: TransactionValue): Boolean =
             when {

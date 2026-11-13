@@ -1,18 +1,11 @@
-package io.horizontalsystems.walletkit.modules.contacts.viewmodel
+﻿package io.horizontalsystems.walletkit.modules.contacts.viewmodel
 
 import androidx.lifecycle.viewModelScope
-
-import com.anwang.safewallet.safekit.MainNetSafe
-import io.horizontalsystems.bitcoincash.MainNetBitcoinCash
-import io.horizontalsystems.bitcoinkit.MainNet
-import io.horizontalsystems.dashkit.MainNetDash
-import io.horizontalsystems.dogecoinkit.MainNetDogecoin
-import io.horizontalsystems.ecash.MainNetECash
-import io.horizontalsystems.litecoinkit.MainNetLitecoin
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
 import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.walletkit.core.order
-import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.entities.Address
 import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.walletkit.modules.address.AddressHandlerFactory
@@ -21,7 +14,6 @@ import io.horizontalsystems.walletkit.modules.address.AddressValidationException
 import io.horizontalsystems.walletkit.modules.address.IAddressHandler
 import io.horizontalsystems.walletkit.modules.contacts.ContactsRepository
 import io.horizontalsystems.walletkit.modules.contacts.model.ContactAddress
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType
@@ -53,12 +45,10 @@ class AddressViewModel(
     init {
         availableBlockchains = if (contactAddress == null) {
             val allBlockchainTypes = EvmBlockchainManager.blockchainTypes + listOf(
-                BlockchainType.Safe,
                 BlockchainType.Bitcoin,
                 BlockchainType.BitcoinCash,
                 BlockchainType.Dash,
                 BlockchainType.Litecoin,
-                BlockchainType.Dogecoin,
                 BlockchainType.Zcash,
                 BlockchainType.Solana,
                 BlockchainType.ECash,
@@ -70,7 +60,7 @@ class AddressViewModel(
             )
             val definedBlockchainTypes = definedAddresses?.map { it.blockchain.type } ?: listOf()
             val availableBlockchainUids =
-                allBlockchainTypes/*.filter { !definedBlockchainTypes.contains(it) }*/.map { it.uid }
+                allBlockchainTypes.filter { !definedBlockchainTypes.contains(it) }.map { it.uid }
 
             marketKit.blockchains(availableBlockchainUids).sortedBy { it.type.order }
         } else {

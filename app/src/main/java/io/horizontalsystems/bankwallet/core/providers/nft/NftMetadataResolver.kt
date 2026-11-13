@@ -1,10 +1,11 @@
 package io.horizontalsystems.bankwallet.core.providers.nft
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.util.Log
 import com.tencent.mmkv.MMKV
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.managers.EvmBlockchainManager
-import io.horizontalsystems.bankwallet.entities.nft.NftUid
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
+import io.horizontalsystems.walletkit.entities.nft.NftUid
 import io.horizontalsystems.ethereumkit.contracts.ContractMethodHelper
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.spv.core.toInt

@@ -9,8 +9,8 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.os.bundleOf
 import androidx.fragment.app.viewModels
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseFragment
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseFragment
 import io.horizontalsystems.core.findNavController
 
 class WC2SignMessageRequestFragment  {

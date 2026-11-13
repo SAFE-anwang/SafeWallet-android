@@ -3,12 +3,12 @@ package io.horizontalsystems.bankwallet.modules.safe4.src20
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.text.toLowerCase
 import com.tencent.mmkv.MMKV
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.core.customCoinUid
-import io.horizontalsystems.bankwallet.core.subscribeIO
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.safe4.CustomToken
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.core.customCoinUid
+import io.horizontalsystems.walletkit.core.subscribeIO
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.safe4.CustomToken
 import io.horizontalsystems.bankwallet.modules.safe4.node.safe3.Safe3TestCoinService
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.ethereumkit.core.EthereumKit
@@ -21,6 +21,7 @@ import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import io.horizontalsystems.walletkit.modules.safe4.src20.DeployType
 
 object SyncSafe4Tokens{
 

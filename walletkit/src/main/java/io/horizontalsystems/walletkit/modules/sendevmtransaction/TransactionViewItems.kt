@@ -8,6 +8,8 @@ data class SectionViewItem(
     val viewItems: List<ViewItem>
 )
 
+data class AmountValues(val coinAmount: String, val fiatAmount: String?)
+
 sealed class ViewItem {
     class Subhead(val title: String, val value: String, val iconRes: Int? = null) : ViewItem()
     class Value(
@@ -22,6 +24,21 @@ sealed class ViewItem {
         val type: ValueType,
         val token: Token
     ) : ViewItem()
+
+    class ValueMulti(
+        val title: String,
+        val primaryValue: String,
+        val secondaryValue: String,
+        val type: ValueType,
+    ) : ViewItem()
+
+    class AmountMulti(
+        val amounts: List<AmountValues>,
+        val type: ValueType,
+        val token: Token,
+    ) : ViewItem()
+
+    class ContactItem(val contact: io.horizontalsystems.walletkit.modules.contacts.model.Contact) : ViewItem()
 
     class AmountWithTitle(
         val fiatAmount: String?,

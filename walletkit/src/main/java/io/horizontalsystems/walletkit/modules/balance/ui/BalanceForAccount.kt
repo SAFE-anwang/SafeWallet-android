@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.balance.ui
+﻿package io.horizontalsystems.walletkit.modules.balance.ui
 
 import android.app.Activity
 import android.content.Context
@@ -8,27 +8,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.ExperimentalMaterialApi
-import androidx.compose.material.Icon
-import androidx.compose.material.Surface
-import androidx.compose.material.TopAppBar
-import androidx.compose.material.ModalBottomSheetLayout
-import androidx.compose.material.ModalBottomSheetValue
-import androidx.compose.material.rememberModalBottomSheetState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -146,82 +131,79 @@ fun BalanceForAccount(
         }
     }
 
-    BackupRequiredAlert(navController)
-    Surface(color = ComposeAppTheme.colors.tyler) {
-        HSScaffold(
-            title = accountViewItem.name,
-            menuItems = buildList {
-                if (!viewModel.uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount) {
-                    add(
-                        MenuItem(
-                            title = TranslatableString.ResString(R.string.WalletConnect_NewConnect),
-                            icon = R.drawable.ic_scan_24,
-                            onClick = {
-                                onScanClick(qrScannerLauncher, context)
-                            }
-                        )
-                    )
-                }
-                /*add(
-                    MenuItem(
-                        title = TranslatableString.ResString(R.string.Transactions_Title),
-                        icon = R.drawable.ic_circle_clock_24,
-                        onClick = {
-                            navController.slideFromRight(R.id.transactionsFragment)
+    BackupRequiredAlert(navigation)
 
-                            stat(
-                                page = StatPage.Balance,
-                                event = StatEvent.Open(StatPage.Transactions)
-                            )
-                        }
-                    )
-                )*/
+    HSScaffold(
+        title = accountViewItem.name,
+        menuItems = buildList {
+            if (!viewModel.uiState.balanceTabButtonsEnabled && !accountViewItem.isWatchAccount) {
                 add(
                     MenuItem(
-                        title = TranslatableString.ResString(R.string.ManageAccounts_Title),
-                        icon = R.drawable.ic_wallet_switch_24,
+                        title = TranslatableString.ResString(R.string.WalletConnect_NewConnect),
+                        icon = R.drawable.ic_scan_24,
                         onClick = {
-                            navController.slideFromRight(
-                                R.id.manageAccountsFragment,
-                                ManageAccountsModule.Mode.Switcher
-                            )
-
-                            stat(
-                                page = StatPage.Balance,
-                                event = StatEvent.Open(StatPage.ManageWallets)
-                            )
+                            onScanClick(qrScannerLauncher, context)
                         }
                     )
                 )
             }
-        ) {
-            Crossfade(
-                targetState = uiState.viewState,
-                modifier = Modifier.fillMaxSize(),
-                label = ""
-            ) { viewState ->
-                when (viewState) {
-                    ViewState.Success -> {
-                        val balanceViewItems = uiState.balanceViewItems
-                        BalanceItems(
-                            balanceViewItems,
-                            viewModel,
-                            accountViewItem,
-                            navController,
-                            uiState,
-                        ) {
-                            onScanClick(qrScannerLauncher, context)
-                        }
-                    }
+            add(
+                MenuItem(
+                    title = TranslatableString.ResString(R.string.Transactions_Title),
+                    icon = R.drawable.ic_circle_clock_24,
+                    onClick = {
+                        navigation.slideFromRight(TransactionsPage)
 
-                    ViewState.Loading,
-                    is ViewState.Error,
-                    null -> {
+                        stat(
+                            page = StatPage.Balance,
+                            event = StatEvent.Open(StatPage.Transactions)
+                        )
                     }
+                )
+            )
+            add(
+                MenuItem(
+                    title = TranslatableString.ResString(R.string.ManageAccounts_Title),
+                    icon = R.drawable.ic_wallet_switch_24,
+                    onClick = {
+                        navigation.slideFromRight(
+                            ManageAccountsPage(ManageAccountsModule.Mode.Switcher)
+                        )
+
+                        stat(
+                            page = StatPage.Balance,
+                            event = StatEvent.Open(StatPage.ManageWallets)
+                        )
+                    }
+                )
+            )
+        }
+    ) {
+        Crossfade(
+            targetState = uiState.viewState,
+            modifier = Modifier.fillMaxSize(),
+            label = ""
+        ) { viewState ->
+            when (viewState) {
+                ViewState.Success -> {
+                    val balanceViewItems = uiState.balanceViewItems
+                    BalanceItems(
+                        balanceViewItems,
+                        viewModel,
+                        accountViewItem,
+                        navigation,
+                        uiState,
+                    ) {
+                        onScanClick(qrScannerLauncher, context)
+                    }
+                }
+
+                ViewState.Loading,
+                is ViewState.Error,
+                null -> {
                 }
             }
         }
-
     }
     uiState.zcashMigrationAlertWallet?.let { zcashWallet ->
         ZcashMigrationBottomSheet(

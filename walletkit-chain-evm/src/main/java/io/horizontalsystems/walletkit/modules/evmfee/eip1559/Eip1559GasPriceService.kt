@@ -19,6 +19,7 @@ import java.math.BigDecimal
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.rx2.await
 
 class Eip1559GasPriceService(
     private val gasProvider: Eip1559GasPriceProvider,
@@ -54,10 +55,6 @@ class Eip1559GasPriceService(
 
     override fun clear() {
         coroutineScope.cancel()
-    }
-
-    init {
-        start()
     }
 
     override fun start() {
@@ -149,7 +146,11 @@ class Eip1559GasPriceService(
 
     private suspend fun syncRecommended() {
         try {
-            val feeHistory = gasProvider.feeHistory(blocksCount, DefaultBlockParameter.Latest, rewardPercentile)
+            val feeHistory = gasProvider.feeHistorySingle(
+                blocksCount,
+                DefaultBlockParameter.Latest,
+                rewardPercentile,
+            ).await()
             handle(feeHistory)
         } catch (error: Throwable) {
             handle(error)

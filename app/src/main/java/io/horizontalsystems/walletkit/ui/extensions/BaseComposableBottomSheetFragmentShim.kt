@@ -1,0 +1,3 @@
+package io.horizontalsystems.walletkit.ui.extensions
+
+typealias BaseComposableBottomSheetFragment = io.horizontalsystems.bankwallet.ui.extensions.BaseComposableBottomSheetFragment

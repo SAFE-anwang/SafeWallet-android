@@ -3,12 +3,12 @@ package io.horizontalsystems.bankwallet.modules.sendevm
 import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinService
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.core.ethereum.EvmCoinService
 import io.horizontalsystems.bankwallet.core.fiat.AmountTypeSwitchServiceSendEvm
 import io.horizontalsystems.bankwallet.core.fiat.FiatServiceSendEvm
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.safe42usdt.Safe42UsdtConvertSendViewModel
 import io.horizontalsystems.bankwallet.modules.safe4.safe42usdt.Safe42UsdtConvertService
 import io.horizontalsystems.bankwallet.modules.safe4.safe42wsafe.Safe4ConvertSendViewModel
@@ -20,6 +20,9 @@ import io.horizontalsystems.bankwallet.modules.safe4.wsafe2safe.SendWsafeViewMod
 import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.ethereumkit.models.TransactionData
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 import java.math.BigInteger
 
 /*data class SendEvmData(
@@ -87,14 +90,30 @@ object SendEvmModule {
         val value: BigInteger,
         val input: ByteArray,
         val nonce: Long? = null,
+        val lockTime: Int? = null,
+        val isBothErc: Boolean = false,
+        val isSRC20Lock: Boolean = false,
         val safe4Swap: Int = 0,
+        val times: Int = -1,
+        val spaceDay: Int = 0,
+        val startDay: Int = 0,
+        val isV3: Boolean = false,
+        val isCreatePool: Boolean = false,
         val isSafeUsdt: Boolean = false,
     ) : Parcelable {
         constructor(transactionData: TransactionData) : this(
             transactionData.to.hex,
             transactionData.value,
             transactionData.input,
+            lockTime = transactionData.lockTime,
+            isBothErc = transactionData.isBothErc,
+            isSRC20Lock = transactionData.isSRC20Lock,
             safe4Swap = transactionData.safe4Swap,
+            times = transactionData.times,
+            spaceDay = transactionData.spaceDay,
+            startDay = transactionData.startDay,
+            isV3 = transactionData.isV3,
+            isCreatePool = transactionData.isCreatePool,
             isSafeUsdt = transactionData.isSafeUsdt
         )
     }
@@ -257,35 +276,90 @@ object SendEvmModule {
         }
     }
 
+    private val walletJson = Json { ignoreUnknownKeys = true }
+
+    private fun Wallet.toPayload(): String = walletJson.encodeToString(this)
+
+    private fun String.toWallet(): Wallet = walletJson.decodeFromString(this)
+
     @Parcelize
     data class Input(
-            val safeWallet: Wallet,
-            val wSafeWallet: Wallet,
-            val isEth: Boolean,
-            val isMatic: Boolean,
-            val isSafe4: Boolean = false
-    ) : Parcelable
+        private val safeWalletPayload: String,
+        private val wSafeWalletPayload: String,
+        val isEth: Boolean,
+        val isMatic: Boolean,
+        val isSafe4: Boolean = false,
+    ) : Parcelable {
+        constructor(
+            safeWallet: Wallet,
+            wSafeWallet: Wallet,
+            isEth: Boolean,
+            isMatic: Boolean,
+            isSafe4: Boolean = false,
+        ) : this(
+            safeWallet.toPayload(),
+            wSafeWallet.toPayload(),
+            isEth,
+            isMatic,
+            isSafe4,
+        )
+
+        val safeWallet: Wallet get() = safeWalletPayload.toWallet()
+        val wSafeWallet: Wallet get() = wSafeWalletPayload.toWallet()
+    }
 
     @Parcelize
     data class InputSafe4(
-            val safeWallet: Wallet,
-            val chain: Chain,
-            val isEth: Boolean,
-            val isMatic: Boolean
-    ) : Parcelable
+        private val safeWalletPayload: String,
+        val chain: Chain,
+        val isEth: Boolean,
+        val isMatic: Boolean,
+    ) : Parcelable {
+        constructor(
+            safeWallet: Wallet,
+            chain: Chain,
+            isEth: Boolean,
+            isMatic: Boolean,
+        ) : this(safeWallet.toPayload(), chain, isEth, isMatic)
+
+        val safeWallet: Wallet get() = safeWalletPayload.toWallet()
+    }
 
     @Parcelize
     data class InputSafe4ToUsdt(
-        val safeWallet: Wallet,
+        private val safeWalletPayload: String,
         val chain: Chain,
-        val title: Int
-    ) : Parcelable
+        val title: Int,
+    ) : Parcelable {
+        constructor(safeWallet: Wallet, chain: Chain, title: Int) : this(
+            safeWallet.toPayload(),
+            chain,
+            title,
+        )
+
+        val safeWallet: Wallet get() = safeWalletPayload.toWallet()
+    }
 
     @Parcelize
     data class InputUsdtToSafe4(
-        val usdtWallet: Wallet,
-        val safeWallet: Wallet,
+        private val usdtWalletPayload: String,
+        private val safeWalletPayload: String,
         val chain: Chain,
-        val title: Int
-    ) : Parcelable
+        val title: Int,
+    ) : Parcelable {
+        constructor(
+            usdtWallet: Wallet,
+            safeWallet: Wallet,
+            chain: Chain,
+            title: Int,
+        ) : this(
+            usdtWallet.toPayload(),
+            safeWallet.toPayload(),
+            chain,
+            title,
+        )
+
+        val usdtWallet: Wallet get() = usdtWalletPayload.toWallet()
+        val safeWallet: Wallet get() = safeWalletPayload.toWallet()
+    }
 }

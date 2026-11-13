@@ -1,9 +1,10 @@
 package io.horizontalsystems.bankwallet.modules.safe4.safe2wsafe
 
-import io.horizontalsystems.bankwallet.core.AppLogger
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.modules.amount.AmountInputType
+import io.horizontalsystems.bankwallet.entities.toWalletKit
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
 import io.horizontalsystems.bankwallet.modules.safe4.SafeInfoManager
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.bankwallet.modules.send.submodules.address.SendAddressModule
@@ -99,7 +100,7 @@ class SendSafeConvertHandler(
                 SendModule.SendConfirmationAmountViewItem(
                     amountModule!!.coinValue(),
                     amountModule!!.currencyValue(),
-                    Address(safeConvertAddress),
+                    Address(safeConvertAddress).toWalletKit(),
                     lockTimeInterval != null,
                     addressModule!!.validAddress().hex
                 )

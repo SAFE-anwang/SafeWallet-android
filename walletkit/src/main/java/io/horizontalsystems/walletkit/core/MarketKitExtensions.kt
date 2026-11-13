@@ -51,60 +51,11 @@ val Token.iconPlaceholder: Int
         else -> R.drawable.coin_placeholder
     }
 
-val Token.swappable: Boolean
-    get() = when (blockchainType) {
-        BlockchainType.SafeFour,
-        BlockchainType.Ethereum,
-        BlockchainType.BinanceSmartChain,
-        BlockchainType.Avalanche,
-        BlockchainType.Optimism,
-        BlockchainType.Gnosis,
-        BlockchainType.Fantom,
-        BlockchainType.Polygon,
-        BlockchainType.ArbitrumOne -> true
-        else -> false
-    }
-
-val Token.liquidity: Boolean
-    get() = when (blockchainType) {
-        BlockchainType.SafeFour,
-        BlockchainType.Ethereum,
-        BlockchainType.BinanceSmartChain -> true
-        else -> false
-    }
-
 // Short label for token badges; the full chain name stays in `BlockchainType.title`.
-val Token.protocolInfo: String
-    get() = when (type) {
-        TokenType.Native -> {
-            val parts = mutableListOf(blockchain.name)
-            when (this.blockchainType) {
-                BlockchainType.Ethereum -> parts.add("(ERC20)")
-                BlockchainType.BinanceSmartChain -> parts.add("(BEP20)")
-                else -> {}
-            }
-            parts.joinToString(" ")
-        }
-        is TokenType.Eip20,
-        is TokenType.Spl,
-        is TokenType.Jetton -> protocolType ?: ""
-        else -> ""
-    }
-
-val Token.copyableTypeInfo: String?
-    get() = when (val type = type) {
-        is TokenType.Eip20 -> type.address
-        is TokenType.Spl -> type.address
-        is TokenType.Jetton -> type.address
-        else -> null
-    }
-
-
 val TokenQuery.protocolType: String?
     get() = when (tokenType) {
         is TokenType.Native -> {
             when (blockchainType) {
-                BlockchainType.SafeFour,
                 BlockchainType.Ethereum,
                 BlockchainType.BinanceSmartChain,
                 BlockchainType.Tron,
@@ -117,12 +68,6 @@ val TokenQuery.protocolType: String?
 
         is TokenType.Eip20 -> {
             when (blockchainType) {
-                BlockchainType.SafeFour -> {
-                    if ((tokenType as TokenType.Eip20).address == "0x9c1246a4bb3c57303587e594a82632c3171662c9")
-                        "SAFE"
-                    else
-                        "SRC20"
-                }
                 BlockchainType.Ethereum -> "ERC20"
                 BlockchainType.BinanceSmartChain -> "BEP20"
                 BlockchainType.Tron -> "TRC20"
@@ -152,12 +97,9 @@ val TokenQuery.isSupported: Boolean
         }
         BlockchainType.ECash,
         BlockchainType.Dash,
-        BlockchainType.Safe,
-        BlockchainType.Dogecoin,
         BlockchainType.Zcash -> {
             tokenType is TokenType.Native
         }
-        BlockchainType.SafeFour,
         BlockchainType.Ethereum,
         BlockchainType.BinanceSmartChain,
         BlockchainType.Polygon,
@@ -169,8 +111,13 @@ val TokenQuery.isSupported: Boolean
         BlockchainType.ArbitrumOne,
         BlockchainType.Gnosis,
         BlockchainType.Fantom,
-        BlockchainType.Avalanche -> {
+        BlockchainType.Avalanche,
+        BlockchainType.SafeFour -> {
             tokenType is TokenType.Native || tokenType is TokenType.Eip20
+        }
+        BlockchainType.Safe,
+        BlockchainType.Dogecoin -> {
+            tokenType is TokenType.Native
         }
         BlockchainType.Solana -> {
             tokenType is TokenType.Native || tokenType is TokenType.Spl
@@ -212,10 +159,7 @@ val Blockchain.description: String
         BlockchainType.ECash -> "XEC"
         BlockchainType.Zcash -> "ZEC"
         BlockchainType.Litecoin -> "LTC (BIP44, BIP49, BIP84, BIP86)"
-        BlockchainType.Dogecoin -> "DOGE"
         BlockchainType.Dash -> "DASH"
-        BlockchainType.SafeFour -> "SAFE"
-        BlockchainType.Safe -> "SAFE"
         BlockchainType.Ethereum -> "ETH, ERC20 tokens"
         BlockchainType.BinanceSmartChain -> "BNB, BEP20 tokens"
         BlockchainType.Polygon -> "MATIC, ERC20 tokens"
@@ -268,37 +212,7 @@ fun Blockchain.nep141TokenUrl(contractId: String) = "https://nearblocks.io/token
 fun Blockchain.assetUrl(code: String, issuer: String) = "https://stellar.expert/explorer/public/asset/$code-$issuer"
 
 val BlockchainType.imageUrl: String
-    get() = if (uid == "dogecoin")
-        "https://cdn.blocksdecoded.com/coin-icons/32px/$uid@3x.png"
-    else
-        "https://cdn.blocksdecoded.com/blockchain-icons/32px/$uid@3x.png"
-
-/*val BlockchainType.coinSettingType: CoinSettingType?
-    get() = when (this) {
-        BlockchainType.Bitcoin,
-        BlockchainType.Litecoin -> CoinSettingType.derivation
-        BlockchainType.Dogecoin -> CoinSettingType.derivation
-        BlockchainType.BitcoinCash -> CoinSettingType.bitcoinCashCoinType
-        else -> null
-    }*/
-
-/*fun BlockchainType.defaultSettingsArray(accountType: AccountType): List<CoinSettings> = when (this) {
-    BlockchainType.Bitcoin,
-    BlockchainType.Dogecoin,
-    BlockchainType.Litecoin -> {
-        when (accountType) {
-            is AccountType.Mnemonic -> listOf(CoinSettings(mapOf(CoinSettingType.derivation to AccountType.Derivation.bip84.value)))
-            is AccountType.HdExtendedKey -> {
-                accountType.hdExtendedKey.purposes.firstOrNull()?.let { purpose ->
-                    listOf(CoinSettings(mapOf(CoinSettingType.derivation to purpose.derivation.value)))
-                } ?: listOf()
-            }
-            else -> listOf()
-        }
-    }
-    BlockchainType.BitcoinCash -> listOf(CoinSettings(mapOf(CoinSettingType.bitcoinCashCoinType to BitcoinCashCoinType.type145.value)))
-    else -> listOf()
-}*/
+    get() = "https://cdn.blocksdecoded.com/blockchain-icons/32px/$uid@3x.png"
 
 val BlockchainType.restoreSettingTypes: List<RestoreSettingType>
     get() = when (this) {
@@ -312,17 +226,11 @@ val BlockchainType.restoreSettingTypes: List<RestoreSettingType>
 private val blockchainOrderMap: Map<BlockchainType, Int> by lazy {
     val map = mutableMapOf<BlockchainType, Int>()
     listOf(
-        BlockchainType.SafeFour,
-        BlockchainType.Safe,
         BlockchainType.Bitcoin,
         BlockchainType.Ethereum,
         BlockchainType.Monero,
         BlockchainType.Zcash,
         BlockchainType.Zano,
-        BlockchainType.Litecoin,
-        BlockchainType.Dogecoin,
-        BlockchainType.Dash,
-        BlockchainType.Litecoin,
         BlockchainType.BinanceSmartChain,
         BlockchainType.Solana,
         BlockchainType.Tron,
@@ -374,7 +282,8 @@ val BlockchainType.tokenIconPlaceholder: Int
         BlockchainType.Stellar -> R.drawable.stellar_asset
         BlockchainType.Xrp -> R.drawable.xrp_asset
         BlockchainType.Near -> R.drawable.near_nep141
-        BlockchainType.SafeFour -> R.drawable.ic_safe_20
+        BlockchainType.SafeFour,
+        BlockchainType.Safe -> R.drawable.ic_safe_20
         else -> R.drawable.coin_placeholder
     }
 
@@ -384,10 +293,7 @@ val BlockchainType.title: String
     BlockchainType.BitcoinCash -> "Bitcoin Cash"
     BlockchainType.ECash -> "Ecash"
     BlockchainType.Litecoin -> "Litecoin"
-    BlockchainType.Dogecoin -> "Dogecoin"
     BlockchainType.Dash -> "Dash"
-    BlockchainType.SafeFour -> "SAFE"
-    BlockchainType.Safe -> "SAFE3"
     BlockchainType.Zcash -> "Zcash"
     BlockchainType.Ethereum -> "Ethereum"
     BlockchainType.BinanceSmartChain -> "BNB Smart Chain"
@@ -411,6 +317,9 @@ val BlockchainType.title: String
     BlockchainType.Mayachain -> "MayaChain"
     BlockchainType.Monero -> "Monero"
     BlockchainType.Zano -> "Zano"
+    BlockchainType.SafeFour -> "Safe4"
+    BlockchainType.Safe -> "Safe"
+    BlockchainType.Dogecoin -> "Dogecoin"
     is BlockchainType.Unsupported -> this.uid
 }
 
@@ -457,6 +366,8 @@ private val chainIdBlockchainTypeMap: Map<Long, BlockchainType> = mapOf(
     324L to BlockchainType.ZkSync,
     4663L to BlockchainType.RobinhoodChain,
     5042L to BlockchainType.Arc,
+    6666665L to BlockchainType.SafeFour,
+    6666666L to BlockchainType.SafeFour,
 )
 
 // Contract that exposes the native coin through an ERC-20 interface over the same balance.
@@ -525,9 +436,6 @@ fun BlockchainType.supports(accountType: AccountType): Boolean {
     return when (accountType) {
         is AccountType.Mnemonic -> {
             when (this) {
-                BlockchainType.Safe,
-                BlockchainType.SafeFour,
-                BlockchainType.Dogecoin,
                 BlockchainType.ArbitrumOne,
                 BlockchainType.Avalanche,
                 BlockchainType.Base,
@@ -555,7 +463,10 @@ fun BlockchainType.supports(accountType: AccountType): Boolean {
                 BlockchainType.Zcash,
                 BlockchainType.ZkSync,
                 BlockchainType.RobinhoodChain,
-                BlockchainType.Arc -> true
+                BlockchainType.Arc,
+                BlockchainType.SafeFour,
+                BlockchainType.Safe,
+                BlockchainType.Dogecoin -> true
                 is BlockchainType.Unsupported -> false
             }
         }
@@ -564,10 +475,8 @@ fun BlockchainType.supports(accountType: AccountType): Boolean {
             when (this) {
                 BlockchainType.Bitcoin -> coinTypes.contains(ExtendedKeyCoinType.Bitcoin)
                 BlockchainType.Litecoin -> coinTypes.contains(ExtendedKeyCoinType.Litecoin)
-                BlockchainType.Dogecoin, /*-> coinTypes.contains(ExtendedKeyCoinType.Litecoin)*/
                 BlockchainType.BitcoinCash,
                 BlockchainType.Dash,
-                BlockchainType.Safe,
                 BlockchainType.ECash -> coinTypes.contains(ExtendedKeyCoinType.Bitcoin) && accountType.hdExtendedKey.purposes.contains(HDWallet.Purpose.BIP44)
                 else -> false
             }
@@ -591,63 +500,14 @@ fun BlockchainType.supports(accountType: AccountType): Boolean {
                     || this == BlockchainType.Gnosis
                     || this == BlockchainType.Fantom
                     || this == BlockchainType.SafeFour
-        is AccountType.PrivateKey,
-        is AccountType.EvmPrivateKey -> {
+        is AccountType.PrivateKey -> {
             this == BlockchainType.Ethereum
                     || this == BlockchainType.BinanceSmartChain
-//                    || this == BlockchainType.Polygon
-                    || this == BlockchainType.Avalanche
-                    || this == BlockchainType.Optimism
-                    || this == BlockchainType.ArbitrumOne
-                    || this == BlockchainType.Gnosis
-                    || this == BlockchainType.Fantom
+                    || this == BlockchainType.Polygon
                     || this == BlockchainType.SafeFour
+                    || this == BlockchainType.Safe
         }
-        is AccountType.SolanaAddress ->
-            this == BlockchainType.Solana
-
-        is AccountType.TronAddress ->
-            this == BlockchainType.Tron
-
-        is AccountType.TonAddress ->
-            this == BlockchainType.Ton
-
-        is AccountType.StellarAddress ->
-            this == BlockchainType.Stellar
-
-        is AccountType.StellarSecretKey ->
-            this == BlockchainType.Stellar
-
-        is AccountType.TronPrivateKey ->
-            this == BlockchainType.Tron
-
-        is AccountType.MoneroWatchAccount ->
-            this == BlockchainType.Monero
-    }
-}
-
-fun BlockchainType.supportsSwap(accountType: AccountType): Boolean {
-    return when (accountType) {
-        is AccountType.Mnemonic -> true
-        is AccountType.HdExtendedKey -> {
-            val coinTypes = accountType.hdExtendedKey.coinTypes
-            when (this) {
-                BlockchainType.Bitcoin -> coinTypes.contains(ExtendedKeyCoinType.Bitcoin)
-                BlockchainType.Litecoin -> coinTypes.contains(ExtendedKeyCoinType.Litecoin)
-                BlockchainType.Dogecoin, /*-> coinTypes.contains(ExtendedKeyCoinType.Litecoin)*/
-                BlockchainType.BitcoinCash,
-                BlockchainType.Dash,
-                BlockchainType.Safe,
-                BlockchainType.ECash -> coinTypes.contains(ExtendedKeyCoinType.Bitcoin) && accountType.hdExtendedKey.purposes.contains(HDWallet.Purpose.BIP44)
-                else -> false
-            }
-        }
-
-        is AccountType.BitcoinAddress -> {
-            this === accountType.blockchainType
-        }
-
-        is AccountType.EvmAddress ->
+        is AccountType.EvmPrivateKey -> {
             this == BlockchainType.Ethereum
                     || this == BlockchainType.BinanceSmartChain
                     || this == BlockchainType.Polygon
@@ -660,16 +520,7 @@ fun BlockchainType.supportsSwap(accountType: AccountType): Boolean {
                     || this == BlockchainType.ArbitrumOne
                     || this == BlockchainType.Gnosis
                     || this == BlockchainType.Fantom
-        is AccountType.PrivateKey,
-        is AccountType.EvmPrivateKey -> {
-            this == BlockchainType.Ethereum
-                    || this == BlockchainType.BinanceSmartChain
-//                    || this == BlockchainType.Polygon
-                    || this == BlockchainType.Avalanche
-                    || this == BlockchainType.Optimism
-                    || this == BlockchainType.ArbitrumOne
-                    || this == BlockchainType.Gnosis
-                    || this == BlockchainType.Fantom
+                    || this == BlockchainType.SafeFour
         }
         is AccountType.TronPrivateKey -> {
             this == BlockchainType.Tron
@@ -739,18 +590,13 @@ val TokenType.bitcoinCashCoinType: TokenType.AddressType?
     }
 
 val Coin.imageUrl: String
-    get() = if (uid == "binance-bridged-usdt-bnb-smart-chain")
-        "https://cdn.blocksdecoded.com/coin-icons/32px/tether@3x.png"
-    else if (uid == "zano")
-        "https://cdn.blocksdecoded.com/blockchain-icons/32px/zano@3x.png"
-    else
-        "https://cdn.blocksdecoded.com/coin-icons/32px/$uid@3x.png"
+    get() = "https://cdn.blocksdecoded.com/coin-icons/32px/$uid@3x.png"
 
 val Coin.alternativeImageUrl: String?
     get() = image
 
 val Coin.imagePlaceholder: Int
-    get() = R.drawable.coin_placeholder
+    get() = if (uid == "safe-coin" || uid == "safe4-coin" || uid.startsWith("custom-safe4-coin")) R.drawable.ic_safe_20 else R.drawable.coin_placeholder
 
 val TopPlatform.imageUrl
     get() = "https://cdn.blocksdecoded.com/blockchain-icons/32px/${blockchain.uid}@3x.png"
@@ -791,7 +637,6 @@ fun Token.supports(accountType: AccountType): Boolean {
                     }
                 }
 
-                BlockchainType.Safe,
                 BlockchainType.BitcoinCash,
                 BlockchainType.ECash,
                 BlockchainType.Dash -> {
@@ -845,7 +690,7 @@ val TokenType.AddressType.bitcoinCashCoinType: BitcoinCashCoinType
     }
 
 private val noBadgeCoinCodes by lazy {
-    listOf("AVAX", "XLM", "DASH", "ZEC", "XMR", "XEC", "POL", "SOL", "XDAI", "FTM", "RUNE", "CACAO", "XRP", "ZANO", "NEAR")
+    listOf("AVAX", "XLM", "DASH", "ZEC", "XMR", "XEC", "POL", "SOL", "XDAI", "FTM", "RUNE", "CACAO", "XRP", "ZANO", "NEAR", "SAFE4")
 }
 
 val Token.coinCodeWithNetwork: String
@@ -868,7 +713,6 @@ val Token.badge: String?
 val BlockchainType.nativeTokenQueries: List<TokenQuery>
     get() = when (this) {
         BlockchainType.Bitcoin,
-//        BlockchainType.Dogecoin,
         BlockchainType.Litecoin -> {
             TokenType.Derivation.values().map {
                 TokenQuery(this, TokenType.Derived(it))
@@ -914,21 +758,13 @@ val TokenType.description: String
 
 val TokenType.isDefault
     get() = when (this) {
-        is TokenType.Derived ->{
-            derivation.accountTypeDerivation == AccountType.Derivation.default ||
-            derivation.accountTypeDerivation == AccountType.Derivation.bip44 ||
-            derivation.accountTypeDerivation == AccountType.Derivation.bip49 ||
-            derivation.accountTypeDerivation == AccountType.Derivation.bip86
-        }
+        is TokenType.Derived -> derivation.accountTypeDerivation == AccountType.Derivation.default
         is TokenType.AddressTyped -> type.bitcoinCashCoinType == BitcoinCashCoinType.default
         else -> false
     }
 
 val TokenType.isNative: Boolean
     get() = this is TokenType.Native || this is TokenType.Derived || this is TokenType.AddressTyped
-
-val TokenType.isCustom: Boolean
-    get() = this is TokenType.Eip20 || this is TokenType.Spl
 
 val TokenType.meta: String?
     get() = when (this) {
@@ -941,8 +777,6 @@ val TokenType.meta: String?
 
 val BlockchainType.Companion.supported: List<BlockchainType>
     get() = listOf(
-        BlockchainType.SafeFour,
-        BlockchainType.Bitcoin,
         BlockchainType.Ethereum,
         BlockchainType.BinanceSmartChain,
         BlockchainType.Polygon,
@@ -955,43 +789,7 @@ val BlockchainType.Companion.supported: List<BlockchainType>
         BlockchainType.ArbitrumOne,
         BlockchainType.Gnosis,
         BlockchainType.Fantom,
-        BlockchainType.Zcash,
-        BlockchainType.Dash,
-        BlockchainType.BitcoinCash,
-        BlockchainType.Litecoin,
-        BlockchainType.Solana,
-        BlockchainType.ECash,
-        BlockchainType.Tron,
-        BlockchainType.Ton,
-        BlockchainType.Stellar,
-        BlockchainType.Monero,
-        BlockchainType.Zano,
-        BlockchainType.Dogecoin,
     ).plus(ChainRegistry.all.map { it.blockchainType }).distinct()
-
-val BlockchainType.Companion.supportedCoinManager: List<BlockchainType>
-    get() = listOf(
-        BlockchainType.SafeFour,
-        BlockchainType.Bitcoin,
-        BlockchainType.Ethereum,
-        BlockchainType.BinanceSmartChain,
-        BlockchainType.Polygon,
-        BlockchainType.Avalanche,
-        BlockchainType.Gnosis,
-        BlockchainType.Fantom,
-        BlockchainType.Zcash,
-        BlockchainType.Dash,
-        BlockchainType.BitcoinCash,
-        BlockchainType.Litecoin,
-        BlockchainType.Solana,
-        BlockchainType.ECash,
-        BlockchainType.Tron,
-        BlockchainType.Ton,
-        BlockchainType.Stellar,
-        BlockchainType.Monero,
-        BlockchainType.Dogecoin,
-        BlockchainType.Safe,
-    )
 
 val CoinPrice.diff: BigDecimal?
     get() = when (App.priceManager.priceChangeInterval) {

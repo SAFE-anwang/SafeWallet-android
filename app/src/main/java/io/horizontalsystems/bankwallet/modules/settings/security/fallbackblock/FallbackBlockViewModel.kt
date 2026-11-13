@@ -2,13 +2,13 @@ package io.horizontalsystems.bankwallet.modules.settings.security.fallbackblock
 
 import androidx.lifecycle.ViewModel
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.IAccountManager
-import io.horizontalsystems.bankwallet.core.IAdapterManager
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.IAccountManager
+import io.horizontalsystems.walletkit.core.IAdapterManager
 import io.horizontalsystems.bankwallet.core.adapters.DogecoinAdapter
 import io.horizontalsystems.bankwallet.core.adapters.SafeAdapter
-import io.horizontalsystems.bankwallet.core.managers.AdapterManager
-import io.horizontalsystems.bankwallet.core.managers.WalletManager
+import io.horizontalsystems.walletkit.core.managers.AdapterManager
+import io.horizontalsystems.walletkit.core.managers.WalletManager
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.reactivex.Observable

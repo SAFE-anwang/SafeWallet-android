@@ -5,6 +5,7 @@ import io.horizontalsystems.ethereumkit.core.hexStringToBigIntegerOrNull
 import io.horizontalsystems.ethereumkit.core.rollup.L1FeeProvider
 import io.horizontalsystems.ethereumkit.models.GasPrice
 import io.horizontalsystems.ethereumkit.models.TransactionData
+import kotlinx.coroutines.rx2.await
 import java.math.BigInteger
 
 class EvmRollupGasDataService(
@@ -38,6 +39,6 @@ class EvmRollupGasDataService(
     }
 
     private suspend fun l1GasFee(transactionData: TransactionData, gasPrice: GasPrice, gasLimit: Long): BigInteger =
-        l1FeeProvider.getL1Fee(gasPrice, gasLimit, transactionData.to, transactionData.value, transactionData.input)
+        l1FeeProvider.getL1Fee(gasPrice, gasLimit, transactionData.to, transactionData.value, transactionData.input).await()
 
 }

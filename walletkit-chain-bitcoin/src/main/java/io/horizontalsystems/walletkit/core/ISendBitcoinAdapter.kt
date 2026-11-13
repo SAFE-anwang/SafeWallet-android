@@ -63,8 +63,3 @@ interface ISendBitcoinAdapter {
 
     fun satoshiToBTC(value: Long): BigDecimal
 }
-
-interface IFeeRateProvider {
-    val feeRateChangeable: Boolean get() = false
-    suspend fun getFeeRates() : FeeRates
-}

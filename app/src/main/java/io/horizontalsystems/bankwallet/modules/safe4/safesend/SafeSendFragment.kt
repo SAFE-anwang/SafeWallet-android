@@ -21,13 +21,13 @@ import androidx.fragment.app.viewModels
 import androidx.lifecycle.Observer
 import androidx.lifecycle.ViewModelProvider
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseActivity
-import io.horizontalsystems.bankwallet.core.BaseFragment
-import io.horizontalsystems.bankwallet.core.ISendSafeAdapter
-import io.horizontalsystems.bankwallet.core.requireInput
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseActivity
+import io.horizontalsystems.walletkit.core.BaseFragment
+import io.horizontalsystems.walletkit.core.ISendSafeAdapter
+import io.horizontalsystems.walletkit.core.requireInput
 import io.horizontalsystems.bankwallet.databinding.ActivitySendBinding
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.receive.ReceiveModule
 import io.horizontalsystems.bankwallet.modules.safe4.linelock.LineLockSendActivity
 import io.horizontalsystems.bankwallet.modules.safe4.linelock.LineLockSendHandler
@@ -40,7 +40,6 @@ import io.horizontalsystems.bankwallet.modules.send.SendPresenter
 import io.horizontalsystems.bankwallet.modules.send.SendPresenter.ActionState
 import io.horizontalsystems.bankwallet.modules.send.SendRouter
 import io.horizontalsystems.bankwallet.modules.send.SendView
-import io.horizontalsystems.bankwallet.modules.send.bitcoin.SendBitcoinPluginService
 import io.horizontalsystems.bankwallet.modules.send.safe.SendSafeHandler
 import io.horizontalsystems.bankwallet.modules.send.safe.SendSafeInteractor
 import io.horizontalsystems.bankwallet.modules.send.submodules.SendSubmoduleFragment
@@ -49,10 +48,10 @@ import io.horizontalsystems.bankwallet.modules.send.submodules.confirmation.Conf
 import io.horizontalsystems.bankwallet.modules.send.submodules.fee.SendFeeInfoFragment
 import io.horizontalsystems.bankwallet.modules.send.submodules.hodler.SendHodlerFragment
 import io.horizontalsystems.bankwallet.modules.send.submodules.sendbutton.ProceedButtonView
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.MenuItem
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
 import io.horizontalsystems.core.SnackbarDuration
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.core.helpers.HudHelper
@@ -64,7 +63,7 @@ class SafeSendFragment : BaseFragment() {
 //        requireArguments().getParcelable<Wallet>(WALLET)!!
         input.wallet
     }
-    private val safeAdapter by lazy { App.adapterManager.getAdapterForWallet<ISendSafeAdapter>(wallet) as ISendSafeAdapter }
+    private val safeAdapter by lazy { App.adapterManager.getAdapterForWallet<ISendSafeAdapter>(wallet!!) as ISendSafeAdapter }
     private val safeInteractor by lazy { SendSafeInteractor(safeAdapter) }
     private val safeConvertHandler by lazy { SendSafeHandler(safeInteractor) }
     private val vmFactory by lazy { SendModule.Factory2(safeAdapter, safeConvertHandler, safeInteractor) }

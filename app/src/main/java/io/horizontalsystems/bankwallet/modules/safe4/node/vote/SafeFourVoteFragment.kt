@@ -1,4 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.vote
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.os.Parcelable
 import android.widget.Toast
@@ -61,11 +62,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import android.util.Log
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
-import io.horizontalsystems.bankwallet.core.requireInput
-import io.horizontalsystems.bankwallet.core.slideFromRight
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.requireInput
+import io.horizontalsystems.walletkit.core.slideFromRight
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.amount.AmountInputModeModule
 import io.horizontalsystems.bankwallet.modules.amount.AmountInputModeViewModel
 import io.horizontalsystems.bankwallet.modules.amount.HSAmountInput
@@ -73,32 +74,34 @@ import io.horizontalsystems.bankwallet.modules.availablebalance.AvailableBalance
 import io.horizontalsystems.bankwallet.modules.safe4.node.ListEmptyView2
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeType
 import io.horizontalsystems.bankwallet.modules.safe4.node.vote.confirmation.SafeFourVoteConfirmationModule
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.LightGrey50
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.LightGrey50
 import io.horizontalsystems.bankwallet.ui.compose.components.AdditionalDataCell2
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.BoxTyler44
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonSecondary
-import io.horizontalsystems.bankwallet.ui.compose.components.HsBackButton
-import io.horizontalsystems.bankwallet.ui.compose.components.HsCheckbox
-import io.horizontalsystems.bankwallet.ui.compose.components.HsCheckbox2
-import io.horizontalsystems.bankwallet.ui.compose.components.ListEmptyView
-import io.horizontalsystems.bankwallet.ui.compose.components.TabItem
-import io.horizontalsystems.bankwallet.ui.compose.components.Tabs
-import io.horizontalsystems.bankwallet.ui.compose.components.body_bran
-import io.horizontalsystems.bankwallet.ui.compose.components.body_green50
-import io.horizontalsystems.bankwallet.ui.compose.components.body_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.body_issykBlue
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead1_leah
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_leah
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.BoxTyler44
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondary
+import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
+import io.horizontalsystems.walletkit.ui.compose.components.HsCheckbox
+import io.horizontalsystems.walletkit.ui.compose.components.HsCheckbox2
+import io.horizontalsystems.walletkit.ui.compose.components.ListEmptyView
+import io.horizontalsystems.walletkit.ui.compose.components.TabItem
+import io.horizontalsystems.walletkit.ui.compose.components.Tabs
+import io.horizontalsystems.walletkit.ui.compose.components.body_bran
+import io.horizontalsystems.walletkit.ui.compose.components.body_green50
+import io.horizontalsystems.walletkit.ui.compose.components.body_grey
+import io.horizontalsystems.walletkit.ui.compose.components.body_issykBlue
+import io.horizontalsystems.walletkit.ui.compose.components.subhead1_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_leah
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.core.helpers.HudHelper
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus
 
 class SafeFourVoteFragment: BaseComposeFragment() {
     @Composable
@@ -133,7 +136,7 @@ class SafeFourVoteFragment: BaseComposeFragment() {
 
     @Parcelize
     data class Input(
-            val wallet: Wallet,
+            val wallet: @RawValue Wallet,
             val title: String,
             val nodeId: Int,
             val nodeType: Int,
@@ -244,7 +247,7 @@ fun VoteScreen(
                     fiatDecimal = viewModel.fiatMaxAllowedDecimals,
                     availableBalance = availableBalance,
                     amountInputType = amountInputType,
-                    rate = viewModel.coinRate
+                    rate = viewModel.coinRate?.value
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -548,7 +551,7 @@ fun MasterVoteScreen(
                     fiatDecimal = viewModel.fiatMaxAllowedDecimals,
                     availableBalance = availableBalance,
                     amountInputType = amountInputType,
-                    rate = viewModel.coinRate
+                    rate = viewModel.coinRate?.value
             )
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -770,7 +773,12 @@ fun NodeInfoScreen(
             )
             Spacer(Modifier.weight(1f))
             Text(
-                    text = nodeInfo.status.title().getString(),
+                    text = when (nodeInfo.status) {
+                        NodeStatus.Online ->
+                            stringResource(R.string.Safe_Four_Node_Online)
+                        NodeStatus.Exception ->
+                            stringResource(R.string.Safe_Four_Node_Exception)
+                    },
                     color = ComposeAppTheme.colors.leah,
                     style = ComposeAppTheme.typography.body,
                     maxLines = 1,

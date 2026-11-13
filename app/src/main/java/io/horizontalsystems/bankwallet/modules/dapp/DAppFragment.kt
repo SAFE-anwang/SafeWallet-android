@@ -15,14 +15,14 @@ import androidx.navigation.NavController
 import androidx.navigation.navGraphViewModels
 import androidx.recyclerview.widget.ConcatAdapter
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.*
+import io.horizontalsystems.walletkit.core.*
 import io.horizontalsystems.bankwallet.databinding.FragmentDappBinding
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.*
-import io.horizontalsystems.bankwallet.uiv3.components.tabs.TabItem
-import io.horizontalsystems.bankwallet.uiv3.components.tabs.TabsTop
-import io.horizontalsystems.bankwallet.uiv3.components.tabs.TabsTopType
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.*
+import io.horizontalsystems.walletkit.uiv3.components.tabs.TabItem
+import io.horizontalsystems.walletkit.uiv3.components.tabs.TabsTop
+import io.horizontalsystems.walletkit.uiv3.components.tabs.TabsTopType
 import io.horizontalsystems.core.findNavController
 import java.util.HashMap
 

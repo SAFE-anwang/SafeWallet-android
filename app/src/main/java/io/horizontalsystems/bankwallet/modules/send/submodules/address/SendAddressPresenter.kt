@@ -1,8 +1,8 @@
 package io.horizontalsystems.bankwallet.modules.send.submodules.address
 
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.adapters.zcash.ZcashAdapter
-import io.horizontalsystems.bankwallet.core.providers.Translator
+import io.horizontalsystems.walletkit.core.adapters.zcash.ZcashAdapter
+import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bankwallet.entities.DataState
 import io.horizontalsystems.bankwallet.modules.address.AddressValidationException
@@ -90,8 +90,10 @@ class SendAddressPresenter(
         val message = when (error) {
             is HodlerPlugin.UnsupportedAddressType -> Translator.getString(R.string.Send_Error_UnsupportedAddress)
             is AddressFormatException -> Translator.getString(R.string.SwapSettings_Error_InvalidAddress)
-            is ZcashAdapter.ZcashError.InvalidAddress -> Translator.getString(R.string.Send_Error_TransparentAddress)
-            is ZcashAdapter.ZcashError.SendToSelfNotAllowed -> Translator.getString(R.string.Send_Error_SendToSelf)
+            is io.horizontalsystems.walletkit.core.adapters.zcash.ZcashAdapter.ZcashError.InvalidAddress ->
+                Translator.getString(R.string.Send_Error_TransparentAddress)
+            is io.horizontalsystems.walletkit.core.adapters.zcash.ZcashAdapter.ZcashError.SendToSelfNotAllowed ->
+                Translator.getString(R.string.Send_Error_SendToSelf)
             else -> error.message ?: error.javaClass.simpleName
         }
 

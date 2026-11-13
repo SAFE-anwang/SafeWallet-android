@@ -4,8 +4,8 @@ import android.os.Parcelable
 import androidx.core.os.bundleOf
 import androidx.navigation.navGraphViewModels
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.AppLogger
-import io.horizontalsystems.bankwallet.core.getInputX
+import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.getInputX
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmModule
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
@@ -16,6 +16,7 @@ import io.horizontalsystems.ethereumkit.models.TransactionData
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 
 class LiquidityConfirmationFragment(
     override val navGraphId: Int = R.id.liquidityConfirmationFragment
@@ -88,7 +89,7 @@ class LiquidityConfirmationFragment(
     data class Input(
             val dex: SwapMainModule.Dex,
             val transactionDataParcelable: SendEvmModule.TransactionDataParcelable,
-            val additionalInfo: SendEvmData.AdditionalInfo?,
+            val additionalInfo: @RawValue SendEvmData.AdditionalInfo?,
             val token: Token? = null,
             val isV3: Boolean = false
     ) : Parcelable {

@@ -1,12 +1,6 @@
-package io.horizontalsystems.walletkit.core.managers
+﻿package io.horizontalsystems.walletkit.core.managers
 
-
-import android.util.Log
-import io.horizontalsystems.marketkit.SafeExtend.isSafeFourCustomCoin
-import io.horizontalsystems.walletkit.core.adapters.EvmTransactionsAdapter
-import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
-import io.horizontalsystems.walletkit.core.factories.AdapterFactory
 import io.horizontalsystems.walletkit.core.IAdapter
 import io.horizontalsystems.walletkit.core.IAdapterManager
 import io.horizontalsystems.walletkit.core.ITransactionsAdapter
@@ -17,9 +11,6 @@ import io.horizontalsystems.walletkit.modules.transactions.TransactionSource
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import io.horizontalsystems.marketkit.models.Token
-import io.horizontalsystems.marketkit.models.TokenType
-import io.reactivex.disposables.CompositeDisposable
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow

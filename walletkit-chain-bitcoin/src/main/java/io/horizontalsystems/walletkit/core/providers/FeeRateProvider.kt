@@ -5,8 +5,6 @@ import io.horizontalsystems.walletkit.core.IFeeRateProvider
 import io.horizontalsystems.feeratekit.FeeRateKit
 import io.horizontalsystems.feeratekit.model.FeeProviderConfig
 import io.horizontalsystems.feeratekit.providers.BitcoinFeeProvider
-import io.reactivex.Single
-import kotlinx.coroutines.rx2.await
 import java.math.BigInteger
 
 class FeeRateProvider(appConfig: IAppConfigProvider) {
@@ -99,9 +97,3 @@ class SafeFeeRateProvider(private val feeRateProvider: FeeRateProvider) : IFeeRa
         return FeeRates(feeRate.toInt())
     }
 }
-
-
-data class FeeRates(
-    val recommended: Int,
-    val minimum: Int = 0,
-)

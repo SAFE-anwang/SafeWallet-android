@@ -1,23 +1,11 @@
-package io.horizontalsystems.walletkit.modules.multiswap
+﻿package io.horizontalsystems.walletkit.modules.multiswap
 
 import android.util.Log
-
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.walletkit.modules.multiswap.providers.IMultiSwapProvider
-import io.horizontalsystems.walletkit.modules.multiswap.providers.MayaProvider
 import io.horizontalsystems.walletkit.modules.multiswap.providers.MultiSwapProviderRegistry
-import io.horizontalsystems.walletkit.modules.multiswap.providers.OneInchProvider
-import io.horizontalsystems.walletkit.modules.multiswap.providers.PancakeSwapProvider
-import io.horizontalsystems.walletkit.modules.multiswap.providers.PancakeSwapV3Provider
-import io.horizontalsystems.walletkit.modules.multiswap.providers.QuickSwapProvider
-import io.horizontalsystems.walletkit.modules.multiswap.providers.SafeSwapProvider
 import io.horizontalsystems.walletkit.modules.multiswap.providers.SwapProviderInfoManager
-import io.horizontalsystems.walletkit.modules.multiswap.providers.ThorChainProvider
-import io.horizontalsystems.walletkit.modules.multiswap.providers.UniswapProvider
-import io.horizontalsystems.walletkit.modules.multiswap.providers.UniswapV3Provider
-import io.horizontalsystems.walletkit.modules.multiswap.providers.UProvider
-import io.horizontalsystems.walletkit.modules.multiswap.providers.USwapProvider
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -311,9 +299,6 @@ class SwapQuoteService(
     fun onActionCompleted() {
         runQuotation()
     }
-
-    fun getTokenIn() = tokenIn
-    fun getTokenOut() = tokenOut
 
     data class State(
         val amountIn: BigDecimal?,

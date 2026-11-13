@@ -1,36 +1,21 @@
-package io.horizontalsystems.walletkit.modules.balance
+﻿package io.horizontalsystems.walletkit.modules.balance
 
 import androidx.compose.runtime.Immutable
-
-import io.horizontalsystems.core.helpers.DateHelper
-import io.horizontalsystems.ethereumkit.models.Chain
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
-import io.horizontalsystems.marketkit.SafeExtend.isSafeFour
-import io.horizontalsystems.marketkit.SafeExtend.isSafeFourCustomCoin
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.AdapterState
 import io.horizontalsystems.walletkit.core.BalanceData
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.Caution
 import io.horizontalsystems.walletkit.core.diff
-import io.horizontalsystems.walletkit.core.iconPlaceholder
-import io.horizontalsystems.walletkit.core.imageUrl
-import io.horizontalsystems.walletkit.core.liquidity
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.entities.Currency
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.helpers.DateHelper
 import io.horizontalsystems.walletkit.modules.balance.BalanceModule.warningText
-import io.horizontalsystems.walletkit.modules.safe4.node.NodeCovertFactory
-import io.horizontalsystems.walletkit.modules.safe4.src20.SRCLockManager
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.marketkit.models.Coin
-import io.horizontalsystems.marketkit.models.CoinPrice
 import io.horizontalsystems.marketkit.models.Token
-import io.horizontalsystems.marketkit.models.TokenType
 import java.math.BigDecimal
-import java.math.BigInteger
 
 @Immutable
 data class BalanceViewItem(
@@ -39,7 +24,6 @@ data class BalanceViewItem(
     val exchangeValue: DeemedValue<String>?,
     val secondaryValue: DeemedValue<String>?,
     val lockedValues: List<LockedValue>,
-    val sendEnabled: Boolean = false,
     val syncingProgress: SyncingProgress,
     val syncingTextValue: String?,
     val syncedUntilTextValue: String?,
@@ -52,9 +36,7 @@ data class BalanceViewItem(
     val warning: WarningText?,
     val balanceHidden: Boolean,
     val attentionIcon: AttentionIcon?,
-    val birthdayHeight: Long? = null,
-    val isLpToken: Boolean = false,
-    val liquidityVisible: Boolean = false
+    val birthdayHeight: Long? = null
 )
 
 data class WarningText(
@@ -105,7 +87,6 @@ data class BalanceViewItem2(
     val exchangeValue: DeemedValue<String>?,
     val diff: DeemedValue<BigDecimal>?,
     val secondaryValue: DeemedValue<String>?,
-    val sendEnabled: Boolean = false,
     val syncingProgress: SyncingProgress,
     val syncingTextValue: String?,
     val syncedUntilTextValue: String?,
@@ -114,9 +95,7 @@ data class BalanceViewItem2(
     val errorMessage: String?,
     val isWatchAccount: Boolean,
     val notActivated: Boolean,
-    val loading: Boolean,
-    val isLpToken: Boolean = false,
-    val liquidityVisible: Boolean = false
+    val loading: Boolean
 )
 
 data class DeemedValue<T>(val value: T, val dimmed: Boolean = false)
@@ -168,14 +147,11 @@ class BalanceViewItemFactory {
         BlockchainType.BitcoinCash,
         BlockchainType.ECash,
         BlockchainType.Litecoin,
-        BlockchainType.Dogecoin,
         BlockchainType.Dash,
-        BlockchainType.Safe,
         BlockchainType.Zcash,
         BlockchainType.Monero,
         BlockchainType.Zano -> 10
 
-        BlockchainType.SafeFour,
         BlockchainType.Ethereum,
         BlockchainType.BinanceSmartChain,
         BlockchainType.Polygon,
@@ -196,7 +172,10 @@ class BalanceViewItemFactory {
         BlockchainType.Near,
         BlockchainType.Thorchain,
         BlockchainType.Mayachain,
-        BlockchainType.Ton -> 50
+        BlockchainType.Ton,
+        BlockchainType.Safe,
+        BlockchainType.SafeFour,
+        BlockchainType.Dogecoin -> 50
 
         is BlockchainType.Unsupported -> 0
     }
@@ -425,9 +404,7 @@ class BalanceViewItemFactory {
             isWatchAccount = watchAccount,
             warning = item.warning?.warningText,
             balanceHidden = hideBalance,
-            attentionIcon = attentionIcon,
-            isLpToken = item.wallet.coin.name == "Pancake LPs",
-            liquidityVisible = wallet.token.liquidity
+            attentionIcon = attentionIcon
         )
     }
 
@@ -440,7 +417,6 @@ class BalanceViewItemFactory {
         amountRoundingEnabled: Boolean
     ): BalanceViewItem2 {
         val wallet = item.wallet
-        val coin = wallet.coin
         val state = item.state
         val latestRate = item.coinPrice
 
@@ -473,24 +449,12 @@ class BalanceViewItemFactory {
             syncingTextValue = getSyncingText(state, syncedUntil),
             syncedUntilTextValue = null,
             failedIconVisible = networkAvailable && state is AdapterState.NotSynced,
-            badge = getBadge(wallet, coin),
+            badge = wallet.badge,
             errorMessage = errorMessage,
             isWatchAccount = watchAccount,
             notActivated = item.warning is BalanceModule.BalanceWarning.TronInactiveAccountWarning ||
                     item.warning is BalanceModule.BalanceWarning.XrpInactiveAccountWarning,
-            loading = state is AdapterState.Syncing || state is AdapterState.SearchingTxs,
-            isLpToken = item.wallet.coin.name == "Pancake LPs",
-            liquidityVisible = wallet.token.liquidity
+            loading = state is AdapterState.Syncing || state is AdapterState.SearchingTxs
         )
-    }
-
-    private fun getBadge(wallet: Wallet, coin: Coin): String? {
-        return if (wallet.token.blockchainType == BlockchainType.Safe) {
-            "SAFE3"
-        } else if (coin.isSafeFour() && App.localStorage.isSafe4TestNet) {
-            if(wallet.badge?.isNotEmpty()==true) "${wallet.badge}(SAFE4 TestNet)" else "SAFE4 TestNet"
-        } else {
-            wallet.badge
-        }
     }
 }

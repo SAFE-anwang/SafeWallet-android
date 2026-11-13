@@ -1,20 +1,34 @@
-appId: ${APP_ID || 'io.horizontalsystems.bankwallet.dev'}
+appId: ${APP_ID}
 ---
-# First launch after a fresh install must show the intro
+# Huawei: package MAIN/LAUNCHER resolve fails for activity-alias after pm clear.
+# clearState then tap the launcher icon as a reliable start.
 - launchApp:
     clearState: true
-- assertVisible: "Next"
-
-# Pass the intro (3 slides)
-- tapOn: "Next"
-- tapOn: "Next"
-- tapOn: "Next"
-
-# Passing the intro lands on the main screen
-- assertVisible: "Markets"
-- assertNotVisible: "Next"
-
-# Relaunch: the intro must not be shown again
+- runFlow:
+    when:
+      visible: "SafeWallet Dev"
+    commands:
+      - tapOn: "SafeWallet Dev"
+- extendedWaitUntil:
+    visible: "继续"
+    timeout: 25000
+- assertVisible: "继续"
+- tapOn: "继续"
+- tapOn: "继续"
+- tapOn: "继续"
+- extendedWaitUntil:
+    visible: "市场"
+    timeout: 15000
+- assertVisible: "市场"
+- assertNotVisible: "资产解绑"
 - launchApp
-- assertVisible: "Markets"
-- assertNotVisible: "Next"
+- runFlow:
+    when:
+      visible: "SafeWallet Dev"
+    commands:
+      - tapOn: "SafeWallet Dev"
+- extendedWaitUntil:
+    visible: "市场"
+    timeout: 15000
+- assertVisible: "市场"
+- assertNotVisible: "资产解绑"

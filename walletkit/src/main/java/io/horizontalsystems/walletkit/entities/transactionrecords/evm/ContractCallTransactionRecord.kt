@@ -13,7 +13,7 @@ class ContractCallTransactionRecord(
     val incomingEvents: List<TransferEvent>,
     val outgoingEvents: List<TransferEvent>,
     protected: Boolean
-) : EvmTransactionRecord(transaction, baseToken, source) {
+) : EvmTransactionRecord(transaction, baseToken, source, protected) {
 
     override val mainValue: TransactionValue?
         get() {

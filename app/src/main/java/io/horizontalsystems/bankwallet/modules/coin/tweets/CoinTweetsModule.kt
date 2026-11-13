@@ -3,8 +3,8 @@ package io.horizontalsystems.bankwallet.modules.coin.tweets
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.twitter.twittertext.Extractor
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.marketkit.models.FullCoin
 
 object CoinTweetsModule {

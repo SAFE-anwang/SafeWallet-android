@@ -1,27 +1,18 @@
-package io.horizontalsystems.walletkit.modules.receive.viewmodels
+﻿package io.horizontalsystems.walletkit.modules.receive.viewmodels
 
 import androidx.lifecycle.viewModelScope
-
-import io.horizontalsystems.walletkit.core.accountTypeDerivation
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.bitcoinCashCoinType
-import io.horizontalsystems.walletkit.core.factories.uriScheme
 import io.horizontalsystems.walletkit.core.IAdapterManager
 import io.horizontalsystems.walletkit.core.IReceiveAdapter
-import io.horizontalsystems.walletkit.core.managers.EvmKitManager
-import io.horizontalsystems.walletkit.core.providers.Translator
-import io.horizontalsystems.walletkit.core.subscribeIO
 import io.horizontalsystems.walletkit.core.UsedAddress
-import io.horizontalsystems.walletkit.core.utils.AddressUriParser
 import io.horizontalsystems.walletkit.core.ViewModelUiState
-import io.horizontalsystems.walletkit.entities.AddressUri
+import io.horizontalsystems.walletkit.core.accountTypeDerivation
+import io.horizontalsystems.walletkit.core.bitcoinCashCoinType
+import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.entities.ViewState
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.modules.receive.ReceiveModule
-import io.horizontalsystems.walletkit.modules.receive.ReceiveModule.AdditionalData
-import io.horizontalsystems.walletkit.modules.receive.ui.MoreAddressInfo
-import io.horizontalsystems.walletkit.modules.safe4.node.NodeCovertFactory
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.TokenType
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +23,6 @@ class ReceiveAddressViewModel(
     private val wallet: Wallet,
     private val adapterManager: IAdapterManager,
     private val isTransparentAddress: Boolean,
-    private val evmKitManager: EvmKitManager?
 ) : ViewModelUiState<ReceiveModule.UiState>() {
 
     private var viewState: ViewState = ViewState.Loading
@@ -48,7 +38,6 @@ class ReceiveAddressViewModel(
     private val addressUriService = AddressUriService(wallet.token)
 
     private var addressUriState = addressUriService.stateFlow.value
-    private var moreAddressInfo: List<MoreAddressInfo> = listOf()
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
@@ -67,26 +56,6 @@ class ReceiveAddressViewModel(
             }
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
-            evmKitManager?.evmKitWrapper?.evmKit?.anBaoAddressList?.let {
-                moreAddressInfo = it.map {
-                    MoreAddressInfo(it.address.eip55, it.privateKey.toString(16),
-                            App.numberFormatter.formatCoinFull(NodeCovertFactory.valueConvert(it.balance), wallet.coin.code, 8))
-                }
-                emitState()
-            }
-            evmKitManager?.evmKitWrapper?.evmKit?.anBaoAddressFlowable
-                    ?.subscribeIO {
-                        moreAddressInfo = it.map {
-                            MoreAddressInfo(it.address.eip55, it.privateKey.toString(16),
-                                    App.numberFormatter.formatCoinFull(NodeCovertFactory.valueConvert(it.balance), wallet.coin.code, 8))
-                        }
-                        emitState()
-                    }
-                    .let {
-
-                    }
-        }
         setNetworkName()
     }
 
@@ -110,9 +79,6 @@ class ReceiveAddressViewModel(
         amount = amount,
         amountString = amount?.let { App.numberFormatter.formatCoinFull(it, wallet.token.coin.code, wallet.token.decimals) },
         alertText = null,
-        showMoreButton = wallet.account.isAnBaoWallet
-                && (wallet.token.blockchainType is BlockchainType.Ethereum || wallet.token.blockchainType is BlockchainType.BinanceSmartChain),
-        moreAddress = moreAddressInfo
     )
 
     private fun setNetworkName() {

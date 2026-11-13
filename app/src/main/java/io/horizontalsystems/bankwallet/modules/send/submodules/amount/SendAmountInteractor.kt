@@ -1,16 +1,17 @@
 package io.horizontalsystems.bankwallet.modules.send.submodules.amount
 
-import io.horizontalsystems.bankwallet.core.BackgroundManager
-import io.horizontalsystems.bankwallet.core.ILocalStorage
-import io.horizontalsystems.bankwallet.core.isCustom
-import io.horizontalsystems.bankwallet.core.managers.MarketKitWrapper
-import io.horizontalsystems.bankwallet.entities.Currency
-import io.horizontalsystems.bankwallet.modules.amount.AmountInputType
+import io.horizontalsystems.walletkit.core.BackgroundManager
+import io.horizontalsystems.walletkit.core.ILocalStorage
+import io.horizontalsystems.walletkit.core.isCustom
+import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
+import io.horizontalsystems.walletkit.entities.Currency
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
 import io.horizontalsystems.bankwallet.modules.send.SendModule
-import io.horizontalsystems.marketkit.MarketKit
 import io.horizontalsystems.marketkit.models.Token
-import io.reactivex.disposables.CompositeDisposable
-import io.reactivex.schedulers.Schedulers
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
 class SendAmountInteractor(
@@ -21,21 +22,18 @@ class SendAmountInteractor(
     private val backgroundManager: BackgroundManager
 ) : SendAmountModule.IInteractor {
 
-    private val disposables = CompositeDisposable()
+    private var rateJob: Job? = null
     var delegate: SendAmountModule.IInteractorDelegate? = null
 
     init {
 
         if (!token.isCustom) {
-            marketKit.coinPriceObservable("xrate-service", token.coin.uid, baseCurrency.code)
-                .subscribeOn(Schedulers.io())
-                .observeOn(Schedulers.io())
-                .subscribe { marketInfo ->
-                    delegate?.didUpdateRate(marketInfo.value)
-                }
-                .let {
-                    disposables.add(it)
-                }
+            rateJob = GlobalScope.launch(Dispatchers.IO) {
+                marketKit.coinPriceObservable("xrate-service", token.coin.uid, baseCurrency.code)
+                    .collect { marketInfo ->
+                        delegate?.didUpdateRate(marketInfo.value)
+                    }
+            }
         }
     }
 
@@ -49,7 +47,7 @@ class SendAmountInteractor(
 
 
     override fun onCleared() {
-        disposables.clear()
+        rateJob?.cancel()
     }
 
 }

@@ -31,19 +31,19 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.slideFromRight
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.order
-import io.horizontalsystems.bankwallet.core.supportedNftTypes
+import io.horizontalsystems.walletkit.core.slideFromRight
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.order
+import io.horizontalsystems.walletkit.core.supportedNftTypes
 import io.horizontalsystems.bankwallet.entities.ViewState
 import io.horizontalsystems.bankwallet.modules.nftv2.NftCollectionListViewModel
 import io.horizontalsystems.bankwallet.modules.nftv2.NftCollectionViewItem
 import io.horizontalsystems.bankwallet.modules.nftv2.NftListTab
 import io.horizontalsystems.bankwallet.modules.nftv2.collection.NftCollectionFragment
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.HSSwipeRefresh
-import io.horizontalsystems.bankwallet.ui.compose.components.VSpacer
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.HSSwipeRefresh
+import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 import io.horizontalsystems.marketkit.models.BlockchainType
 
 @Composable

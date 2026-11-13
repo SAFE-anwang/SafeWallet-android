@@ -3,9 +3,9 @@ package io.horizontalsystems.bankwallet.modules.dapp.service
 import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.subscribeIO
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.subscribeIO
 import io.horizontalsystems.bankwallet.entities.DataState
 import io.horizontalsystems.bankwallet.modules.dapp.DAppItem
 import io.horizontalsystems.bankwallet.modules.dapp.FilterDAppType

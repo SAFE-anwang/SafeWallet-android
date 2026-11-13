@@ -14,7 +14,7 @@ import androidx.appcompat.widget.Toolbar
 import androidx.navigation.navGraphViewModels
 import android.util.Log
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.*
+import io.horizontalsystems.walletkit.core.*
 import io.horizontalsystems.bankwallet.modules.walletconnect.version2.WC2PingService
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.disposables.Disposable

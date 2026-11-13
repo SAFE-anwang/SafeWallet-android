@@ -6,6 +6,7 @@ import io.horizontalsystems.ethereumkit.models.GasPrice
 import io.horizontalsystems.ethereumkit.models.TransactionData
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.rx2.await
 import java.math.BigInteger
 
 open class EvmCommonGasDataService(
@@ -27,11 +28,11 @@ open class EvmCommonGasDataService(
         }
 
         val estimatedGasLimit = try {
-            evmKit.estimateGas(stubTransactionData, gasPrice)
+            evmKit.estimateGas(stubTransactionData, gasPrice).await()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            evmKit.estimateGas(stubTransactionData)
+            evmKit.estimateGas(stubTransactionData).await()
         }
 
         val gasLimit =

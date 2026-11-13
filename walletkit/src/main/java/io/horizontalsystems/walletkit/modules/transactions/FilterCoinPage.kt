@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.transactions
+﻿package io.horizontalsystems.walletkit.modules.transactions
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -19,15 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.viewModels
-import androidx.navigation.NavController
-import androidx.navigation.navGraphViewModels
 import coil.compose.rememberAsyncImagePainter
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.badge
@@ -47,9 +41,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data object FilterCoinPage : HSPage() {
 
-//    private val viewModel by navGraphViewModels<TransactionsViewModel>(R.id.mainFragment)
-    val viewModel by viewModels<TransactionsViewModel> {TransactionsModule.Factory()}
-
     @Composable
     override fun GetContent(navigation: HSNavigation) {
         val viewModel = navigation.viewModelForScreen<TransactionsViewModel>(EntryPage::class, TransactionsModule.Factory())
@@ -63,7 +54,6 @@ data object FilterCoinPage : HSPage() {
 fun FilterCoinScreen(navigation: HSNavigation, viewModel: TransactionsViewModel) {
     val filterCoins by viewModel.filterTokensLiveData.observeAsState()
 
-    ComposeAppTheme {
     HSScaffold(
         title = stringResource(R.string.Transactions_Filter_ChooseCoin),
         onBack = navigation::removeLastOrNull,
@@ -132,6 +122,5 @@ fun FilterCoinScreen(navigation: HSNavigation, viewModel: TransactionsViewModel)
                 }
             }
         }
-    }
     }
 }

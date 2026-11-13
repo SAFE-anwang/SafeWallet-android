@@ -1,4 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.safe4.dapp
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.content.Context
 import android.util.Log
@@ -6,10 +7,10 @@ import androidx.core.content.edit
 import com.anwang.contracts.additions.DAppManager
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.Safe4Module
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Connect
 import io.horizontalsystems.marketkit.models.BlockchainType

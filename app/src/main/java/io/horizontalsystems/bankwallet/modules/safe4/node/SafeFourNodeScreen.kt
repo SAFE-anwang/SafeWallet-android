@@ -60,25 +60,25 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.shorten
-import io.horizontalsystems.bankwallet.core.slideFromBottom
+import io.horizontalsystems.walletkit.core.shorten
+import io.horizontalsystems.walletkit.core.slideFromBottom
 import io.horizontalsystems.bankwallet.modules.safe4.node.vote.SafeFourVoteFragment
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow2
-import io.horizontalsystems.bankwallet.ui.compose.components.HsBackButton
-import io.horizontalsystems.bankwallet.ui.compose.components.HsIconButton
-import io.horizontalsystems.bankwallet.ui.compose.components.ListEmptyView
-import io.horizontalsystems.bankwallet.ui.compose.components.MenuItem
-import io.horizontalsystems.bankwallet.ui.compose.components.RowUniversal
-import io.horizontalsystems.bankwallet.ui.compose.components.SectionItemPosition
-import io.horizontalsystems.bankwallet.ui.compose.components.SectionUniversalItem
-import io.horizontalsystems.bankwallet.ui.compose.components.TabItem
-import io.horizontalsystems.bankwallet.ui.compose.components.Tabs
-import io.horizontalsystems.bankwallet.ui.compose.components.body_bran
-import io.horizontalsystems.bankwallet.ui.compose.components.body_issykBlue
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow2
+import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
+import io.horizontalsystems.walletkit.ui.compose.components.HsIconButton
+import io.horizontalsystems.walletkit.ui.compose.components.ListEmptyView
+import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
+import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
+import io.horizontalsystems.walletkit.ui.compose.components.SectionItemPosition
+import io.horizontalsystems.walletkit.ui.compose.components.SectionUniversalItem
+import io.horizontalsystems.walletkit.ui.compose.components.TabItem
+import io.horizontalsystems.walletkit.ui.compose.components.Tabs
+import io.horizontalsystems.walletkit.ui.compose.components.body_bran
+import io.horizontalsystems.walletkit.ui.compose.components.body_issykBlue
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -195,7 +195,7 @@ fun SafeFourNodeScreen(
 						ListEmptyView(
 								text = stringResource(
 										when {
-											isCrowdfunding -> R.string.Safe_Four_No_Crowdfunding_Master_Node
+											isCrowdfunding -> R.string.Safe_Four_No_Master_Node
 											viewModel.isSuperNode() -> R.string.Safe_Four_No_Super_Node
 											else -> R.string.Safe_Four_No_Master_Node
 										}),
@@ -405,8 +405,8 @@ fun NodeCell(item: NodeViewItem, position: SectionItemPosition,
 					body_bran(text = stringResource(id = R.string.Safe_Four_Node_Info_Id_List, item.id.toString()))
 					Spacer(modifier = Modifier.weight(1f))
 					val color = when (item.status) {
-						is NodeStatus.Online -> ComposeAppTheme.colors.issykBlue
-						is NodeStatus.Exception -> ComposeAppTheme.colors.grey50
+						io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Online -> ComposeAppTheme.colors.issykBlue
+						io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Exception -> ComposeAppTheme.colors.grey50
 					}
 					Row(
 							modifier = Modifier
@@ -598,8 +598,8 @@ fun MasterNodeCell(item: NodeViewItem, position: SectionItemPosition,
 					body_bran(text = stringResource(id = R.string.Safe_Four_Node_Info_Id_List, item.id.toString()))
 					Spacer(Modifier.weight(1f))
 					val color = when (item.status) {
-						is NodeStatus.Online -> ComposeAppTheme.colors.issykBlue
-						is NodeStatus.Exception -> ComposeAppTheme.colors.grey50
+						io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Online -> ComposeAppTheme.colors.issykBlue
+						io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Exception -> ComposeAppTheme.colors.grey50
 					}
 					Row(
 							modifier = Modifier

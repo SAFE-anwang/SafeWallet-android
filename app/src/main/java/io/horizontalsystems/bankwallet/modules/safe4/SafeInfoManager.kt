@@ -1,4 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.safe4
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.os.Parcelable
 import android.util.Log
@@ -6,7 +7,8 @@ import com.anwang.safewallet.safekit.model.SafeInfo
 import com.anwang.safewallet.safekit.model.SafeUsdtInfo
 import com.google.gson.Gson
 import com.tencent.mmkv.MMKV
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.bankwallet.core.AppBankWalletServices
 import io.horizontalsystems.bankwallet.modules.safe4.Safe4Module.getSafeChain
 import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.marketkit.models.BlockchainType
@@ -16,6 +18,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.schedulers.Schedulers
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 
 object SafeInfoManager {
 
@@ -29,7 +32,7 @@ object SafeInfoManager {
     private val disposables = CompositeDisposable()
 
     fun startNet() {
-        val chain: Chain
+        val chain: @RawValue Chain
         if (App.evmBlockchainManager.getEvmKitManager(BlockchainType.Ethereum).evmKitWrapper != null) {
             if (App.evmBlockchainManager.getEvmKitManager(BlockchainType.Ethereum).evmKitWrapper?.evmKit != null) {
 //                chain = App.ethereumKitManager.evmKitWrapper?.evmKit!!.chain
@@ -41,7 +44,7 @@ object SafeInfoManager {
             chain = Chain.Ethereum
         }
         val safeNetType = WSafeManager(chain).getSafeNetType()
-        App.safeProvider.getSafeInfo(safeNetType)
+        AppBankWalletServices.safeProvider.getSafeInfo(safeNetType)
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({
@@ -53,7 +56,7 @@ object SafeInfoManager {
                 disposables.add(it)
             }
         val safe4NetType = WSafeManager(chain, true).getSafeNetType()
-        App.safeProvider.getSafeInfo(safe4NetType)
+        AppBankWalletServices.safeProvider.getSafeInfo(safe4NetType)
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({
@@ -65,7 +68,7 @@ object SafeInfoManager {
                 disposables.add(it)
             }
         val safe4UsdtNetType = UsdtSafeManager(Safe4Module.getSafeChain()).getSafeNetType()
-        App.safeProvider.getSafeUsdtInfo(safe4UsdtNetType)
+        AppBankWalletServices.safeProvider.getSafeUsdtInfo(safe4UsdtNetType)
             .subscribeOn(Schedulers.io())
             .observeOn(AndroidSchedulers.mainThread())
             .subscribe({
@@ -105,7 +108,7 @@ object SafeInfoManager {
     fun getSafeInfo(isSafe4: Boolean): SafeInfoPO {
         var safeInfoPO = safeStorage?.decodeParcelable(getKey(isSafe4), SafeInfoPO::class.java)
         if(safeInfoPO == null){
-            val chain: Chain
+            val chain: @RawValue Chain
             if (App.evmBlockchainManager.getEvmKitManager(BlockchainType.Ethereum).evmKitWrapper != null) {
                 if (App.evmBlockchainManager.getEvmKitManager(BlockchainType.Ethereum).evmKitWrapper?.evmKit != null) {
                     chain = App.evmBlockchainManager.getEvmKitManager(BlockchainType.Ethereum).evmKitWrapper?.evmKit!!.chain
@@ -123,7 +126,7 @@ object SafeInfoManager {
     fun getSafeUsdtInfo(): SafeUsdtInfoPO {
         var safeInfoPO = safeStorage?.decodeParcelable(getKey(false, true), SafeUsdtInfoPO::class.java)
         if(safeInfoPO == null){
-            val chain: Chain
+            val chain: @RawValue Chain
             if (App.evmBlockchainManager.getEvmKitManager(BlockchainType.SafeFour).evmKitWrapper != null) {
                 if (App.evmBlockchainManager.getEvmKitManager(BlockchainType.SafeFour).evmKitWrapper?.evmKit != null) {
                     chain = App.evmBlockchainManager.getEvmKitManager(BlockchainType.SafeFour).evmKitWrapper?.evmKit!!.chain

@@ -1,18 +1,10 @@
-package io.horizontalsystems.walletkit.core.managers
+﻿package io.horizontalsystems.walletkit.core.managers
 
 import android.content.Context
-
-import android.util.Log
-import io.horizontalsystems.ethereumkit.models.Chain
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.App.Companion.appConfigProvider
-import io.horizontalsystems.walletkit.core.customCoinPrefix
 import io.horizontalsystems.walletkit.core.InvalidAuthTokenException
 import io.horizontalsystems.walletkit.core.NoAuthTokenException
-import io.horizontalsystems.walletkit.core.providers.AppConfigProvider
+import io.horizontalsystems.walletkit.core.customCoinPrefix
 import io.horizontalsystems.marketkit.MarketKit
-import io.horizontalsystems.marketkit.SafeExtend
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
 import io.horizontalsystems.marketkit.SyncInfo
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Coin
@@ -40,17 +32,26 @@ class MarketKitWrapper(
     hsApiBaseUrl: String,
     hsApiKey: String,
     newsApiKey: String,
+    appVersion: String = run {
+        val pkg = context.packageName
+        try {
+            context.packageManager.getPackageInfo(pkg, 0).versionName ?: "1.0.0"
+        } catch (_: Exception) {
+            "1.0.0"
+        }
+    },
+    appId: String? = null,
 ) {
     val userSubscriptionManager = UserSubscriptionManager
 
     private val marketKit: MarketKit by lazy {
-        SafeExtend.isSafe4TestNet = App.localStorage.isSafe4TestNet
         MarketKit.getInstance(
             context = context,
             hsApiBaseUrl = hsApiBaseUrl,
             hsApiKey = hsApiKey,
             newsApiKey = newsApiKey,
-            appVersion = App.appConfigProvider.appVersion
+            appVersion = appVersion,
+            appId = appId,
         )
     }
 
@@ -121,10 +122,12 @@ class MarketKitWrapper(
         requestWithAuthToken { marketKit.analyticsSingle(it, coinUid, currencyCode) }
 
     suspend fun analyticsPreviewSingle(coinUid: String, addresses: List<String>) = marketKit.analyticsPreviewSingle(coinUid, addresses)
+
     suspend fun safeAnalyticsSingle(coinUid: String, currencyCode: String) =
         requestWithAuthToken { marketKit.safeAnalyticsSingle(it, coinUid, currencyCode) }
 
-    fun safeAnalyticsPreviewSingle(coinUid: String, addresses: List<String>) = marketKit.safeAnalyticsPreviewSingle(coinUid, addresses)
+    suspend fun safeAnalyticsPreviewSingle(coinUid: String, addresses: List<String>) =
+        marketKit.safeAnalyticsPreviewSingle(coinUid, addresses)
 
     suspend fun marketInfoTvlSingle(coinUid: String, currencyCode: String, timePeriod: HsTimePeriod) =
         marketKit.marketInfoTvlSingle(coinUid, currencyCode, timePeriod)
@@ -143,17 +146,12 @@ class MarketKitWrapper(
 
     fun sync() = marketKit.sync()
 
-    fun insertTokenEntity(tokenEntity: TokenEntity) = marketKit.insertTokenEntity(tokenEntity)
-    fun removeTokenEntity(coinUid: String, reference: String) = marketKit.removeTokenEntity(coinUid, reference)
-
-    fun insertCoin(coin: Coin) = marketKit.insertCoin(coin)
-
     // Coin Prices
 
     private val String.isCustomCoin: Boolean
         get() = startsWith(TokenQuery.customCoinPrefix)
 
-    private fun List<String>.removeCustomCoins(): List<String> = filterNot { it.isCustomCoin && !it.isSafeCoin() }
+    private fun List<String>.removeCustomCoins(): List<String> = filterNot { it.isCustomCoin }
 
     fun refreshCoinPrices(currencyCode: String) = marketKit.refreshCoinPrices(currencyCode)
 
@@ -161,7 +159,7 @@ class MarketKitWrapper(
         if (coinUid.isCustomCoin) null else marketKit.coinPrice(coinUid, currencyCode)
 
     fun coinPriceMap(coinUids: List<String>, currencyCode: String): Map<String, CoinPrice> {
-        val coinUidsNoCustom = coinUids.removeCustomCoins() + listOf(SafeExtend.SAFE4_ERC_COIN_UID, SafeExtend.SAFE4_MATIC_COIN_UID, SafeExtend.SAFE4_BEP20_COIN_UID)
+        val coinUidsNoCustom = coinUids.removeCustomCoins()
         return when {
             coinUidsNoCustom.isEmpty() -> mapOf()
             else -> marketKit.coinPriceMap(coinUidsNoCustom, currencyCode)
@@ -182,10 +180,10 @@ class MarketKitWrapper(
     // Coin Historical Price
 
     suspend fun coinHistoricalPriceSingle(coinUid: String, currencyCode: String, timestamp: Long): BigDecimal? =
-        if (coinUid.isCustomCoin && !coinUid.isSafeCoin()) null else marketKit.coinHistoricalPriceSingle(coinUid, currencyCode, timestamp)
+        if (coinUid.isCustomCoin) null else marketKit.coinHistoricalPriceSingle(coinUid, currencyCode, timestamp)
 
     fun coinHistoricalPrice(coinUid: String, currencyCode: String, timestamp: Long) =
-        if (coinUid.isCustomCoin && !coinUid.isSafeCoin()) null else marketKit.coinHistoricalPrice(coinUid, currencyCode, timestamp)
+        if (coinUid.isCustomCoin) null else marketKit.coinHistoricalPrice(coinUid, currencyCode, timestamp)
 
     // Posts
 
@@ -341,11 +339,21 @@ class MarketKitWrapper(
         return requestWithAuthToken { marketKit.vaultSingle(address, currencyCode, periodType) }
     }
 
-    fun getTokenEntity(coinUids: List<String>, type: String) = marketKit.getTokenEntity(coinUids, type)
+    // Custom / Safe4 token storage helpers
 
-    fun deletePrice(coinUid: String) {
+    fun getTokenEntity(uids: List<String>, type: String): List<TokenEntity> =
+        marketKit.getTokenEntity(uids, type)
+
+    fun insertTokenEntity(tokenEntity: TokenEntity) =
+        marketKit.insertTokenEntity(tokenEntity)
+
+    fun removeTokenEntity(syncSourceId: String, address: String) =
+        marketKit.removeTokenEntity(syncSourceId, address)
+
+    fun insertCoin(coin: Coin) =
+        marketKit.insertCoin(coin)
+
+    fun deletePrice(coinUid: String) =
         marketKit.deleteCoinPrice(coinUid)
-    }
 
-    fun saveCoinPrice(prices: List<CoinPrice>) = marketKit.saveCoinPrice(prices)
 }

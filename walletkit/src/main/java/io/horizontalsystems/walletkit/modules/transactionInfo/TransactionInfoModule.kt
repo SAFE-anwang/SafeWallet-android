@@ -1,21 +1,17 @@
-package io.horizontalsystems.walletkit.modules.transactionInfo
+﻿package io.horizontalsystems.walletkit.modules.transactionInfo
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-
-import io.horizontalsystems.core.helpers.DateHelper
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.ITransactionsAdapter
-import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.entities.CurrencyValue
 import io.horizontalsystems.walletkit.entities.LastBlockInfo
+import io.horizontalsystems.walletkit.entities.OcpPaymentRecord
 import io.horizontalsystems.walletkit.entities.nft.NftAssetBriefMetadata
 import io.horizontalsystems.walletkit.entities.nft.NftUid
-import io.horizontalsystems.walletkit.entities.OcpPaymentRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
 import io.horizontalsystems.walletkit.modules.transactions.NftMetadataService
-import io.horizontalsystems.walletkit.modules.transactions.TransactionItem
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.marketkit.models.BlockchainType
 
 object TransactionInfoModule {

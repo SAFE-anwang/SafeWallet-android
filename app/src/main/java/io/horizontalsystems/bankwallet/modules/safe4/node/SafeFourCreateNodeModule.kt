@@ -2,17 +2,18 @@ package io.horizontalsystems.bankwallet.modules.safe4.node
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.HSCaution
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.core.isNative
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.HSCaution
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.core.isNative
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.amount.AmountValidator
-import io.horizontalsystems.bankwallet.modules.amount.SendAmountService
+import io.horizontalsystems.bankwallet.entities.toWalletKit
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.amount.AmountValidator
+import io.horizontalsystems.walletkit.modules.amount.SendAmountService
 import io.horizontalsystems.bankwallet.modules.safe4.node.supernode.SafeFourCreateNodeViewModel
-import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmAddressService
-import io.horizontalsystems.bankwallet.modules.xrate.XRateService
+import io.horizontalsystems.walletkit.modules.send.evm.SendEvmAddressService
+import io.horizontalsystems.walletkit.modules.xrate.XRateService
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -35,7 +36,7 @@ class SafeFourCreateNodeModule {
 					wallet.token.type.isNative
 			)
 			val addressService = SendEvmAddressService()
-			addressService.setAddress(Address(adapter.evmKitWrapper.evmKit.receiveAddress.hex))
+			addressService.setAddress(Address(adapter.evmKitWrapper.evmKit.receiveAddress.hex).toWalletKit())
 			val rpcBlockchainSafe4 = adapter.evmKitWrapper.evmKit.blockchain as RpcBlockchainSafe4
 
 			return SafeFourCreateNodeViewModel(wallet, isSuperNode, amountService, addressService, adapter.evmKitWrapper.evmKit, coinMaxAllowedDecimals, xRateService, rpcBlockchainSafe4) as T

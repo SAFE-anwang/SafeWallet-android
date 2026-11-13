@@ -1,6 +1,5 @@
-package io.horizontalsystems.walletkit.modules.market
+﻿package io.horizontalsystems.walletkit.modules.market
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -41,7 +40,8 @@ import io.horizontalsystems.walletkit.modules.market.earn.MarketEarnScreen
 import io.horizontalsystems.walletkit.modules.market.etf.EtfPage
 import io.horizontalsystems.walletkit.modules.market.favorites.MarketFavoritesScreen
 import io.horizontalsystems.walletkit.modules.market.metricspage.MetricsPage
-import io.horizontalsystems.walletkit.modules.market.posts.MarketPostsScreen
+import io.horizontalsystems.walletkit.modules.dapp.DAppFragment2
+import io.horizontalsystems.walletkit.modules.market.safetweets.CoinTweetsScreen
 import io.horizontalsystems.walletkit.modules.market.search.MarketSearchPage
 import io.horizontalsystems.walletkit.modules.market.topcoins.TopCoins
 import io.horizontalsystems.walletkit.modules.market.toppairs.TopPairsScreen
@@ -93,9 +93,9 @@ fun MarketScreen(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column {
-                Crossfade(uiState.marketGlobal, label = "") {
-                    MetricsBoard(navigation, it, uiState.currency)
-                }
+//                Crossfade(uiState.marketGlobal, label = "") {
+//                    MetricsBoard(navigation, it, uiState.currency)
+//                }
                 TabsSection(navigation, tabs, uiState.selectedTab) { tab ->
                     viewModel.onSelect(tab)
                 }
@@ -140,16 +140,14 @@ fun TabsSection(
             .background(ComposeAppTheme.colors.lawrence)
     ) { page ->
         when (tabs[page]) {
-            Tab.Coins -> TopCoins(onCoinClick = { onCoinClick(it, navController) })
+            Tab.Coins -> TopCoins(onCoinClick = { onCoinClick(it, navigation) })
             Tab.Watchlist -> MarketFavoritesScreen(navigation)
             Tab.Earn -> MarketEarnScreen(navigation)
-//            Tab.Posts -> MarketPostsScreen()
             Tab.Platform -> TopPlatforms(navigation)
             Tab.Pairs -> TopPairsScreen()
             Tab.Sectors -> TopSectorsScreen(navigation)
-            MarketModule.Tab.Tweets -> CoinTweetsScreen()
-            MarketModule.Tab.DApp -> DAppFragment2(navigation)
-            Tab.Sectors -> TopSectorsScreen(navigation)
+            Tab.Tweets -> CoinTweetsScreen()
+            Tab.DApp -> DAppFragment2(navigation)
         }
     }
 }

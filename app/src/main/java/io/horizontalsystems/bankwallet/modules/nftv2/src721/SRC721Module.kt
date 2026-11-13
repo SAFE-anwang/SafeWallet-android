@@ -3,12 +3,13 @@ package io.horizontalsystems.bankwallet.modules.nftv2.src721
 import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.core.UnsupportedException
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.core.UnsupportedException
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 
 object SRC721Module {
 
@@ -35,18 +36,18 @@ object SRC721Module {
 
     @Parcelize
     data class Input(
-        val wallet: Wallet
+        val wallet: @RawValue Wallet
     ) : Parcelable
 
     @Parcelize
     data class MintInput(
-        val wallet: Wallet,
+        val wallet: @RawValue Wallet,
         val contract: SRC721ContractInfo
     ) : Parcelable
 
     @Parcelize
     data class EditInput(
-        val wallet: Wallet,
+        val wallet: @RawValue Wallet,
         val contract: SRC721ContractInfo
     ) : Parcelable
 

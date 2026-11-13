@@ -1,10 +1,18 @@
-package io.horizontalsystems.walletkit.modules.market.platform
+﻿package io.horizontalsystems.walletkit.modules.market.platform
 
 import android.util.Log
 import io.horizontalsystems.chartview.ChartViewType
 import io.horizontalsystems.chartview.models.ChartPoint
-
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoinimport io.horizontalsystems.walletkit.core.managers.CurrencyManager import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper import io.horizontalsystems.walletkit.core.stats.StatEvent import io.horizontalsystems.walletkit.core.stats.StatPage import io.horizontalsystems.walletkit.core.stats.stat import io.horizontalsystems.walletkit.core.stats.statPeriod import io.horizontalsystems.walletkit.entities.Currency import io.horizontalsystems.walletkit.modules.chart.AbstractChartService import io.horizontalsystems.walletkit.modules.chart.ChartPointsWrapper import io.horizontalsystems.walletkit.modules.market.topplatforms.Platform
+import io.horizontalsystems.walletkit.core.managers.CurrencyManager
+import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
+import io.horizontalsystems.walletkit.core.stats.StatEvent
+import io.horizontalsystems.walletkit.core.stats.StatPage
+import io.horizontalsystems.walletkit.core.stats.stat
+import io.horizontalsystems.walletkit.core.stats.statPeriod
+import io.horizontalsystems.walletkit.entities.Currency
+import io.horizontalsystems.walletkit.modules.chart.AbstractChartService
+import io.horizontalsystems.walletkit.modules.chart.ChartPointsWrapper
+import io.horizontalsystems.walletkit.modules.market.topplatforms.Platform
 import io.horizontalsystems.marketkit.models.HsPeriodType
 import io.horizontalsystems.marketkit.models.HsTimePeriod
 import retrofit2.HttpException
@@ -35,8 +43,7 @@ class PlatformChartService(
         val mostPeriodSeconds = now - chartStartTime
 
         chartIntervals = HsTimePeriod.values().filter {
-            it.range <= mostPeriodSeconds && (!platform.uid.isSafeCoin() || it.value != "5y")
-            false
+            it.range <= mostPeriodSeconds
         } + listOf<HsTimePeriod?>(null)
 
         super.start()

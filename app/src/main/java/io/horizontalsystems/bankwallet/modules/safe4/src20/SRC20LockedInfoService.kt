@@ -2,9 +2,10 @@ package io.horizontalsystems.bankwallet.modules.safe4.src20
 
 import android.util.Log
 import com.anwang.src20.SRC20LockFactory
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.bankwallet.entities.SRC20LockedInfo
-import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordInfo
+import io.horizontalsystems.bankwallet.entities.toWalletKit
+import io.horizontalsystems.walletkit.modules.safe4.node.LockRecordInfo
 import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordManager
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory
 import io.horizontalsystems.bankwallet.modules.safe4.node.withdraw.WithdrawModule
@@ -101,7 +102,7 @@ class SRC20LockedInfoService(
             }.forEach {
                 if (it != null) {
                     Log.d(TAG, "lock info=$it")
-                    lockRecordDao.insert(it.copy(chainType = chainType))
+                    lockRecordDao.insert(it.copy(chainType = chainType).toWalletKit())
                 }
             }
         } catch (e: Exception) {

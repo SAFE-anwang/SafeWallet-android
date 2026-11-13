@@ -1,8 +1,9 @@
 package io.horizontalsystems.bankwallet.modules.dapp
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.util.Log
 import android.webkit.JavascriptInterface
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import org.json.JSONArray

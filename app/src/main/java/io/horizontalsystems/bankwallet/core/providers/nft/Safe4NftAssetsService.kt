@@ -1,8 +1,9 @@
 package io.horizontalsystems.bankwallet.core.providers.nft
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.managers.APIClient
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.managers.APIClient
 import io.horizontalsystems.bankwallet.modules.nftv2.src721.SRC721Service
 import io.horizontalsystems.bankwallet.modules.nftv2.src721.SRC721Storage
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4

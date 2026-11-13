@@ -22,31 +22,31 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.iconPlaceholder
-import io.horizontalsystems.bankwallet.core.imageUrl
-import io.horizontalsystems.bankwallet.core.shorten
-import io.horizontalsystems.bankwallet.modules.evmfee.Cautions
+import io.horizontalsystems.walletkit.core.iconPlaceholder
+import io.horizontalsystems.walletkit.core.imageUrl
+import io.horizontalsystems.walletkit.core.shorten
+import io.horizontalsystems.walletkit.modules.evmfee.Cautions
 import io.horizontalsystems.bankwallet.modules.fee.FeeCell
 import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmNonceViewModel
-import io.horizontalsystems.bankwallet.modules.sendevmtransaction.AmountValues
 import io.horizontalsystems.bankwallet.modules.sendevmtransaction.SendEvmTransactionViewModel
-import io.horizontalsystems.bankwallet.modules.sendevmtransaction.ValueType
-import io.horizontalsystems.bankwallet.modules.sendevmtransaction.ViewItem
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonSecondaryDefault
-import io.horizontalsystems.bankwallet.ui.compose.components.CellUniversalLawrenceSection
-import io.horizontalsystems.bankwallet.ui.compose.components.CoinImage
-import io.horizontalsystems.bankwallet.ui.compose.components.CoinImageSafe
-import io.horizontalsystems.bankwallet.ui.compose.components.NftIcon
-import io.horizontalsystems.bankwallet.ui.compose.components.RowUniversal
-import io.horizontalsystems.bankwallet.ui.compose.components.TransactionInfoAddressCell
-import io.horizontalsystems.bankwallet.ui.compose.components.TransactionInfoContactCell
-import io.horizontalsystems.bankwallet.ui.compose.components.caption_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.headline2_leah
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead1_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead1_leah
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
-import io.horizontalsystems.bankwallet.ui.helpers.TextHelper
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.AmountValues
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.ValueType
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.ViewItem
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondaryDefault
+import io.horizontalsystems.walletkit.ui.compose.components.CellUniversalLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
+import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
+import io.horizontalsystems.walletkit.ui.compose.components.NftIcon
+import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
+import io.horizontalsystems.walletkit.ui.compose.components.TransactionInfoAddressCell
+import io.horizontalsystems.walletkit.ui.compose.components.TransactionInfoContactCell
+import io.horizontalsystems.walletkit.ui.compose.components.caption_grey
+import io.horizontalsystems.walletkit.ui.compose.components.headline2_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead1_grey
+import io.horizontalsystems.walletkit.ui.compose.components.subhead1_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.ui.helpers.TextHelper
 import io.horizontalsystems.core.helpers.HudHelper
 import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
 import io.horizontalsystems.marketkit.models.Blockchain
@@ -115,7 +115,7 @@ private fun SectionView(viewItems: List<ViewItem>, navController: NavController)
             // TODO::
             is ViewItem.Address -> TransactionInfoAddressCell(item.title, item.address, false, null)
 //            is ViewItem.ContactItem -> TransactionInfoContactCell(item.contact.name)
-            is ViewItem.Input -> TitleValueHex("Input", item.value.shorten(), item.value)
+            is ViewItem.Input -> TitleValueHex(item.title, item.value.shorten(), item.value)
             is ViewItem.TokenItem -> Token(item)
             else -> null
         }

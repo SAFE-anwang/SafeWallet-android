@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.intro
+﻿package io.horizontalsystems.walletkit.modules.intro
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
@@ -21,19 +21,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.BaseActivity
-import io.horizontalsystems.walletkit.modules.main.MainModule
 import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.ui.compose.components.body_grey
-import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryDefault
-import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
 import io.horizontalsystems.walletkit.ui.compose.components.RadialBackground
 import io.horizontalsystems.walletkit.ui.compose.components.SliderIndicator
+import io.horizontalsystems.walletkit.ui.compose.components.body_grey
 import io.horizontalsystems.walletkit.ui.compose.components.title3_leah
-import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import kotlinx.coroutines.launch
 import io.horizontalsystems.walletkit.uiv3.components.controls.HSButton
 

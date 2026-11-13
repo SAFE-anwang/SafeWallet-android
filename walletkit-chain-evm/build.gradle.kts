@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.jetbrains.kotlin.serialization)
@@ -29,10 +29,18 @@ android {
 }
 
 dependencies {
-    api(project(":walletkit"))
+    compileOnly(project(":walletkit"))
 
-    api(libs.kit.ethereum)
+    // Use includeFlat local ethereum kits (matches :app project deps).
+    api(project(":ethereum-kit-android:ethereumkit"))
+    api(project(":ethereum-kit-android:erc20kit"))
+    api(project(":ethereum-kit-android:uniswapkit"))
+    api(project(":ethereum-kit-android:oneinchkit"))
+    api(project(":ethereum-kit-android:nftkit"))
+
+    implementation(libs.kotlinx.coroutines.android)
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactive:${libs.versions.coroutines.get()}")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-rx2:${libs.versions.coroutines.get()}")
 
     testImplementation(libs.junit)
 }
-

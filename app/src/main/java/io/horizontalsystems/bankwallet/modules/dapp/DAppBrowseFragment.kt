@@ -31,21 +31,22 @@ import android.webkit.WebViewClient.ERROR_PROXY_AUTHENTICATION
 import android.webkit.WebViewClient.ERROR_TIMEOUT
 import com.tencent.mmkv.MMKV
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.*
-import io.horizontalsystems.bankwallet.core.slideFromBottom
-import io.horizontalsystems.bankwallet.core.utils.ModuleField
+import io.horizontalsystems.walletkit.core.*
+import io.horizontalsystems.walletkit.core.getInputX
+import io.horizontalsystems.walletkit.core.slideFromBottom
+import io.horizontalsystems.walletkit.core.utils.ModuleField
 import io.horizontalsystems.bankwallet.databinding.FragmentDappBrowseBinding
-import io.horizontalsystems.bankwallet.modules.main.MainModule
-import io.horizontalsystems.bankwallet.modules.sendtokenselect.PrefilledData
+import io.horizontalsystems.walletkit.modules.main.MainModule
+import io.horizontalsystems.walletkit.modules.sendtokenselect.PrefilledData
 import io.horizontalsystems.bankwallet.modules.walletconnect.AuthEvent
 import io.horizontalsystems.bankwallet.modules.walletconnect.SignEvent
-import io.horizontalsystems.bankwallet.modules.walletconnect.WCDelegate
+import io.horizontalsystems.walletkit.modules.walletconnect.WCDelegate
+import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionModule
 import io.horizontalsystems.bankwallet.modules.walletconnect.WCViewModel
-import io.horizontalsystems.bankwallet.modules.walletconnect.list.WalletConnectListModule
-import io.horizontalsystems.bankwallet.modules.walletconnect.list.WalletConnectListViewModel
-import io.horizontalsystems.bankwallet.modules.walletconnect.session.WCSessionModule
-import io.horizontalsystems.bankwallet.modules.walletconnect.session.WCSessionViewModel
-import io.horizontalsystems.bankwallet.ui.extensions.ConfirmationDialog
+import io.horizontalsystems.walletkit.modules.walletconnect.list.WalletConnectListModule
+import io.horizontalsystems.walletkit.modules.walletconnect.list.WalletConnectListViewModel
+import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionViewModel
+import io.horizontalsystems.walletkit.ui.extensions.ConfirmationDialog
 import io.horizontalsystems.core.SingleLiveEvent
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.core.setNavigationResult
@@ -74,7 +75,7 @@ class DAppBrowseFragment: BaseFragment(){
     private var viewModel: WCSessionViewModel? = null
 
     private val walletConnectListViewModel by viewModels<WalletConnectListViewModel> {
-        WalletConnectListModule.Factory()
+        io.horizontalsystems.walletkit.modules.walletconnect.list.WalletConnectListModule.Factory()
     }
 
     private val HISTORY_KEY = "dapp_history"

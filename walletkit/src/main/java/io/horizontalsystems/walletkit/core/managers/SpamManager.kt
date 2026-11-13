@@ -1,16 +1,11 @@
-package io.horizontalsystems.walletkit.core.managers
+﻿package io.horizontalsystems.walletkit.core.managers
 
 import android.util.Log
-
-import io.horizontalsystems.walletkit.core.adapters.EvmTransactionsAdapter
-import io.horizontalsystems.walletkit.core.adapters.StellarTransactionsAdapter
-import io.horizontalsystems.walletkit.core.adapters.TronTransactionsAdapter
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.ILocalStorage
 import io.horizontalsystems.walletkit.core.storage.ScannedTransactionStorage
 import io.horizontalsystems.walletkit.entities.ScannedTransaction
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.TransferEvent
-import io.horizontalsystems.walletkit.entities.TransactionValue
 import io.horizontalsystems.walletkit.modules.contacts.ContactsRepository
 import io.horizontalsystems.walletkit.modules.contacts.model.Contact
 import io.horizontalsystems.walletkit.modules.transactions.TransactionSource
@@ -25,10 +20,6 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 
-import kotlinx.coroutines.reactive.asFlow
-import io.horizontalsystems.ethereumkit.models.Transaction
-import java.math.BigDecimal
-import java.util.concurrent.Executors
 
 class SpamManager(
     private val localStorage: ILocalStorage,
@@ -92,16 +83,19 @@ class SpamManager(
     var hideUploadTx = localStorage.hideUploadTransactions
         private set
 
-    fun isIncomingSpam(transactionValue: TransactionValue): Boolean {
-        return when(transactionValue) {
-            is TransactionValue.CoinValue -> transactionValue.value <= BigDecimal.ZERO
-            else -> false
-        }
-    }
-
     fun updateFilterHideSuspiciousTx(hide: Boolean) {
         localStorage.hideSuspiciousTransactions = hide
         _hideSuspiciousTxStateFlow.value = hide
+    }
+
+    fun updateFilterHideWithdrawTx(hide: Boolean) {
+        localStorage.hideWithdrawTransactions = hide
+        hideWithdrawTx = hide
+    }
+
+    fun updateFilterHideUploadTx(hide: Boolean) {
+        localStorage.hideUploadTransactions = hide
+        hideUploadTx = hide
     }
 
     fun findSpamByAddress(address: String, blockchainType: BlockchainType): ScannedTransaction? {
@@ -114,16 +108,6 @@ class SpamManager(
         }
 
         return scannedTransactionStorage.findSpamByAddress(address)
-    }
-
-    fun updateFilterHideWithdrawTx(hide: Boolean) {
-        localStorage.hideWithdrawTransactions = hide
-        hideWithdrawTx = hide
-    }
-
-    fun updateFilterHideUploadTx(hide: Boolean) {
-        localStorage.hideUploadTransactions = hide
-        hideUploadTx = hide
     }
 
     /**

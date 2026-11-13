@@ -9,6 +9,7 @@ import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.ethereumkit.models.Address as EvmAddress
+import kotlinx.coroutines.rx2.await
 
 class Eip20AddressValidator(val evmSyncSourceManager: EvmSyncSourceManager) {
 
@@ -48,7 +49,7 @@ class Eip20AddressValidator(val evmSyncSourceManager: EvmSyncSourceManager) {
                 syncSource.rpcSource,
                 validContractAddress,
                 method.contractMethod(evmAddress).encodedABI()
-            )
+            ).await()
 
         return !response.contains(1.toByte())
     }

@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.core
+﻿package io.horizontalsystems.walletkit.core
 
 import android.content.Context
 import android.content.SharedPreferences
@@ -13,26 +13,12 @@ import coil.ImageLoaderFactory
 import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
 import coil.decode.SvgDecoder
-
-import com.anwang.safewallet.safekit.netwok.SafeProvider
-import com.tencent.mmkv.MMKV
-import io.horizontalsystems.bitcoincore.managers.ConnectionManager
-import io.horizontalsystems.core.CoreApp
-import io.horizontalsystems.core.ICoreApp
-import io.horizontalsystems.core.security.EncryptionManager
-import io.horizontalsystems.core.security.KeyStoreManager
-import io.horizontalsystems.dapp.core.DAppInitParams
-import io.horizontalsystems.dapp.core.DAppManager
-import io.horizontalsystems.ethereumkit.core.EthereumKit
-import io.horizontalsystems.ethereumkit.models.Chain
-import io.horizontalsystems.ethereumkit.network.EtherscanService
-import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.marketkit.SafeExtend
 import io.horizontalsystems.walletkit.BuildConfig
+import io.horizontalsystems.walletkit.CoreApp
+import io.horizontalsystems.walletkit.ICoreApp
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.factories.AccountFactory
 import io.horizontalsystems.walletkit.core.factories.AdapterFactory
-import io.horizontalsystems.walletkit.core.factories.EvmAccountManagerFactory
 import io.horizontalsystems.walletkit.core.managers.AccountCleaner
 import io.horizontalsystems.walletkit.core.managers.AccountManager
 import io.horizontalsystems.walletkit.core.managers.ActionCompletedDelegate
@@ -55,12 +41,9 @@ import io.horizontalsystems.walletkit.core.managers.LocalStorageManager
 import io.horizontalsystems.walletkit.core.managers.MarketFavoritesManager
 import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.walletkit.core.managers.MigrationManager
-import io.horizontalsystems.walletkit.core.managers.MoneroBirthdayProvider
 import io.horizontalsystems.walletkit.core.managers.MoneroNodeManager
 import io.horizontalsystems.walletkit.core.managers.NetworkManager
-import io.horizontalsystems.walletkit.core.managers.NftAdapterManager
 import io.horizontalsystems.walletkit.core.managers.NftMetadataManager
-import io.horizontalsystems.walletkit.core.managers.NftMetadataSyncer
 import io.horizontalsystems.walletkit.core.managers.NumberFormatter
 import io.horizontalsystems.walletkit.core.managers.PaidActionSettingsManager
 import io.horizontalsystems.walletkit.core.managers.PasskeyManager
@@ -69,35 +52,23 @@ import io.horizontalsystems.walletkit.core.managers.RateAppManager
 import io.horizontalsystems.walletkit.core.managers.RecentAddressManager
 import io.horizontalsystems.walletkit.core.managers.ReleaseNotesManager
 import io.horizontalsystems.walletkit.core.managers.RestoreSettingsManager
-import io.horizontalsystems.walletkit.core.managers.SolanaKitManager
-import io.horizontalsystems.walletkit.core.managers.SolanaRpcSourceManager
-import io.horizontalsystems.walletkit.core.managers.SolanaWalletManager
 import io.horizontalsystems.walletkit.core.managers.SpamManager
-import io.horizontalsystems.walletkit.core.managers.StellarAccountManager
-import io.horizontalsystems.walletkit.core.managers.StellarKitManager
+import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.walletkit.core.managers.SwapTermsManager
 import io.horizontalsystems.walletkit.core.managers.SystemInfoManager
 import io.horizontalsystems.walletkit.core.managers.TermsManager
 import io.horizontalsystems.walletkit.core.managers.TokenAutoEnableManager
-import io.horizontalsystems.walletkit.core.managers.TonAccountManager
-import io.horizontalsystems.walletkit.core.managers.TonConnectManager
-import io.horizontalsystems.walletkit.core.managers.TonKitManager
 import io.horizontalsystems.walletkit.core.managers.TorManager
 import io.horizontalsystems.walletkit.core.managers.TransactionAdapterManager
 import io.horizontalsystems.walletkit.core.managers.UserManager
 import io.horizontalsystems.walletkit.core.managers.WalletActivator
 import io.horizontalsystems.walletkit.core.managers.WalletManager
-import io.horizontalsystems.walletkit.core.managers.WalletRecordWriter
 import io.horizontalsystems.walletkit.core.managers.WalletStorage
 import io.horizontalsystems.walletkit.core.managers.WordsManager
-import io.horizontalsystems.walletkit.core.managers.ZanoKitManager
 import io.horizontalsystems.walletkit.core.managers.ZanoNodeManager
-import io.horizontalsystems.walletkit.core.managers.ZcashBirthdayProvider
 import io.horizontalsystems.walletkit.core.managers.ZcashLightWalletEndpointManager
 import io.horizontalsystems.walletkit.core.managers.StalledSyncWatcher
-import io.horizontalsystems.walletkit.core.providers.AppConfigProvider
 import io.horizontalsystems.walletkit.core.providers.EvmLabelProvider
-import io.horizontalsystems.walletkit.core.providers.FeeRateProvider
 import io.horizontalsystems.walletkit.core.providers.FeeTokenProvider
 import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
 import io.horizontalsystems.walletkit.core.stats.StatsManager
@@ -108,15 +79,10 @@ import io.horizontalsystems.walletkit.core.storage.EnabledWalletsStorage
 import io.horizontalsystems.walletkit.core.storage.EvmSyncSourceStorage
 import io.horizontalsystems.walletkit.core.storage.MoneroNodeStorage
 import io.horizontalsystems.walletkit.core.storage.NftStorage
-import io.horizontalsystems.walletkit.core.storage.RedeemStorage
 import io.horizontalsystems.walletkit.core.storage.RestoreSettingsStorage
 import io.horizontalsystems.walletkit.core.storage.ScannedTransactionStorage
-import io.horizontalsystems.walletkit.core.storage.VpnServerStorage
 import io.horizontalsystems.walletkit.core.storage.ZanoNodeStorage
 import io.horizontalsystems.walletkit.core.storage.ZcashEndpointStorage
-import io.horizontalsystems.walletkit.CoreApp
-import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
-import io.horizontalsystems.walletkit.ICoreApp
 import io.horizontalsystems.walletkit.modules.backuplocal.fullbackup.BackupProvider
 import io.horizontalsystems.walletkit.modules.balance.BalanceViewTypeManager
 import io.horizontalsystems.walletkit.modules.chart.ChartIndicatorManager
@@ -131,36 +97,25 @@ import io.horizontalsystems.walletkit.modules.opencryptopay.OcpProofSubmissionWo
 import io.horizontalsystems.walletkit.modules.pin.PinComponent
 import io.horizontalsystems.walletkit.modules.pin.core.LockGate
 import io.horizontalsystems.walletkit.modules.pin.core.PinDbStorage
-import io.horizontalsystems.walletkit.modules.pin.PinComponent
-import io.horizontalsystems.walletkit.modules.profeatures.ProFeaturesAuthorizationManager
-import io.horizontalsystems.walletkit.modules.profeatures.storage.ProFeaturesStorage
 import io.horizontalsystems.walletkit.modules.roi.RoiManager
-import io.horizontalsystems.walletkit.modules.safe4.node.SuperNodeCacheManager
-import io.horizontalsystems.walletkit.modules.safe4.SafeInfoManager
 import io.horizontalsystems.walletkit.modules.settings.appearance.AppIconService
 import io.horizontalsystems.walletkit.modules.settings.appearance.LaunchScreenService
 import io.horizontalsystems.walletkit.modules.theme.ThemeService
 import io.horizontalsystems.walletkit.modules.theme.ThemeType
-import io.horizontalsystems.walletkit.modules.transactions.TransactionItem
-import io.horizontalsystems.walletkit.modules.txsource.EvmTransactionViewModel.Companion.TRANSACTION_SOURCE
-import io.horizontalsystems.walletkit.modules.walletconnect.handler.WCHandlerEvm
-import io.horizontalsystems.walletkit.modules.walletconnect.IWCWalletRequestHandler
-import io.horizontalsystems.walletkit.modules.walletconnect.stellar.WCHandlerStellar
-import io.horizontalsystems.walletkit.modules.walletconnect.storage.WCSessionStorage
 import io.horizontalsystems.walletkit.modules.walletconnect.WCDelegate
 import io.horizontalsystems.walletkit.modules.walletconnect.WCManager
 import io.horizontalsystems.walletkit.modules.walletconnect.WCSessionManager
-import io.horizontalsystems.walletkit.modules.walletconnect.WCWalletRequestHandler
-import io.horizontalsystems.walletkit.net.ApiKeyUtil
+import io.horizontalsystems.walletkit.modules.walletconnect.IWCWalletRequestHandler
+import io.horizontalsystems.walletkit.modules.walletconnect.storage.WCSessionStorage
 import io.horizontalsystems.walletkit.security.EncryptionManager
 import io.horizontalsystems.walletkit.security.KeyStoreManager
 import io.horizontalsystems.walletkit.widgets.MarketWidgetManager
 import io.horizontalsystems.walletkit.widgets.MarketWidgetRepository
 import io.horizontalsystems.walletkit.widgets.MarketWidgetWorker
+import io.horizontalsystems.dapp.core.DAppInitParams
+import io.horizontalsystems.dapp.core.DAppManager
 import io.horizontalsystems.hdwalletkit.Mnemonic
 import io.horizontalsystems.subscriptions.core.UserSubscriptionManager
-import io.horizontalsystems.marketkit.MarketKit
-import io.horizontalsystems.uniswapkit.TradeManager
 import io.reactivex.plugins.RxJavaPlugins
 import io.horizontalsystems.walletkit.ui.helpers.TextHelper
 import kotlinx.coroutines.CoroutineScope
@@ -174,13 +129,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 import java.security.MessageDigest
-import io.reactivex.schedulers.Schedulers
-import kotlinx.coroutines.reactive.asFlow
-//import org.telegram.messenger.ApplicationLoader
-import java.util.*
-import java.util.concurrent.LinkedBlockingQueue
-import java.util.concurrent.ThreadPoolExecutor
-import java.util.concurrent.TimeUnit
 import java.util.logging.Level
 import java.util.logging.Logger
 import androidx.work.Configuration as WorkConfiguration
@@ -199,8 +147,6 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
         lateinit var restoreSettingsStorage: IRestoreSettingsStorage
         lateinit var currencyManager: CurrencyManager
         lateinit var languageManager: LanguageManager
-        lateinit var vpnServerStorage: VpnServerStorage
-        lateinit var redeemStorage: RedeemStorage
 
         lateinit var blockchainSettingsStorage: BlockchainSettingsStorage
         lateinit var evmSyncSourceStorage: EvmSyncSourceStorage
@@ -251,6 +197,7 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
         lateinit var zcashEndpointStorage: ZcashEndpointStorage
         lateinit var zcashEndpointManager: ZcashLightWalletEndpointManager
         lateinit var nftMetadataManager: NftMetadataManager
+        lateinit var nftStorage: NftStorage
         lateinit var evmLabelManager: EvmLabelManager
         lateinit var baseTokenManager: BaseTokenManager
         lateinit var balanceViewTypeManager: BalanceViewTypeManager
@@ -272,9 +219,6 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
         lateinit var swapProviderInfoManager: SwapProviderInfoManager
         lateinit var privateSendManager: PrivateSendManager
         var trialExpired: Boolean = false
-
-        lateinit var safeProvider: SafeProvider
-        var tmpItemToShow: TransactionRecord? = null
     }
 
     private val coroutineScope = CoroutineScope(Dispatchers.Default)
@@ -310,10 +254,8 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
         RxJavaPlugins.setErrorHandler { e: Throwable? ->
             Log.w("RxJava ErrorHandler", e)
         }
-        MMKV.initialize(this)
 
         instance = this
-
         preferences = PreferenceManager.getDefaultSharedPreferences(applicationContext)
 
         LocalStorageManager(preferences).apply {
@@ -323,10 +265,6 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
             thirdKeyboardStorage = this
             marketStorage = this
         }
-
-        // Initialize Safe4 testnet mode from saved setting
-        Chain.isSafe4TestMode = localStorage.isSafe4TestNet
-        SafeExtend.isSafe4TestNet = localStorage.isSafe4TestNet
 
         paidActionSettingsManager = PaidActionSettingsManager(localStorage)
 
@@ -362,19 +300,8 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
         AppLog.logsDao = appDatabase.logsDao()
 
         accountCleaner = AccountCleaner()
-        val walletRecordWriter = WalletRecordWriter(this)
-        accountManager = AccountManager(accountsStorage, accountCleaner, walletRecordWriter)
+        accountManager = AccountManager(accountsStorage, accountCleaner)
         userManager = UserManager(accountManager)
-
-        // Register crash handler to write uncaught exceptions to file
-        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            walletRecordWriter.writeCrashLog(thread, throwable)
-            defaultHandler?.uncaughtException(thread, throwable)
-        }
-
-        val proFeaturesStorage = ProFeaturesStorage(appDatabase)
-        proFeatureAuthorizationManager = ProFeaturesAuthorizationManager(proFeaturesStorage, accountManager, appConfigProvider)
 
         enabledWalletsStorage = EnabledWalletsStorage(appDatabase)
         walletStorage = WalletStorage(marketKit, enabledWalletsStorage)
@@ -391,8 +318,6 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
         coinManager = CoinManager(marketKit, walletManager)
 
 
-
-        blockchainSettingsStorage = BlockchainSettingsStorage(appDatabase)
 
         wordsManager = WordsManager(Mnemonic())
         networkManager = NetworkManager()
@@ -510,7 +435,7 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
 
         setAppTheme()
 
-        val nftStorage = NftStorage(appDatabase.nftDao(), marketKit)
+        nftStorage = NftStorage(appDatabase.nftDao(), marketKit)
         nftMetadataManager = NftMetadataManager(marketKit, appConfigProvider, nftStorage)
 
         DAppManager.initialize(
@@ -572,20 +497,7 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
         }
-
-        vpnServerStorage = VpnServerStorage(appDatabase)
-        redeemStorage = RedeemStorage(appDatabase)
-
-//        ApplicationLoader.applicationLoaderInstance.init(this)
-//        ApplicationLoader.setLanguage(languageManager.currentLanguage)
-
-        safeProvider = SafeProvider("https://safewallet.anwang.com/")
-        SafeInfoManager.startNet()
-
         startTasks()
-        if (MMKV.defaultMMKV()?.decodeInt(TRANSACTION_SOURCE, -1) == 1) {
-            EtherscanService.isUserProxy = true
-        }
     }
 
     override fun newImageLoader(): ImageLoader {
@@ -677,13 +589,9 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
 
     private fun startTasks() {
         coroutineScope.launch {
-            ApiKeyUtil.initApiKey()
-            EthereumKit.init()
-            walletManager.start(restoreSettingsManager, btcBlockchainManager, evmBlockchainManager, tronKitManager)
+            walletManager.start(restoreSettingsManager, btcBlockchainManager, evmBlockchainManager)
             adapterManager.startAdapterManager()
             marketKit.sync()
-
-            nftMetadataSyncer.start()
             rateAppManager.onAppLaunch()
             pinComponent.initDefaultPinLevel()
             accountManager.clearAccounts()
@@ -804,15 +712,6 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
             delay(3000)
             val migrationManager = MigrationManager(localStorage, termsManager)
             migrationManager.runMigrations()
-        }
-
-        // 等待适配器初始化完成后，预加载超级节点信息到本地缓存数据库
-        coroutineScope.launch {
-            (adapterManager as AdapterManager).adaptersReadyObservable.asFlow().collect { adapters ->
-                if (adapters.isNotEmpty()) {
-                    SuperNodeCacheManager.cacheAllSuperNodes()
-                }
-            }
         }
     }
 }

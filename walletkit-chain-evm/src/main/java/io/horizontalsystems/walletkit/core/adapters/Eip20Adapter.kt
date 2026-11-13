@@ -1,29 +1,18 @@
 package io.horizontalsystems.walletkit.core.adapters
 
 import android.content.Context
-
-import io.horizontalsystems.bankwallet.core.AdapterState
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BalanceData
-import io.horizontalsystems.bankwallet.core.ICoinManager
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
-import io.horizontalsystems.bankwallet.core.managers.EvmLabelManager
-import io.horizontalsystems.bankwallet.entities.transactionrecords.TransactionRecord
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.safe4.src20.SRC20LockedInfoService
-import io.horizontalsystems.bankwallet.modules.safe4.src20.SRCLockManager
+import io.horizontalsystems.walletkit.core.IEip20ApproveAdapter
+import io.horizontalsystems.walletkit.modules.multiswap.sendtransaction.EvmTransactionData
 import io.horizontalsystems.walletkit.core.AdapterState
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.managers.EvmKitManagerRegistry
 import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
 import io.horizontalsystems.walletkit.core.BalanceData
 import io.horizontalsystems.walletkit.core.ICoinManager
-import io.horizontalsystems.walletkit.core.IEip20ApproveAdapter
 import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.walletkit.core.managers.EvmLabelManager
-import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
 import io.horizontalsystems.walletkit.entities.Wallet
-import io.horizontalsystems.walletkit.modules.multiswap.sendtransaction.EvmTransactionData
+import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
 import io.horizontalsystems.erc20kit.core.Erc20Kit
 import io.horizontalsystems.ethereumkit.core.EthereumKit.SyncState
 import io.horizontalsystems.ethereumkit.models.Address
@@ -33,6 +22,8 @@ import io.horizontalsystems.ethereumkit.models.TransactionData
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.reactive.asFlow
+import kotlinx.coroutines.rx2.await
 import kotlinx.coroutines.runBlocking
 import java.math.BigDecimal
 import java.math.BigInteger
@@ -85,13 +76,13 @@ class Eip20Adapter(
         get() = convertToAdapterState(eip20Kit.syncState)
 
     override val balanceStateUpdatedFlow: Flow<Unit>
-        get() = eip20Kit.syncStateFlow.map { }
+        get() = eip20Kit.syncStateFlowable.asFlow().map { }
 
     override val balanceData: BalanceData
-        get() = BalanceData(balanceInBigDecimal(eip20Kit.balance, decimal), balanceInBigDecimal(SRCLockManager.getLockAmount(contractAddress.hex, receiveAddress), decimal))
+        get() = BalanceData(balanceInBigDecimal(eip20Kit.balance, decimal))
 
     override val balanceUpdatedFlow: Flow<Unit>
-        get() = eip20Kit.balanceFlow.map { }
+        get() = eip20Kit.balanceFlowable.asFlow().map { }
 
     // ISendEthereumAdapter
 
@@ -107,8 +98,8 @@ class Eip20Adapter(
     }
 
     suspend fun allowance(spenderAddress: Address, defaultBlockParameter: DefaultBlockParameter): BigDecimal {
-        val allowance = eip20Kit.getAllowanceAsync(spenderAddress, defaultBlockParameter)
-        return scaleDown(allowance.toBigDecimal())
+        val allowance = eip20Kit.getAllowanceAsync(spenderAddress, defaultBlockParameter).await()
+        return scaleDown(BigDecimal(allowance))
     }
 
     fun buildRevokeTransactionData(spenderAddress: Address): TransactionData {

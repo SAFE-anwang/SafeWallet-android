@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.multiswap
+﻿package io.horizontalsystems.walletkit.modules.multiswap
 
 import android.annotation.SuppressLint
 import android.util.Log
@@ -386,16 +386,10 @@ fun SwapScreen(
         onResume = viewModel::onResume,
         onPause = viewModel::onPause,
         bottomPadding = bottomPadding,
-        autofocus = autofocus,
-        onKChart = {
-            viewModel.getToken()?.let {
-                navController.slideFromBottom(R.id.kChartFragment, it)
-            }
-        },
+        autofocus = autofocus
     )
 }
 
-@SuppressLint("BuildListAdds")
 @Composable
 private fun SwapScreenInner(
     uiState: SwapUiState,
@@ -413,7 +407,6 @@ private fun SwapScreenInner(
     onActionCompleted: () -> Unit,
     onEnableTokenIn: suspend () -> Unit,
     navigation: HSNavigation,
-    onKChart: () -> Unit,
     onResume: () -> Unit,
     onPause: () -> Unit,
     bottomPadding: Dp = 0.dp,
@@ -427,29 +420,6 @@ private fun SwapScreenInner(
     }
 
     val quote = uiState.quote
-    val menus = buildList {
-        if (uiState.tokenIn?.coin?.isSafeFour() == true || uiState.tokenOut?.coin?.isSafeFour() == true) {
-            add(
-                MenuItem(
-                    title = TranslatableString.ResString(R.string.KChart),
-                    onClick = {
-                        onKChart.invoke()
-                    }
-                )
-            )
-            add(
-                MenuItem(
-                    title = TranslatableString.ResString(R.string.SwapHistory_Title),
-                    icon = R.drawable.ic_circle_clock_24,
-                    onClick = {
-                        navigateAfterKeyboardClosed {
-                            navigation.slideFromRight(SwapHistoryPage)
-                        }
-                    }
-                )
-            )
-        }
-    }
 
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
@@ -468,7 +438,16 @@ private fun SwapScreenInner(
 
     HSScaffold(
         title = stringResource(R.string.Swap),
-        menuItems = menus,
+        menuItems = listOf(
+            MenuItem(
+                title = TranslatableString.ResString(R.string.SwapHistory_Title),
+                icon = R.drawable.ic_circle_clock_24,
+                onClick = {
+                    navigateAfterKeyboardClosed {
+                        navigation.slideFromRight(SwapHistoryPage)
+                    }
+                }
+            )),
         onBack = onClickClose,
     ) {
         val amountInputFocusRequester = remember { FocusRequester() }

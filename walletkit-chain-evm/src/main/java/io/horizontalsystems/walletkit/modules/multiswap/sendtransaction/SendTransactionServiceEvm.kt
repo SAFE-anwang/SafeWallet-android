@@ -1,101 +1,52 @@
 package io.horizontalsystems.walletkit.modules.multiswap.sendtransaction
 
-import android.util.Log
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-import androidx.navigation.NavController
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.convertedError
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItem
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItemFactory
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinServiceFactory
-import io.horizontalsystems.bankwallet.core.EvmError
-import io.horizontalsystems.bankwallet.core.managers.EvmKitManager
-import io.horizontalsystems.bankwallet.entities.DataState
-import io.horizontalsystems.bankwallet.modules.evmfee.Cautions
-import io.horizontalsystems.bankwallet.modules.evmfee.eip1559.Eip1559FeeSettingsViewModel
-import io.horizontalsystems.bankwallet.modules.evmfee.eip1559.Eip1559GasPriceService
-import io.horizontalsystems.bankwallet.modules.evmfee.Eip1559FeeSettings
-import io.horizontalsystems.bankwallet.modules.evmfee.EvmCommonGasDataService
-import io.horizontalsystems.bankwallet.modules.evmfee.EvmFeeModule
-import io.horizontalsystems.bankwallet.modules.evmfee.EvmFeeService
-import io.horizontalsystems.bankwallet.modules.evmfee.EvmSettingsInput
-import io.horizontalsystems.bankwallet.modules.evmfee.FeeSettingsError
-import io.horizontalsystems.bankwallet.modules.evmfee.IEvmGasPriceService
-import io.horizontalsystems.bankwallet.modules.evmfee.legacy.LegacyFeeSettingsViewModel
-import io.horizontalsystems.bankwallet.modules.evmfee.legacy.LegacyGasPriceService
-import io.horizontalsystems.bankwallet.modules.evmfee.LegacyFeeSettings
-import io.horizontalsystems.bankwallet.modules.evmfee.NumberInputWithButtons
-import io.horizontalsystems.bankwallet.modules.multiswap.ui.DataField
-import io.horizontalsystems.bankwallet.modules.multiswap.ui.DataFieldNonce
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmNonceService
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmNonceViewModel
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmSettingsModule
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmSettingsService
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmSettingsViewModel
-import io.horizontalsystems.bankwallet.modules.send.SendModule
-import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.ui.compose.components.MenuItem
-import io.horizontalsystems.bankwallet.ui.compose.components.VSpacer
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.uiv3.components.HSScaffold
-import io.horizontalsystems.bankwallet.uiv3.components.info.TextBlock
-import io.horizontalsystems.ethereumkit.models.Address
+import io.horizontalsystems.walletkit.core.managers.EvmKitManagerRegistry
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.toHexString
 import io.horizontalsystems.walletkit.core.ethereum.CautionViewItem
 import io.horizontalsystems.walletkit.core.ethereum.CautionViewItemFactory
 import io.horizontalsystems.walletkit.core.ethereum.EvmCoinServiceFactory
 import io.horizontalsystems.walletkit.core.managers.EvmKitManager
-import io.horizontalsystems.walletkit.core.managers.EvmKitManagerRegistry
-import io.horizontalsystems.walletkit.core.toHexString
 import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.walletkit.modules.evmfee.Cautions
-import io.horizontalsystems.walletkit.modules.evmfee.eip1559.Eip1559FeeSettingsViewModel
-import io.horizontalsystems.walletkit.modules.evmfee.eip1559.Eip1559GasPriceService
 import io.horizontalsystems.walletkit.modules.evmfee.Eip1559FeeSettings
 import io.horizontalsystems.walletkit.modules.evmfee.EvmCommonGasDataService
 import io.horizontalsystems.walletkit.modules.evmfee.EvmFeeModule
 import io.horizontalsystems.walletkit.modules.evmfee.EvmFeeService
 import io.horizontalsystems.walletkit.modules.evmfee.IEvmGasPriceService
-import io.horizontalsystems.walletkit.modules.evmfee.legacy.LegacyFeeSettingsViewModel
-import io.horizontalsystems.walletkit.modules.evmfee.legacy.LegacyGasPriceService
 import io.horizontalsystems.walletkit.modules.evmfee.LegacyFeeSettings
 import io.horizontalsystems.walletkit.modules.evmfee.NumberInputWithButtons
+import io.horizontalsystems.walletkit.modules.evmfee.eip1559.Eip1559FeeSettingsViewModel
+import io.horizontalsystems.walletkit.modules.evmfee.eip1559.Eip1559GasPriceService
+import io.horizontalsystems.walletkit.modules.evmfee.legacy.LegacyFeeSettingsViewModel
+import io.horizontalsystems.walletkit.modules.evmfee.legacy.LegacyGasPriceService
 import io.horizontalsystems.walletkit.modules.multiswap.ui.DataField
 import io.horizontalsystems.walletkit.modules.multiswap.ui.DataFieldNonce
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
+import io.horizontalsystems.walletkit.modules.send.SendModule
 import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmNonceService
 import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmNonceViewModel
 import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmSettingsModule
 import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmSettingsService
 import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmSettingsViewModel
-import io.horizontalsystems.walletkit.modules.send.SendModule
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
-import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
+import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
 import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 import io.horizontalsystems.walletkit.uiv3.components.info.TextBlock
+import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.core.LegacyGasPriceProvider
 import io.horizontalsystems.ethereumkit.core.eip1559.Eip1559GasPriceProvider
 import io.horizontalsystems.ethereumkit.decorations.TransactionDecoration
@@ -112,7 +63,7 @@ import kotlinx.coroutines.launch
 import java.math.BigDecimal
 
 class SendTransactionServiceEvm(
-    val blockchainType: BlockchainType,
+    private val blockchainType: BlockchainType,
     initialGasPrice: GasPrice? = null,
     initialNonce: Long? = null,
     minGasPrice: GasPrice? = null,
@@ -173,13 +124,7 @@ class SendTransactionServiceEvm(
         SendTransactionSettingsEvm(null, evmKitWrapper.evmKit.receiveAddress)
     )
     override val sendTransactionSettingsFlow = _sendTransactionSettingsFlow.asStateFlow()
-    override val supportsMevProtection = false/*evmKitWrapper.merkleTransactionAdapter != null*/
-
-    override fun reset(coroutineScope: CoroutineScope) {
-        coroutineScope.launch {
-            settingsService.reset()
-        }
-    }
+    override val supportsMevProtection = evmKitWrapper.merkleTransactionAdapter != null
 
     private var transaction: SendEvmSettingsService.Transaction? = null
     private var feeAmountData: SendModule.AmountData? = null
@@ -262,15 +207,10 @@ class SendTransactionServiceEvm(
 
         when (transactionState) {
             is DataState.Error -> {
-                if (blockchainType is BlockchainType.BinanceSmartChain
-                        && (transactionState.error is FeeSettingsError.InsufficientBalance || transactionState.error.convertedError is EvmError.InsufficientBalanceWithFee)) {
-                    sendable = true
-                } else {
-                    cautions = cautionViewItemFactory.cautionViewItems(
-                            listOf(),
-                            listOf(transactionState.error)
-                    )
-                }
+                cautions = cautionViewItemFactory.cautionViewItems(
+                    listOf(),
+                    listOf(transactionState.error)
+                )
             }
 
             is DataState.Success -> {
@@ -328,7 +268,7 @@ class SendTransactionServiceEvm(
         val nonce = transaction.nonce
 
         val fullTransaction = evmKitWrapper
-            .send(transactionData, gasPrice, gasLimit, nonce, mevProtectionEnabled, transactionData.lockTime)
+            .send(transactionData, gasPrice, gasLimit, nonce, mevProtectionEnabled)
         return SendTransactionResult.Evm(fullTransaction.transaction.hash.toHexString())
     }
 

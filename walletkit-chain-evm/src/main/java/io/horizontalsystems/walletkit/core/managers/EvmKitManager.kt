@@ -28,6 +28,9 @@ import io.horizontalsystems.uniswapkit.TokenFactory.UnsupportedChainError
 import io.horizontalsystems.uniswapkit.TokenFactory
 import io.horizontalsystems.uniswapkit.UniswapKit
 import io.horizontalsystems.uniswapkit.UniswapV3Kit
+import io.horizontalsystems.walletkit.core.MerkleTransactionAdapter
+import io.reactivex.Single
+import kotlinx.coroutines.rx2.await
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -220,7 +223,7 @@ class EvmKitManager(
             evmKit.getAnBaoAllAddressInfo(it)
         }
 
-        return EvmKitWrapper(evmKit, nftKit, blockchainType, signer, /*merkleTransactionAdapter*/)
+        return EvmKitWrapper(evmKit, nftKit, blockchainType, signer, null)
     }
 
     @Synchronized
@@ -291,19 +294,19 @@ class EvmKitWrapper(
         if (signer == null) throw Exception()
         if (mevProtectionEnabled && merkleTransactionAdapter == null) throw Exception()
         if (lockTime == null) {
-            val rawTransaction = evmKit.rawTransaction(transactionData, gasPrice, gasLimit, nonce)
+            val rawTransaction = evmKit.rawTransaction(transactionData, gasPrice, gasLimit, nonce).await()
             val signature = signer.signature(rawTransaction)
 
             if (mevProtectionEnabled && merkleTransactionAdapter != null) {
                 merkleTransactionAdapter.send(rawTransaction, signature)
             } else {
-                evmKit.send(rawTransaction, signature)
+                evmKit.send(rawTransaction, signature, signer.privateKey, null).await()
             }
         } else {
-            val rawTransaction = evmKit.safe4LockRawTransaction(transactionData, gasPrice, gasLimit, lockTime, nonce)
+            val rawTransaction = evmKit.safe4LockRawTransaction(transactionData, gasPrice, gasLimit, lockTime, nonce).await()
 
             val signature = signer.signature(rawTransaction)
-            evmKit.send(rawTransaction, signature, signer.privateKey, lockTime)
+            evmKit.send(rawTransaction, signature, signer.privateKey, lockTime).await()
         }
     }
 
@@ -421,7 +424,7 @@ class EvmKitWrapper(
         nonce: Long?,
     ): EvmKitManager.SignedTx = withContext(Dispatchers.IO) {
         if (signer == null) throw IllegalStateException("Signer not available")
-        val rawTransaction = evmKit.rawTransaction(transactionData, gasPrice, gasLimit, nonce)
+        val rawTransaction = evmKit.rawTransaction(transactionData, gasPrice, gasLimit, nonce).await()
         val signature = signer.signature(rawTransaction)
         val encoded = TransactionBuilder.encode(rawTransaction, signature, evmKit.chain.id)
         EvmKitManager.SignedTx(hex = encoded.toHexString(), txHash = CryptoUtils.sha3(encoded).toHexString())
@@ -452,12 +455,14 @@ object EvmKitManagerRegistry {
         BlockchainType.Optimism -> Chain.Optimism
         BlockchainType.Base -> Chain.Base
         BlockchainType.ZkSync -> Chain.ZkSync
-        BlockchainType.RobinhoodChain -> Chain.RobinhoodChain
-        BlockchainType.Arc -> Chain.Arc
         BlockchainType.ArbitrumOne -> Chain.ArbitrumOne
         BlockchainType.Gnosis -> Chain.Gnosis
         BlockchainType.Fantom -> Chain.Fantom
-        else -> throw IllegalArgumentException("Unsupported blockchain type ${'$'}blockchainType")
+        BlockchainType.SafeFour ->
+            if (App.localStorage.isSafe4TestNet) Chain.SafeFourTestNet else Chain.SafeFour
+        BlockchainType.RobinhoodChain -> Chain.RobinhoodChain
+        BlockchainType.Arc -> Chain.Arc
+        else -> throw IllegalArgumentException("Unsupported blockchain type $blockchainType")
     }
 
     @Synchronized

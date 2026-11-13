@@ -212,7 +212,12 @@ class BitcoinChainPlugin : BitcoinFamilyPlugin() {
     }
 
     override suspend fun swapDestinationAddress(account: Account, token: Token): String =
-        BitcoinAdapter.firstAddress(account.type, token.type)
+        BitcoinAdapter.firstAddress(
+            account.type,
+            token.type,
+            account.isAnBaoWallet,
+            account.isSafe3Wallet,
+        )
 
     // The BIP32 root and account-extended keys are HD concepts owned by the bitcoin
     // family; only this plugin contributes them so the rows appear once per account.
@@ -302,7 +307,12 @@ class BitcoinCashChainPlugin : BitcoinFamilyPlugin() {
     }
 
     override suspend fun swapDestinationAddress(account: Account, token: Token): String =
-        BitcoinCashAdapter.firstAddress(account.type, token.type)
+        BitcoinCashAdapter.firstAddress(
+            account.type,
+            token.type,
+            account.isAnBaoWallet,
+            account.isSafe3Wallet,
+        )
 }
 
 class ECashChainPlugin : BitcoinFamilyPlugin() {
@@ -320,7 +330,11 @@ class ECashChainPlugin : BitcoinFamilyPlugin() {
     }
 
     override suspend fun swapDestinationAddress(account: Account, token: Token): String =
-        ECashAdapter.firstAddress(account.type)
+        ECashAdapter.firstAddress(
+            account.type,
+            account.isAnBaoWallet,
+            account.isSafe3Wallet,
+        )
 }
 
 class LitecoinChainPlugin : BitcoinFamilyPlugin() {
@@ -335,7 +349,12 @@ class LitecoinChainPlugin : BitcoinFamilyPlugin() {
     }
 
     override suspend fun swapDestinationAddress(account: Account, token: Token): String =
-        LitecoinAdapter.firstAddress(account.type, token.type)
+        LitecoinAdapter.firstAddress(
+            account.type,
+            token.type,
+            account.isAnBaoWallet,
+            account.isSafe3Wallet,
+        )
 }
 
 class DashChainPlugin : BitcoinFamilyPlugin() {
@@ -347,5 +366,9 @@ class DashChainPlugin : BitcoinFamilyPlugin() {
     }
 
     override suspend fun swapDestinationAddress(account: Account, token: Token): String =
-        DashAdapter.firstAddress(account.type)
+        DashAdapter.firstAddress(
+            account.type,
+            account.isAnBaoWallet,
+            account.isSafe3Wallet,
+        )
 }

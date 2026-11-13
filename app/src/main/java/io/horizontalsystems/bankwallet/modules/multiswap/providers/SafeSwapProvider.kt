@@ -2,6 +2,7 @@ package io.horizontalsystems.bankwallet.modules.multiswap.providers
 
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.walletkit.modules.multiswap.providers.RiskLevel
 
 object SafeSwapProvider : BaseUniswapProvider() {
     // TODO::

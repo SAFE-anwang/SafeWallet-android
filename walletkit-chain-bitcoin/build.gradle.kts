@@ -1,4 +1,4 @@
-plugins {
+﻿plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.jetbrains.kotlin.serialization)
@@ -29,12 +29,18 @@ android {
 }
 
 dependencies {
-    api(project(":walletkit"))
+    compileOnly(project(":walletkit"))
 
-    api(libs.kit.bitcoin)
+    // Use includeFlat local kits to avoid duplicating JitPack AARs (e.g. dashj-bls).
+    api(project(":bitcoin-kit-android:bitcoincore"))
+    api(project(":bitcoin-kit-android:bitcoinkit"))
+    api(project(":bitcoin-kit-android:dashkit"))
+    api(project(":bitcoin-kit-android:bitcoincashkit"))
+    api(project(":bitcoin-kit-android:litecoinkit"))
+    api(project(":bitcoin-kit-android:ecashkit"))
+    api(project(":bitcoin-kit-android:hodler"))
+    api(project(":bitcoin-kit-android:dogecoinkit"))
     api(libs.kit.fee.rate)
-
-    api(libs.kit.bitcoin)
 
     testImplementation(libs.junit)
 }

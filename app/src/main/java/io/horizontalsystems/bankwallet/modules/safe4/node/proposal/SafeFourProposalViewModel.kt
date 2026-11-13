@@ -4,21 +4,22 @@ import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.viewModelScope
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.ViewModelUiState
-import io.horizontalsystems.bankwallet.core.subscribeIO
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.subscribeIO
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.ethereumkit.models.Address
 import io.reactivex.disposables.CompositeDisposable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 import org.apache.commons.lang3.StringUtils
 import java.math.BigInteger
 
 class SafeFourProposalViewModel(
-        val wallet: Wallet,
+        val wallet: @RawValue Wallet,
         private val nodeService: SafeFourProposalService
 ) : ViewModelUiState<SafeFourProposalModule.SafeFourProposalUiState>()  {
 

@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.ui.compose.components
+﻿package io.horizontalsystems.walletkit.ui.compose.components
 
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,16 +33,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-
-import androidx.navigation.NavController
-import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.walletkit.core.slideFromRightForResult
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.utils.ModuleField
 import io.horizontalsystems.walletkit.entities.Address
 import io.horizontalsystems.walletkit.entities.DataState
-import io.horizontalsystems.walletkit.modules.contacts.ChooseContactFragment
 import io.horizontalsystems.walletkit.modules.qrscanner.QRScannerActivity
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.ui.compose.ColoredTextStyle
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.helpers.TextHelper
@@ -55,9 +50,6 @@ fun FormsInputAddress(
     state: DataState<Address>? = null,
     showStateIcon: Boolean = true,
     textPreprocessor: TextPreprocessor = TextPreprocessorImpl,
-    navController: NavController?,
-    chooseContactEnable: Boolean,
-    blockchainType: BlockchainType?,
     onValueChange: (String) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -168,21 +160,6 @@ fun FormsInputAddress(
                     }
                 )
             } else {
-                if (chooseContactEnable && blockchainType != null) {
-                    ButtonSecondaryCircle(
-                        modifier = Modifier.padding(end = 8.dp),
-                        icon = R.drawable.ic_user_20,
-                        onClick = {
-                            navController?.slideFromRightForResult<ChooseContactFragment.Result>(
-                                R.id.chooseContact,
-                                blockchainType
-                            ) {
-                                val textProcessed = textPreprocessor.process(it.address)
-                                onValueChange.invoke(textProcessed)
-                            }
-                        }
-                    )
-                }
                 val qrScannerLauncher =
                     rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
                         if (result.resultCode == Activity.RESULT_OK) {

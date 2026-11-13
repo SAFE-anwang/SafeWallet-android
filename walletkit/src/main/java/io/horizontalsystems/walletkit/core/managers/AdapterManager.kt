@@ -1,7 +1,6 @@
 package io.horizontalsystems.walletkit.core.managers
 
 import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.walletkit.core.adapters.SafeAdapter
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.factories.AdapterFactory
 import io.horizontalsystems.walletkit.core.IAdapter
@@ -119,7 +118,10 @@ class AdapterManager(
 
     override fun refreshSafeAdapter() {
         coroutineScope.launch {
-            adaptersMap.values.forEach { if (it is SafeAdapter) it.refresh() }
+            adaptersMap
+                .filter { it.key.token.blockchainType == BlockchainType.Safe }
+                .values
+                .forEach { it.refresh() }
         }
     }
 

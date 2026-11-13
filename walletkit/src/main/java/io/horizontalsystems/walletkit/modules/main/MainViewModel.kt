@@ -1,12 +1,10 @@
-package io.horizontalsystems.walletkit.modules.main
+﻿package io.horizontalsystems.walletkit.modules.main
 
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.viewModelScope
-
-import cash.z.ecc.android.sdk.ext.collectWith
-import io.horizontalsystems.core.IPinComponent
-import io.horizontalsystems.walletkit.BuildConfig
+import io.horizontalsystems.walletkit.IPinComponent
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.IAccountManager
@@ -15,32 +13,27 @@ import io.horizontalsystems.walletkit.core.ILocalStorage
 import io.horizontalsystems.walletkit.core.INetworkManager
 import io.horizontalsystems.walletkit.core.IRateAppManager
 import io.horizontalsystems.walletkit.core.ITermsManager
+import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.core.managers.ActionCompletedDelegate
 import io.horizontalsystems.walletkit.core.managers.ActiveAccountState
 import io.horizontalsystems.walletkit.core.managers.DonationShowManager
 import io.horizontalsystems.walletkit.core.managers.ReleaseNotesManager
 import io.horizontalsystems.walletkit.core.managers.WalletEventType
 import io.horizontalsystems.walletkit.core.providers.Translator
-import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
+import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.utils.AddressUriParser
-import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.entities.AddressUri
 import io.horizontalsystems.walletkit.entities.LaunchPage
-import io.horizontalsystems.walletkit.IPinComponent
 import io.horizontalsystems.walletkit.modules.balance.OpenSendTokenSelect
-import io.horizontalsystems.walletkit.modules.coin.CoinFragment
 import io.horizontalsystems.walletkit.modules.coin.CoinPage
 import io.horizontalsystems.walletkit.modules.main.MainModule.MainNavigation
 import io.horizontalsystems.walletkit.modules.market.platform.MarketPlatformPage
-import io.horizontalsystems.walletkit.modules.market.topplatforms.Platform
-import io.horizontalsystems.walletkit.modules.walletconnect.list.WCListFragment
-import io.horizontalsystems.walletkit.modules.walletconnect.list.WCListPage
 import io.horizontalsystems.walletkit.modules.pin.core.LockGate
 import io.horizontalsystems.walletkit.modules.walletconnect.WCManager
 import io.horizontalsystems.walletkit.modules.walletconnect.WCSessionManager
-import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.modules.walletconnect.list.WCListPage
 import io.horizontalsystems.marketkit.models.TokenType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -91,7 +84,7 @@ class MainViewModel(
                 add(MainNavigation.Market)
             }
             add(MainNavigation.Balance)
-            MainNavigation.Safe4,
+            add(MainNavigation.Safe4)
 //            if (swapTabEnabled) {
 //                add(MainNavigation.Swap)
 //            }
@@ -190,7 +183,6 @@ class MainViewModel(
 
         updateSettingsBadge()
         updateTransactionsTabEnabled()
-//        showWhatsNew()
     }
 
     override fun onCleared() {
@@ -331,27 +323,14 @@ class MainViewModel(
                 enabled = true,
             )
         }
-        /*MainNavigation.Transactions -> {
-            MainModule.NavigationViewItem(
-                mainNavItem = item,
-                selected = selected,
-                enabled = transactionsEnabled,
-            )
-        }*/
-        MainNavigation.Safe4 -> {
-            MainModule.NavigationViewItem(
-                mainNavItem = item,
-                selected = selected,
-                enabled = true,
-            )
-        }
-        MainNavigation.Tg -> {
-            MainModule.NavigationViewItem(
-                mainNavItem = item,
-                selected = selected,
-                enabled = true,
-            )
-        }
+
+//        MainNavigation.Transactions -> {
+//            MainModule.NavigationViewItem(
+//                mainNavItem = item,
+//                selected = selected,
+//                enabled = transactionsEnabled,
+//            )
+//        }
 
         MainNavigation.Settings -> {
             MainModule.NavigationViewItem(
@@ -370,13 +349,22 @@ class MainViewModel(
             )
         }
 
-        /*MainNavigation.Swap -> {
+        MainNavigation.Swap -> {
             MainModule.NavigationViewItem(
                 mainNavItem = item,
                 selected = selected,
                 enabled = true,
             )
-        }*/
+        }
+
+        MainNavigation.Safe4,
+        MainNavigation.Tg -> {
+            MainModule.NavigationViewItem(
+                mainNavItem = item,
+                selected = selected,
+                enabled = true,
+            )
+        }
     }
 
     private fun getTabIndexToOpen(): Int {

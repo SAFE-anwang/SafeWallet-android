@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.walletconnect.list.ui
+﻿package io.horizontalsystems.walletkit.modules.walletconnect.list.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,20 +22,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
-
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.slideFromBottom
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
-import io.horizontalsystems.walletkit.modules.theme.ThemeType
 import io.horizontalsystems.walletkit.modules.walletconnect.list.WalletConnectListModule
 import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionModule
 import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionSheet
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.ui.compose.components.BadgeText
-import io.horizontalsystems.walletkit.ui.compose.components.body_leah
-import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
-import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.BadgeText
+import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 
 @Composable
 fun WCSessionCell(

@@ -1,24 +1,6 @@
 package io.horizontalsystems.walletkit.core.adapters
 
 import android.content.Context
-
-import android.util.Log
-import cash.z.ecc.android.sdk.ext.collectWith
-import io.horizontalsystems.bankwallet.core.AdapterState
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BackgroundManager
-import io.horizontalsystems.bankwallet.core.BackgroundManagerState
-import io.horizontalsystems.bankwallet.core.BalanceData
-import io.horizontalsystems.bankwallet.core.IAdapter
-import io.horizontalsystems.bankwallet.core.IBalanceAdapter
-import io.horizontalsystems.bankwallet.core.IReceiveAdapter
-import io.horizontalsystems.bankwallet.core.ISendMoneroAdapter
-import io.horizontalsystems.bankwallet.core.ITransactionsAdapter
-import io.horizontalsystems.bankwallet.core.managers.MoneroNodeManager.MoneroNode
-import io.horizontalsystems.bankwallet.core.managers.RestoreSettings
-import io.horizontalsystems.bankwallet.entities.AccountOrigin
-import io.horizontalsystems.bankwallet.entities.AccountType
-import io.horizontalsystems.bankwallet.entities.Wallet
 import io.horizontalsystems.walletkit.core.AdapterState
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.BackgroundManager
@@ -31,10 +13,10 @@ import io.horizontalsystems.walletkit.core.IMoneroAccountsAdapter
 import io.horizontalsystems.walletkit.core.IReceiveAdapter
 import io.horizontalsystems.walletkit.core.ISendMoneroAdapter
 import io.horizontalsystems.walletkit.core.ITransactionsAdapter
-import io.horizontalsystems.walletkit.core.managers.MoneroNodeManager.MoneroNode
-import io.horizontalsystems.walletkit.core.managers.RestoreSettings
 import io.horizontalsystems.walletkit.core.MoneroAccountInfo
 import io.horizontalsystems.walletkit.core.MoneroUnspentOutput
+import io.horizontalsystems.walletkit.core.managers.MoneroNodeManager.MoneroNode
+import io.horizontalsystems.walletkit.core.managers.RestoreSettings
 import io.horizontalsystems.walletkit.entities.AccountOrigin
 import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.walletkit.entities.Wallet
@@ -51,11 +33,7 @@ import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.withContext
-
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -63,13 +41,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import kotlin.math.pow
 import kotlin.math.roundToInt
 
 class MoneroAdapter(
@@ -87,11 +62,6 @@ class MoneroAdapter(
 
     private val _balanceUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val _balanceStateUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
-
-    private var balance = Balance(0, 0)
-
-    private var retryJob: Job? = null
-    private var retryCount = 0
 
     override var balanceState: AdapterState = kit.syncStateFlow.value.toAdapterState()
 
@@ -159,8 +129,6 @@ class MoneroAdapter(
                 balanceState = it.toAdapterState()
 
                 _balanceStateUpdatedFlow.tryEmit(Unit)
-
-                handleSyncRetry(it)
             }
         }
 
@@ -192,57 +160,16 @@ class MoneroAdapter(
     }
 
     override fun stop() {
-        cancelRetry()
         kit.saveState()
         kit.stop()
         coroutineScope.cancel()
     }
 
     override fun refresh() {
-        cancelRetry()
-        retryCount = 0
         if (kit.syncStateFlow.value is SyncState.NotSynced) {
             kit.stop()
             kit.start()
         }
-    }
-
-    private fun handleSyncRetry(state: SyncState) {
-        when (state) {
-            is SyncState.Synced -> {
-                cancelRetry()
-                retryCount = 0
-            }
-            is SyncState.NotSynced -> {
-                if (state.error is MoneroKit.SyncError.NotStarted) {
-                    return
-                }
-                if (retryCount >= MAX_RETRY_COUNT) {
-                    Log.e(TAG, "Max retry count ($MAX_RETRY_COUNT) reached, giving up", state.error)
-                    return
-                }
-                val delayMs = (RETRY_DELAY_MS * 2.0.pow(retryCount)).toLong()
-                Log.w(TAG, "Sync failed (attempt ${retryCount + 1}/$MAX_RETRY_COUNT), retrying in ${delayMs}ms", state.error)
-                retryJob?.cancel()
-                retryJob = coroutineScope.launch {
-                    delay(delayMs)
-                    retryCount++
-                    if (kit.syncStateFlow.value is SyncState.NotSynced) {
-                        Log.d(TAG, "Retrying Monero sync (attempt ${retryCount})")
-                        kit.stop()
-                        kit.start()
-                    }
-                }
-            }
-            else -> {
-                cancelRetry()
-            }
-        }
-    }
-
-    private fun cancelRetry() {
-        retryJob?.cancel()
-        retryJob = null
     }
 
     override val debugInfo: String
@@ -296,10 +223,7 @@ class MoneroAdapter(
         get() = kit.statusInfo()
 
     companion object {
-        private const val TAG = "MoneroAdapter"
         const val DECIMALS = 12
-        private const val MAX_RETRY_COUNT = 5
-        private const val RETRY_DELAY_MS = 10_000L
 
         fun create(
             context: Context,

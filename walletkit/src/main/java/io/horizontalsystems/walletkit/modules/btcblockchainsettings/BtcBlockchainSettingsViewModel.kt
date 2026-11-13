@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.btcblockchainsettings
+﻿package io.horizontalsystems.walletkit.modules.btcblockchainsettings
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,9 +12,6 @@ import io.horizontalsystems.walletkit.entities.BtcRestoreMode
 import io.horizontalsystems.walletkit.modules.btcblockchainsettings.BtcBlockchainSettingsModule.BlockchainSettingsIcon
 import io.horizontalsystems.walletkit.modules.btcblockchainsettings.BtcBlockchainSettingsModule.ViewItem
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.rx2.asFlow
-import io.horizontalsystems.marketkit.models.BlockchainType
-import io.reactivex.disposables.CompositeDisposable
 
 class BtcBlockchainSettingsViewModel(
     private val service: BtcBlockchainSettingsService
@@ -29,10 +26,8 @@ class BtcBlockchainSettingsViewModel(
     var saveButtonEnabled by mutableStateOf(false)
         private set
 
-    val title: String = service.blockchain.coinName
+    val title: String = service.blockchain.name
     val blockchainIconUrl = service.blockchain.type.imageUrl
-
-    val isSafe = service.blockchain.type == BlockchainType.Safe
 
     init {
         viewModelScope.launch {

@@ -1,4 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.swap.liquidity.list
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -7,16 +8,16 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.AppLogger
-import io.horizontalsystems.bankwallet.core.HSCaution
-import io.horizontalsystems.bankwallet.core.IAccountManager
-import io.horizontalsystems.bankwallet.core.IAdapterManager
-import io.horizontalsystems.bankwallet.core.IWalletStorage
-import io.horizontalsystems.bankwallet.core.managers.MarketKitWrapper
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.HSCaution
+import io.horizontalsystems.walletkit.core.IAccountManager
+import io.horizontalsystems.walletkit.core.IAdapterManager
+import io.horizontalsystems.walletkit.core.IWalletStorage
+import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.amount.AmountValidator
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.amount.AmountValidator
 import io.horizontalsystems.bankwallet.modules.safe4.Safe4Module.getSafeChain
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.LiquidityPair
@@ -193,7 +194,7 @@ class LiquidityListViewModel(
         getAllV3Liquidity()
     }
 
-    private fun getTokenEntity(uids: List<String>, type: String):List<TokenEntity> {
+    private fun loadTokenEntities(uids: List<String>, type: String): List<TokenEntity> {
         return marketKit.getTokenEntity(uids, type)
     }
 
@@ -230,13 +231,13 @@ class LiquidityListViewModel(
         val uids = activeWallets.map { it.coin.uid }
         val uidsEth = activeETHWallets.map { it.coin.uid }
         val uidsSafe4 = activeSafe4Wallets.map { it.coin.uid }
-        val tokenEntityList = getTokenEntity(uids,"binance-smart-chain")
-        val ethTokenEntityList = getTokenEntity(uidsEth,"ethereum")
+        val tokenEntityList = loadTokenEntities(uids,"binance-smart-chain")
+        val ethTokenEntityList = loadTokenEntities(uidsEth,"ethereum")
         val customSafe4Entity = activeSafe4Wallets.filter { it.coin.uid.startsWith("custom-safe4-coin") }
             .map {
                 TokenEntity(it.coin.uid, "safe4-coin", it.token.type.id.split(":")[0], it.decimal, it.coin.uid.substring(it.coin.uid.indexOf(":") + 1))
             }
-        val safe4TokenEntityList = getTokenEntity(uidsSafe4,"safe4-coin") + customSafe4Entity
+        val safe4TokenEntityList = loadTokenEntities(uidsSafe4,"safe4-coin") + customSafe4Entity
 
         liquidityItemsBSC.clear()
         liquidityItemsEth.clear()
@@ -519,13 +520,13 @@ class LiquidityListViewModel(
                 val uidsBSC = activeBSCWallets.map { it.coin.uid }
                 val uidsETH = activeETHWallets.map { it.coin.uid }
                 val uidsSafe4 = activeSafe4Wallets.map { it.coin.uid }
-                val bscTokenEntities = getTokenEntity(uidsBSC, "binance-smart-chain")
-                val ethTokenEntities = getTokenEntity(uidsETH, "ethereum")
+                val bscTokenEntities = loadTokenEntities(uidsBSC, "binance-smart-chain")
+                val ethTokenEntities = loadTokenEntities(uidsETH, "ethereum")
                 val customSafe4Entity = activeSafe4Wallets.filter { it.coin.uid.startsWith("custom-safe4-coin") }
                     .map {
                         TokenEntity(it.coin.uid, "safe4-coin", it.token.type.id.split(":")[0], it.decimal, it.coin.uid.substring(it.coin.uid.indexOf(":") + 1))
                     }
-                val safe4TokenEntities = getTokenEntity(uidsSafe4, "safe4-coin") + customSafe4Entity
+                val safe4TokenEntities = loadTokenEntities(uidsSafe4, "safe4-coin") + customSafe4Entity
 
                 val bscWalletsByAddress = buildAddressWalletMap(bscTokenEntities, activeBSCWallets)
                 val ethWalletsByAddress = buildAddressWalletMap(ethTokenEntities, activeETHWallets)

@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.multiswap.providers
+﻿package io.horizontalsystems.walletkit.modules.multiswap.providers
 
 import io.horizontalsystems.walletkit.core.isEvm
 import io.horizontalsystems.walletkit.modules.multiswap.history.AllBridgeTracker
@@ -11,24 +11,20 @@ object MultiSwapProviderRegistry {
 
     val allProviders: List<IMultiSwapProvider> = listOf(
         // Cross-chain providers
-        OneInchProvider,
-        ThorChainProvider,
-        MayaProvider,
-        AllBridgeProvider,
         USwapProvider(UProvider.Near),
         nearConfidential,
-//        USwapProvider(UProvider.QuickEx),
-//        USwapProvider(UProvider.LetsExchange),
-//        USwapProvider(UProvider.StealthEx),
-//        USwapProvider(UProvider.Exolix),
-//        USwapProvider(UProvider.Cce),
-//        USwapProvider(UProvider.Swapuz),
+        USwapProvider(UProvider.QuickEx),
+        USwapProvider(UProvider.LetsExchange),
+        USwapProvider(UProvider.StealthEx),
+        USwapProvider(UProvider.Exolix),
+        USwapProvider(UProvider.Cce),
+        USwapProvider(UProvider.Swapuz),
         USwapProvider(UProvider.Lizex),
         USwapProvider(UProvider.Bitania),
         USwapProvider(UProvider.XSwap),
         USwapProvider(UProvider.Barter),
         USwapProvider(UProvider.Circle),
-//        USwapProvider(UProvider.Pegasus),
+        USwapProvider(UProvider.Pegasus),
         USwapProvider(UProvider.Jupiter),
         USwapProvider(UProvider.Lifi),
         // Axelar ITS' Stellar leg is a server-built XDR envelope (signed_transaction), so
@@ -37,9 +33,6 @@ object MultiSwapProviderRegistry {
             UProvider.AxelarIts,
             shouldIncludeSourceAddress = { it.blockchainType.isEvm || it.blockchainType == BlockchainType.Stellar },
         ),
-        PancakeSwapV3Provider,
-        UniswapV3Provider,
-        SafeSwapProvider,
         // An XRP payment carries no memo, so an XRP sell can never fund a vault deposit:
         // the vault-settled cards do not offer it.
         USwapProvider(UProvider.ThorChain, supportsSourceToken = { it.blockchainType != BlockchainType.Xrp }),

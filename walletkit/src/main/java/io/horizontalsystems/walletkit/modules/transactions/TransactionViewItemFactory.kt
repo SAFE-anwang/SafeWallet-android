@@ -1,8 +1,5 @@
-package io.horizontalsystems.walletkit.modules.transactions
+﻿package io.horizontalsystems.walletkit.modules.transactions
 
-import com.anwang.utils.Safe4Contract
-import io.horizontalsystems.ethereumkit.core.Safe4Web3jUtils
-import io.horizontalsystems.ethereumkit.core.toHexString
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.ILocalStorage
@@ -10,8 +7,6 @@ import io.horizontalsystems.walletkit.core.adapters.NearTransactionRecord
 import io.horizontalsystems.walletkit.core.adapters.XrpTransactionRecord
 import io.horizontalsystems.walletkit.core.adapters.StellarTransactionRecord
 import io.horizontalsystems.walletkit.core.adapters.TonTransactionRecord
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.ILocalStorage
 import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
@@ -20,6 +15,7 @@ import io.horizontalsystems.walletkit.core.managers.EvmLabelManager
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.core.shorten
 import io.horizontalsystems.walletkit.entities.CurrencyValue
+import io.horizontalsystems.walletkit.entities.TransactionValue
 import io.horizontalsystems.walletkit.entities.nft.NftAssetBriefMetadata
 import io.horizontalsystems.walletkit.entities.nft.NftUid
 import io.horizontalsystems.walletkit.entities.transactionrecords.bitcoin.BitcoinIncomingTransactionRecord
@@ -31,19 +27,17 @@ import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmIncomin
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ExternalContractCallTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.evm.Safe4DepositEvmIncomingTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.evm.Safe4DepositEvmOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.SwapTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.TransferEvent
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.UnknownSwapTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.monero.MoneroIncomingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.monero.MoneroOutgoingTransactionRecord
+import io.horizontalsystems.walletkit.entities.transactionrecords.thorchain.ThorchainIncomingTransactionRecord
+import io.horizontalsystems.walletkit.entities.transactionrecords.thorchain.ThorchainOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.solana.SolanaIncomingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.solana.SolanaOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.solana.SolanaSwapTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.solana.SolanaUnknownTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.thorchain.ThorchainIncomingTransactionRecord
-import io.horizontalsystems.walletkit.entities.transactionrecords.thorchain.ThorchainOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.tron.TronApproveTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.tron.TronContractCallTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.tron.TronExternalContractCallTransactionRecord
@@ -53,16 +47,13 @@ import io.horizontalsystems.walletkit.entities.transactionrecords.tron.TronTrans
 import io.horizontalsystems.walletkit.entities.transactionrecords.zano.ZanoIncomingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.zano.ZanoOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.zcash.ZcashShieldingTransactionRecord
-import io.horizontalsystems.walletkit.entities.TransactionValue
 import io.horizontalsystems.walletkit.modules.contacts.ContactsRepository
 import io.horizontalsystems.walletkit.modules.contacts.model.Contact
-import io.horizontalsystems.walletkit.modules.transactionInfo.ColoredValue
 import io.horizontalsystems.walletkit.modules.transactionInfo.ColorName
-import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.modules.transactionInfo.ColoredValue
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import java.math.BigDecimal
-import java.math.BigInteger
 import java.util.Date
 
 class TransactionViewItemFactory(
@@ -121,8 +112,7 @@ class TransactionViewItemFactory(
                     nftMetadata[value.nftUid]?.previewImageUrl,
                     null,
                     R.drawable.icon_24_nft_placeholder,
-                    rectangle = true,
-                    value.coinUid
+                    rectangle = true
                 )
             }
 
@@ -130,7 +120,7 @@ class TransactionViewItemFactory(
             is TransactionValue.RawValue,
             is TransactionValue.JettonValue,
             is TransactionValue.TokenValue -> {
-                TransactionViewItem.Icon.Regular(value.coinIconUrl, value.alternativeCoinIconUrl, value.coinIconPlaceholder, coinUid = value.coinUid)
+                TransactionViewItem.Icon.Regular(value.coinIconUrl, value.alternativeCoinIconUrl, value.coinIconPlaceholder)
             }
 
             null -> TransactionViewItem.Icon.Regular(null, null, R.drawable.coin_placeholder)
@@ -212,9 +202,7 @@ class TransactionViewItemFactory(
             )
 
             is ContractCallTransactionRecord -> {
-                val isRedeemEvent = record.incomingEvents.filter { it.address == Safe4Contract.Safe3ContractAddr }.isNotEmpty() || record.outgoingEvents.filter { it.address == Safe4Contract.Safe3ContractAddr }.isNotEmpty()
                 val (incomingValues, outgoingValues) = EvmTransactionRecord.combined(record.incomingEvents, record.outgoingEvents)
-                val locked = if ("0x092c8749" == record.transaction.input?.take(4)?.toByteArray().toHexString()) true else null
                 createViewItemFromContractCallTransactionRecord(
                     uid = record.uid,
                     incomingValues = incomingValues,
@@ -227,16 +215,11 @@ class TransactionViewItemFactory(
                     progress = progress,
                     icon = icon,
                     spam = record.spam,
-                    nftMetadata = transactionItem.nftMetadata,
-                    locked = locked,
-                    input = record.transaction.input,
-                    value = record.transaction.value ?: BigInteger.ZERO,
-                    isRedeemEvent = isRedeemEvent
+                    nftMetadata = transactionItem.nftMetadata
                 )
             }
 
             is ExternalContractCallTransactionRecord -> {
-                val isRedeemEvent = record.incomingEvents.filter { it.address == Safe4Contract.Safe3ContractAddr }.isNotEmpty() || record.outgoingEvents.filter { it.address == Safe4Contract.Safe3ContractAddr }.isNotEmpty()
                 val (incomingValues, outgoingValues) = EvmTransactionRecord.combined(record.incomingEvents, record.outgoingEvents)
                 createViewItemFromExternalContractCallTransactionRecord(
                     uid = record.uid,
@@ -249,26 +232,11 @@ class TransactionViewItemFactory(
                     progress = progress,
                     spam = record.spam,
                     icon = icon,
-                    nftMetadata = transactionItem.nftMetadata,
-                    isRedeemEvent = isRedeemEvent
+                    nftMetadata = transactionItem.nftMetadata
                 )
             }
 
             is ContractCreationTransactionRecord -> createViewItemFromContractCreationTransactionRecord(record, progress, icon)
-            is Safe4DepositEvmIncomingTransactionRecord -> {
-                createViewItemFromSafe4EvmIncomingTransactionRecord(
-                        uid = record.uid,
-                        value = record.value,
-                        from = record.from,
-                        blockchainType = record.blockchainType,
-                        timestamp = record.timestamp,
-                        currencyValue = transactionItem.currencyValue,
-                        progress = progress,
-                        spam = record.spam,
-                        icon = icon,
-                        input = record.transaction.input?.toHexString()
-                )
-            }
             is EvmIncomingTransactionRecord -> {
                 createViewItemFromEvmIncomingTransactionRecord(
                     uid = record.uid,
@@ -283,22 +251,6 @@ class TransactionViewItemFactory(
                 )
             }
 
-            is Safe4DepositEvmOutgoingTransactionRecord -> {
-                createViewItemFromSafe4EvmOutgoingTransactionRecord(
-                        uid = record.uid,
-                        value = record.value,
-                        to = record.to,
-                        blockchainType = record.blockchainType,
-                        timestamp = record.timestamp,
-                        sentToSelf = record.sentToSelf,
-                        currencyValue = transactionItem.currencyValue,
-                        progress = progress,
-                        spam = record.spam,
-                        icon = icon,
-                        nftMetadata = transactionItem.nftMetadata,
-                        input = record.transaction.input?.toHexString()
-                )
-            }
             is EvmOutgoingTransactionRecord -> {
                 createViewItemFromEvmOutgoingTransactionRecord(
                     uid = record.uid,
@@ -1124,86 +1076,9 @@ class TransactionViewItemFactory(
         )
     }
 
-
-    private fun createViewItemFromSafe4EvmOutgoingTransactionRecord(
-        uid: String,
-        value: TransactionValue,
-        to: String,
-        blockchainType: BlockchainType,
-        timestamp: Long,
-        sentToSelf: Boolean,
-        currencyValue: CurrencyValue?,
-        progress: Float?,
-        spam: Boolean,
-        icon: TransactionViewItem.Icon?,
-        nftMetadata: Map<NftUid, NftAssetBriefMetadata>,
-        input: String?
-    ): TransactionViewItem {
-        val primaryValue = if (sentToSelf) {
-            ColoredValue(getCoinString(value, true), ColorName.Leah)
-        } else {
-            getColoredValue(value, ColorName.Leah)
-        }
-
-        val secondaryValue = singleValueSecondaryValue(value, currencyValue, nftMetadata)
-        val address = Safe4Web3jUtils.depositDecode(input)?.shorten() ?: mapped(to, blockchainType)
-        return TransactionViewItem(
-            uid = uid,
-            progress = progress,
-            title = Translator.getString(R.string.Transactions_Send),
-            subtitle = Translator.getString(R.string.Transactions_To, address),
-            primaryValue = primaryValue,
-            secondaryValue = secondaryValue,
-            showAmount = showAmount,
-            date = Date(timestamp * 1000),
-            sentToSelf = sentToSelf,
-            spam = spam,
-            icon = icon ?: singleValueIconType(value, nftMetadata),
-            locked = true
-        )
-    }
-
-
-    private fun createViewItemFromSafe4EvmIncomingTransactionRecord(
-            uid: String,
-            value: TransactionValue,
-            from: String,
-            blockchainType: BlockchainType,
-            timestamp: Long,
-            currencyValue: CurrencyValue?,
-            progress: Float?,
-            spam: Boolean,
-            icon: TransactionViewItem.Icon?,
-            input: String?
-    ): TransactionViewItem {
-        val primaryValue = getColoredValue(value, ColorName.Remus)
-        val secondaryValue = currencyValue?.let {
-            getColoredValue(it, ColorName.Grey)
-        }
-
-        val address = Safe4Web3jUtils.depositDecode(input)?.shorten() ?: mapped(from, blockchainType)
-        return TransactionViewItem(
-                uid = uid,
-                progress = progress,
-                title = Translator.getString(R.string.Transactions_Receive),
-                subtitle = Translator.getString(
-                        R.string.Transactions_From,
-                        address
-                ),
-                primaryValue = primaryValue,
-                secondaryValue = secondaryValue,
-                showAmount = showAmount,
-                date = Date(timestamp * 1000),
-                spam = spam,
-                icon = icon ?: singleValueIconType(value),
-                locked = true
-        )
-    }
-
-
-    private fun getColoredValue(value: Any, color: ColorName): ColoredValue =
+    private fun getColoredValue(value: Any, color: ColorName, hideSign: Boolean = false): ColoredValue =
         when (value) {
-            is TransactionValue -> ColoredValue(getCoinString(value), if (value.zeroValue) ColorName.Leah else color)
+            is TransactionValue -> ColoredValue(getCoinString(value, hideSign), if (value.zeroValue) ColorName.Leah else color)
             is CurrencyValue -> ColoredValue(getCurrencyString(value), if (value.value.compareTo(BigDecimal.ZERO) == 0) ColorName.Grey else color)
             else -> ColoredValue(value.toString(), color)
         }
@@ -1271,11 +1146,7 @@ class TransactionViewItemFactory(
         progress: Float?,
         spam: Boolean,
         icon: TransactionViewItem.Icon?,
-        nftMetadata: Map<NftUid, NftAssetBriefMetadata>,
-        locked: Boolean? = null,
-        input: ByteArray? = null,
-        value: BigInteger = BigInteger.ZERO,
-        isRedeemEvent: Boolean = false
+        nftMetadata: Map<NftUid, NftAssetBriefMetadata>
     ): TransactionViewItem {
         val (primaryValue: ColoredValue?, secondaryValue: ColoredValue?) = getValues(incomingValues, outgoingValues, currencyValue, nftMetadata)
         val title = method ?: Translator.getString(R.string.Transactions_ContractCall)
@@ -1285,15 +1156,12 @@ class TransactionViewItemFactory(
             progress = progress,
             title = title,
             subtitle = mapped(contractAddress, blockchainType),
-            primaryValue = if (isRedeemEvent) null else primaryValue,
-            secondaryValue = if (isRedeemEvent) null else secondaryValue,
+            primaryValue = primaryValue,
+            secondaryValue = secondaryValue,
             showAmount = showAmount,
             date = Date(timestamp * 1000),
             spam = spam,
-            icon = icon ?: iconType(blockchainType, incomingValues, outgoingValues, nftMetadata),
-            locked = locked,
-            input = input,
-            vaule = value
+            icon = icon ?: iconType(blockchainType, incomingValues, outgoingValues, nftMetadata)
         )
     }
 
@@ -1308,8 +1176,7 @@ class TransactionViewItemFactory(
         progress: Float?,
         spam: Boolean,
         icon: TransactionViewItem.Icon?,
-        nftMetadata: Map<NftUid, NftAssetBriefMetadata>,
-        isRedeemEvent: Boolean = false
+        nftMetadata: Map<NftUid, NftAssetBriefMetadata>
     ): TransactionViewItem {
 
         val (primaryValue: ColoredValue?, secondaryValue: ColoredValue?) = getValues(
@@ -1322,7 +1189,7 @@ class TransactionViewItemFactory(
         val title: String
         val subTitle: String
         if (outgoingValues.isEmpty()) {
-            title = if (isRedeemEvent) Translator.getString(R.string.Method_Redeem_Available) else Translator.getString(R.string.Transactions_Receive)
+            title = Translator.getString(R.string.Transactions_Receive)
             val addresses = incomingEvents.mapNotNull { it.address }.toSet().toList()
 
             subTitle = if (addresses.size == 1) {
@@ -1342,8 +1209,8 @@ class TransactionViewItemFactory(
             progress = progress,
             title = title,
             subtitle = subTitle,
-            primaryValue = if (isRedeemEvent) null else primaryValue,
-            secondaryValue = if (isRedeemEvent) null else secondaryValue,
+            primaryValue = primaryValue,
+            secondaryValue = secondaryValue,
             showAmount = showAmount,
             date = Date(timestamp * 1000),
             spam = spam,

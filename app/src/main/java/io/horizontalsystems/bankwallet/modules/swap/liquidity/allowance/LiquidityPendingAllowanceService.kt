@@ -1,9 +1,9 @@
 package io.horizontalsystems.bankwallet.modules.swap.liquidity.allowance
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.IAdapterManager
-import io.horizontalsystems.bankwallet.core.adapters.Eip20Adapter
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.ApproveTransactionRecord
+import io.horizontalsystems.walletkit.core.IAdapterManager
+import io.horizontalsystems.walletkit.core.adapters.Eip20Adapter
+import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ApproveTransactionRecord
 import io.horizontalsystems.marketkit.models.Token
 import io.reactivex.Observable
 import io.reactivex.subjects.PublishSubject

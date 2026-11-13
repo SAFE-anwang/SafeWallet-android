@@ -26,4 +26,6 @@ interface INftAdapter {
         tokenId: String,
         value: BigInteger
     ): TransactionData?
+
+    fun updateContractRecords(contractAddress: String, records: List<NftRecord>) {}
 }

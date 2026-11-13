@@ -1,9 +1,8 @@
-package io.horizontalsystems.walletkit.modules.multiswap
+﻿package io.horizontalsystems.walletkit.modules.multiswap
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.IAccountManager
 import io.horizontalsystems.walletkit.core.IAdapterManager
@@ -18,11 +17,10 @@ import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.walletkit.core.managers.RestoreSettings
 import io.horizontalsystems.walletkit.core.managers.SwapTermsManager
 import io.horizontalsystems.walletkit.core.managers.WalletManager
-import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
+import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.supports
-import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.walletkit.entities.Address
 import io.horizontalsystems.walletkit.entities.Currency
@@ -34,11 +32,8 @@ import io.horizontalsystems.walletkit.modules.multiswap.action.ISwapProviderActi
 import io.horizontalsystems.walletkit.modules.multiswap.history.SwapRecordManager
 import io.horizontalsystems.walletkit.modules.multiswap.providers.IMultiSwapProvider
 import io.horizontalsystems.walletkit.modules.multiswap.providers.SwapHelper
-import io.horizontalsystems.walletkit.modules.safe4.kchart.KChartService
-import io.horizontalsystems.walletkit.modules.safe4.kchart.KChartToken
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
-import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
 import kotlinx.coroutines.CancellationException
@@ -629,15 +624,6 @@ class SwapViewModel(
                 autoResolveTokenOut,
             ) as T
         }
-    }
-
-    fun getToken(): KChartToken? {
-        val tokenA = quoteService.getTokenIn()
-        val tokenB = quoteService.getTokenOut()
-        if (tokenA != null && tokenA.type is TokenType.Eip20 && tokenB != null && tokenB.type is TokenType.Eip20) {
-            return KChartToken(tokenA, tokenB)
-        }
-        return null
     }
 }
 

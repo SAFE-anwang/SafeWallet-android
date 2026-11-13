@@ -1,6 +1,6 @@
 package io.horizontalsystems.bankwallet.modules.swap.liquidity
 
-import io.horizontalsystems.bankwallet.core.ILocalStorage
+import io.horizontalsystems.walletkit.core.ILocalStorage
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType

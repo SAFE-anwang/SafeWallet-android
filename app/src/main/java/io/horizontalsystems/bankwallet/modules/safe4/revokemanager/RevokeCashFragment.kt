@@ -25,23 +25,23 @@ import androidx.navigation.navGraphViewModels
 import android.util.Log
 import com.tencent.mmkv.MMKV
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseFragment
-import io.horizontalsystems.bankwallet.core.getInputX
-import io.horizontalsystems.bankwallet.core.requireInput
-import io.horizontalsystems.bankwallet.core.slideFromRight
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseFragment
+import io.horizontalsystems.walletkit.core.getInputX
+import io.horizontalsystems.walletkit.core.requireInput
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.bankwallet.databinding.FragmentRevokeBinding
-import io.horizontalsystems.bankwallet.modules.main.MainModule
+import io.horizontalsystems.walletkit.modules.main.MainModule
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
 import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.EvmKitWrapperHoldingViewModel
 import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.SendEvmConfirmationModule
 import io.horizontalsystems.bankwallet.modules.walletconnect.AuthEvent
 import io.horizontalsystems.bankwallet.modules.walletconnect.SignEvent
 import io.horizontalsystems.bankwallet.modules.walletconnect.WCViewModel
-import io.horizontalsystems.bankwallet.modules.walletconnect.list.WalletConnectListModule
-import io.horizontalsystems.bankwallet.modules.walletconnect.list.WalletConnectListViewModel
-import io.horizontalsystems.bankwallet.modules.walletconnect.session.WCSessionModule
-import io.horizontalsystems.bankwallet.modules.walletconnect.session.WCSessionViewModel
+import io.horizontalsystems.walletkit.modules.walletconnect.list.WalletConnectListModule
+import io.horizontalsystems.walletkit.modules.walletconnect.list.WalletConnectListViewModel
+import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionModule
+import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionViewModel
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.flow.launchIn
@@ -56,7 +56,7 @@ class RevokeCashFragment: BaseFragment() {
 
     private var isConnecting = false
     private val walletConnectListViewModel by viewModels<WalletConnectListViewModel> {
-        WalletConnectListModule.Factory()
+        io.horizontalsystems.walletkit.modules.walletconnect.list.WalletConnectListModule.Factory()
     }
     private var wcSessionViewModel: WCSessionViewModel? = null
 

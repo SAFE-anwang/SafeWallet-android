@@ -80,6 +80,9 @@ dependencies {
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar"))))
 
     // AndroidX Core
+    api(libs.androidx.fragment.ktx)
+    api(libs.androidx.navigation.fragment.ktx)
+
     api(libs.androidx.appcompat)
     api(libs.androidx.constraintlayout)
     implementation(libs.androidx.preference.ktx)
@@ -165,11 +168,11 @@ dependencies {
     api(libs.web3j)
     api(libs.unstoppable.domains)
 
-    // Wallet Kits
-    api(libs.kit.market)
+    // Wallet Kits — use includeFlat local projects (Safe customizations live there)
+    api(project(":market-kit-android:marketkit"))
     api(libs.kit.hd.wallet)
-    api(libs.kit.bitcoin.core)
-    api(libs.kit.hodler)
+    api(project(":bitcoin-kit-android:bitcoincore"))
+    api(project(":bitcoin-kit-android:hodler"))
 
     // BouncyCastle
     api(libs.bouncycastle)

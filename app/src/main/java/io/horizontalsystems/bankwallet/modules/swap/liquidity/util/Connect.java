@@ -9,7 +9,8 @@ import org.web3j.protocol.http.HttpService;
 
 import java.io.IOException;
 
-import io.horizontalsystems.bankwallet.core.App;
+import io.horizontalsystems.bankwallet.core.providers.AppConfigProvider;
+import io.horizontalsystems.walletkit.core.App;
 import io.horizontalsystems.ethereumkit.models.Chain;
 import okhttp3.Credentials;
 import okhttp3.Interceptor;
@@ -25,7 +26,11 @@ public class Connect {
 
     private static final String endpoint = "https://bsc-dataseed.binance.org/";
 
-    private static final String eth_endpoint = "https://mainnet.infura.io/v3/" + App.appConfigProvider.getInfuraProjectId();
+    private static AppConfigProvider appConfig() {
+        return (AppConfigProvider) App.Companion.getAppConfigProvider();
+    }
+
+    private static final String eth_endpoint = "https://mainnet.infura.io/v3/" + appConfig().getInfuraProjectId();
     public static Web3j connect(Chain chain){
         log.info("connect to {}" , endpoint);
         OkHttpClient.Builder builder = HttpService.getOkHttpClientBuilder();
@@ -33,10 +38,10 @@ public class Connect {
             Interceptor headersInterceptor = new Interceptor() {
                 @NonNull
                 @Override
-                public Response intercept(@NonNull Chain chain) throws IOException {
-                    Request.Builder requestBuilder = chain.request().newBuilder();
-                    requestBuilder.header("Authorization", Credentials.basic("", App.appConfigProvider.getInfuraProjectSecret()));
-                    return chain.proceed(requestBuilder.build());
+                public Response intercept(@NonNull okhttp3.Interceptor.Chain okhttpChain) throws IOException {
+                    Request.Builder requestBuilder = okhttpChain.request().newBuilder();
+                    requestBuilder.header("Authorization", Credentials.basic("", appConfig().getInfuraProjectSecret()));
+                    return okhttpChain.proceed(requestBuilder.build());
                 }
             };
             builder.addInterceptor(headersInterceptor);

@@ -7,6 +7,8 @@ import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.dapp.core.HSDAppRequest
 import io.horizontalsystems.dapp.core.HSDAppVerification
 import io.horizontalsystems.marketkit.models.BlockchainType
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 
 object WCSessionModule {
@@ -30,7 +32,8 @@ object WCSessionModule {
     }
 
     @Serializable
-    data class Input(val sessionTopic: String)
+    @Parcelize
+    data class Input(val sessionTopic: String) : Parcelable
 }
 
 enum class WCButtonState(val visible: Boolean, val enabled: Boolean) {

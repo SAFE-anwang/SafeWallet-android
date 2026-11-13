@@ -1,18 +1,6 @@
 package io.horizontalsystems.walletkit.modules.sendevmtransaction
 
-import io.horizontalsystems.bankwallet.core.badge
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinServiceFactory
-import io.horizontalsystems.bankwallet.core.managers.EvmLabelManager
-import io.horizontalsystems.bankwallet.core.providers.Translator
-import io.horizontalsystems.bankwallet.core.stats.StatSection
-import io.horizontalsystems.bankwallet.entities.isMaxValue
-import io.horizontalsystems.bankwallet.modules.contacts.ContactsRepository
-import io.horizontalsystems.bankwallet.modules.contacts.model.Contact
-import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
-import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData.AdditionalInfo
-import io.horizontalsystems.bankwallet.modules.send.SendModule
-import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.core.toHexString
+import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.badge
 import io.horizontalsystems.walletkit.core.ethereum.EvmCoinServiceFactory
 import io.horizontalsystems.walletkit.core.managers.EvmLabelManager
@@ -20,10 +8,9 @@ import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.entities.isMaxValue
 import io.horizontalsystems.walletkit.modules.contacts.ContactsRepository
 import io.horizontalsystems.walletkit.modules.contacts.model.Contact
+import io.horizontalsystems.walletkit.modules.send.SendModule
 import io.horizontalsystems.walletkit.modules.send.evm.SendEvmData
 import io.horizontalsystems.walletkit.modules.send.evm.SendEvmData.AdditionalInfo
-import io.horizontalsystems.walletkit.modules.send.SendModule
-import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.toHexString
 import io.horizontalsystems.erc20kit.decorations.ApproveEip20Decoration
 import io.horizontalsystems.erc20kit.decorations.OutgoingEip20Decoration
@@ -166,12 +153,6 @@ class SendEvmTransactionViewItemFactory(
                     contact?.name
                 )
             )
-
-            /*contact?.let {
-                add(
-                        ViewItem.ContactItem(it)
-                )
-            }*/
         }
 
         sections.add(SectionViewItem(viewItems))
@@ -205,11 +186,6 @@ class SendEvmTransactionViewItemFactory(
                     contact?.name
                 )
             )
-            /*contact?.let {
-                otherViewItems.add(
-                        ViewItem.ContactItem(it)
-                )
-            }*/
         }
 
         when (amountIn) {
@@ -334,11 +310,6 @@ class SendEvmTransactionViewItemFactory(
                 contact?.name
             )
         )
-        /*contact?.let {
-            viewItems.add(
-                    ViewItem.ContactItem(it)
-            )
-        }*/
 
         return listOf(SectionViewItem(viewItems))
     }
@@ -384,11 +355,6 @@ class SendEvmTransactionViewItemFactory(
                     contact?.name
                 )
             )
-            /*contact?.let {
-                add(
-                        ViewItem.ContactItem(it)
-                )
-            }*/
         }
 
         return listOf(SectionViewItem(viewItems))
@@ -418,15 +384,6 @@ class SendEvmTransactionViewItemFactory(
                     contact?.name
                 )
             )
-            /*contact?.let {
-                add(
-                    ViewItem.ContactItem(it)
-                )
-            }*/
-
-            methodName?.let {
-                add(ViewItem.Value(Translator.getString(R.string.Send_Confirmation_Method), it, ValueType.Regular))
-            }
 
             add(ViewItem.Input("Input", transactionData.input.toHexString()))
         }
@@ -456,11 +413,6 @@ class SendEvmTransactionViewItemFactory(
                     contact?.name
                 )
             )
-            /*contact?.let {
-                add(
-                        ViewItem.ContactItem(it)
-                )
-            }*/
         }
 
         return listOf(
@@ -536,58 +488,5 @@ class SendEvmTransactionViewItemFactory(
         )
 }
 
-data class SectionViewItem(
-    val viewItems: List<ViewItem>
-)
-
-sealed class ViewItem {
-    class Subhead(val title: String, val value: String, val iconRes: Int? = null) : ViewItem()
-    class Value(
-        val title: String,
-        val value: String,
-        val type: ValueType,
-    ) : ViewItem()
-
-    /*class ValueMulti(
-            val title: String,
-            val primaryValue: String,
-            val secondaryValue: String,
-            val type: ValueType,
-    ) : ViewItem()*/
-
-    class AmountMulti(
-            val amounts: List<AmountValues>,
-            val type: ValueType,
-            val token: Token
-    ) : ViewItem()
-
-    class Amount(
-        val fiatAmount: String?,
-        val coinAmount: String,
-        val type: ValueType,
-        val token: Token,
-        val isSafe: Boolean = false
-    ) : ViewItem()
-
-    class AmountWithTitle(
-        val fiatAmount: String?,
-        val coinAmount: String,
-        val type: ValueType,
-        val token: Token,
-        val title: String,
-        val badge: String?
-    ) : ViewItem()
-
-    class NftAmount(
-        val iconUrl: String?,
-        val amount: String,
-        val type: ValueType,
-    ) : ViewItem()
-
-    class Address(val title: String, val address: String, val contact: String? = null) : ViewItem()
-    class Input(val title: String, val value: String) : ViewItem()
-    class TokenItem(val token: Token) : ViewItem()
-    class Fee(val networkFee: SendModule.AmountData) : ViewItem()
-}
 
 

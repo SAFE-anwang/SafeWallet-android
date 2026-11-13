@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.entities
+﻿package io.horizontalsystems.walletkit.entities
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -15,10 +15,10 @@ enum class LaunchPage(@StringRes val titleRes: Int, @DrawableRes val iconRes: In
     Balance(R.string.SettingsLaunchScreen_Balance, R.drawable.ic_wallet_20),
     @SerializedName("market")
     Market(R.string.SettingsLaunchScreen_MarketOverview, R.drawable.ic_market_20),
-    @SerializedName("safe")
-    SAFE(R.string.SettingsLaunchScreen_Safe, R.drawable.ic_safe_20),
     @SerializedName("watchlist")
-    Watchlist(R.string.SettingsLaunchScreen_Watchlist, R.drawable.ic_star_20);
+    Watchlist(R.string.SettingsLaunchScreen_Watchlist, R.drawable.ic_star_20),
+    @SerializedName("safe")
+    SAFE(R.string.SettingsLaunchScreen_Balance, R.drawable.ic_wallet_20);
 
     override val title: TranslatableString
         get() = TranslatableString.ResString(titleRes)

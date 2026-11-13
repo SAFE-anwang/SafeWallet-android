@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.multiswap
+﻿package io.horizontalsystems.walletkit.modules.multiswap
 
 import android.icu.text.MeasureFormat
 import android.icu.util.Measure
@@ -26,22 +26,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-
-import androidx.navigation.NavController
-import io.horizontalsystems.core.helpers.HudHelper
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.WatchAccountException
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.badge
-import io.horizontalsystems.walletkit.core.BaseComposeFragment
 import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
-import io.horizontalsystems.walletkit.core.setNavigationResultX
-import io.horizontalsystems.walletkit.core.slideFromBottom
-import io.horizontalsystems.walletkit.core.slideFromRight
-import io.horizontalsystems.walletkit.core.slideFromRightForResult
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.entities.Address
 import io.horizontalsystems.walletkit.entities.CoinValue
@@ -49,14 +40,11 @@ import io.horizontalsystems.walletkit.entities.Currency
 import io.horizontalsystems.walletkit.entities.CurrencyValue
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.confirm.ConfirmTransactionScreen
-import io.horizontalsystems.walletkit.modules.confirm.ErrorBottomSheet
 import io.horizontalsystems.walletkit.modules.confirm.ErrorSheet
 import io.horizontalsystems.walletkit.modules.evmfee.ButtonsGroupWithShade
 import io.horizontalsystems.walletkit.modules.evmfee.Cautions
 import io.horizontalsystems.walletkit.modules.multiswap.providers.SwapProviderType
-import io.horizontalsystems.walletkit.modules.multiswap.settings.SwapSettingsRecipientFragment
 import io.horizontalsystems.walletkit.modules.multiswap.settings.SwapSettingsRecipientPage
-import io.horizontalsystems.walletkit.modules.multiswap.settings.SwapSettingsSlippageFragment
 import io.horizontalsystems.walletkit.modules.multiswap.settings.SwapSettingsSlippagePage
 import io.horizontalsystems.walletkit.modules.multiswap.settings.SwapTransactionNonceSettingsPage
 import io.horizontalsystems.walletkit.modules.multiswap.settings.SwapTransactionSettingsPage
@@ -64,32 +52,19 @@ import io.horizontalsystems.walletkit.modules.multiswap.ui.DataFieldFee
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.modules.nav3.LocalResultEventBus
-import io.horizontalsystems.walletkit.modules.premium.DefenseSystemFeatureDialog.Input
-import io.horizontalsystems.walletkit.modules.premium.PremiumFeature
 import io.horizontalsystems.walletkit.modules.usersubscription.BuySubscriptionHavHostPage
-import io.horizontalsystems.walletkit.R
-import io.horizontalsystems.walletkit.R.id.defenseSystemFeatureDialog
-import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryDefault
-import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
-import io.horizontalsystems.walletkit.ui.compose.components.HFillSpacer
-import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
 import io.horizontalsystems.walletkit.ui.compose.components.HsImageCircle
-import io.horizontalsystems.walletkit.ui.compose.components.HSpacer
 import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
-import io.horizontalsystems.walletkit.ui.compose.components.rememberAsyncAction
-import io.horizontalsystems.walletkit.ui.compose.components.subhead1_leah
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
-import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.rememberAsyncAction
 import io.horizontalsystems.walletkit.ui.helpers.TextHelper
 import io.horizontalsystems.walletkit.uiv3.components.AlertCard
 import io.horizontalsystems.walletkit.uiv3.components.AlertFormat
 import io.horizontalsystems.walletkit.uiv3.components.AlertType
+import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 import io.horizontalsystems.walletkit.uiv3.components.cards.CardsErrorMessageDefault
 import io.horizontalsystems.walletkit.uiv3.components.cell.CellMiddleInfo
 import io.horizontalsystems.walletkit.uiv3.components.cell.CellPrimary
@@ -100,7 +75,6 @@ import io.horizontalsystems.walletkit.uiv3.components.controls.ButtonConfig
 import io.horizontalsystems.walletkit.uiv3.components.controls.ButtonSize
 import io.horizontalsystems.walletkit.uiv3.components.controls.ButtonStyle
 import io.horizontalsystems.walletkit.uiv3.components.controls.ButtonVariant
-import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
 import io.horizontalsystems.walletkit.uiv3.components.info.TextBlock
 import io.horizontalsystems.walletkit.uiv3.components.section.SectionHeader
 import io.horizontalsystems.marketkit.models.Token
@@ -314,8 +288,6 @@ private fun SwapConfirmInternal(
                         }
                     },
                 )
-                VSpacer(height = 12.dp)
-                subhead1_leah(text = "${stringResource(R.string.qutoe_expire_hint)} ${uiState.expiresIn}")
             }
         }
     ) {
@@ -489,7 +461,6 @@ fun TokenRow(
 ) = TokenRowPure(
     fiatAmount,
     currency,
-    token.coin.uid,
     token.coin.code,
     token.coin.imageUrl,
     token.coin.alternativeImageUrl,
@@ -502,7 +473,6 @@ fun TokenRow(
 fun TokenRowPure(
     fiatAmount: BigDecimal?,
     currency: Currency,
-    uid: String,
     title: String,
     imageUrl: String?,
     alternativeImageUrl: String?,
@@ -512,10 +482,11 @@ fun TokenRowPure(
 ) {
     CellPrimary(
         left = {
-            CoinImageSafe(
-                uid = uid,
-                iconUrl = imageUrl,
-                placeholder = imagePlaceholder,
+            HsImageCircle(
+                modifier = Modifier.size(32.dp),
+                url = imageUrl,
+                alternativeUrl = alternativeImageUrl,
+                placeholder = imagePlaceholder
             )
         },
         middle = {

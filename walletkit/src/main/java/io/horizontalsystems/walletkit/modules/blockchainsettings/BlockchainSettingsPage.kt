@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.blockchainsettings
+﻿package io.horizontalsystems.walletkit.modules.blockchainsettings
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
-import androidx.compose.material.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -69,8 +68,6 @@ private fun BlockchainSettingsScreen(
                 otherChains = viewModel.otherChains,
                 navigation = navigation
             )
-            VSpacer(32.dp)
-            Safe4TestNetToggle(viewModel)
             VSpacer(44.dp)
         }
     }
@@ -123,36 +120,6 @@ private fun onClick(
 }
 
 @Composable
-private fun Safe4TestNetToggle(viewModel: BlockchainSettingsViewModel) {
-    val checked = viewModel.isSafe4TestNet
-    CellUniversalLawrenceSection(
-        listOf {
-            RowUniversal(
-                modifier = Modifier.padding(horizontal = 16.dp),
-                onClick = { viewModel.isSafe4TestNet = !checked }
-            ) {
-                Icon(
-                    modifier = Modifier.size(24.dp),
-                    painter = painterResource(id = R.drawable.ic_blocks_20),
-                    contentDescription = null,
-                    tint = ComposeAppTheme.colors.grey
-                )
-                body_leah(
-                    text = stringResource(R.string.Safe4_TestNet_Title),
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
-                Spacer(Modifier.weight(1f))
-                Switch(
-                    checked = checked,
-                    onCheckedChange = null
-                )
-            }
-        }
-    )
-}
-
-@Composable
 private fun BlockchainSettingCell(
     item: BlockchainSettingsModule.BlockchainViewItem,
     onClick: () -> Unit
@@ -160,10 +127,16 @@ private fun BlockchainSettingCell(
     RowUniversal(
         onClick = onClick
     ) {
-        CoinImageSafe(
-            uid = item.blockchainItem.blockchain.uid,
-            iconUrl = item.imageUrl,
-            placeholder = R.drawable.ic_platform_placeholder_32
+        Image(
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .size(32.dp)
+                .clip(RoundedCornerShape(8.dp)),
+            painter = rememberAsyncImagePainter(
+                model = item.imageUrl,
+                error = painterResource(R.drawable.ic_platform_placeholder_32)
+            ),
+            contentDescription = null,
         )
         Column(modifier = Modifier.weight(1f)) {
             body_leah(text = item.title)

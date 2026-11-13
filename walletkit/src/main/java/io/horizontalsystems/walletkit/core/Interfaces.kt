@@ -1,21 +1,12 @@
 package io.horizontalsystems.walletkit.core
 
 import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 
-import com.tonapps.wallet.data.core.entity.SendRequestEntity
-import io.horizontalsystems.bitcoincore.core.IPluginData
-import io.horizontalsystems.bitcoincore.models.SignedRawTransaction
-import io.horizontalsystems.bitcoincore.storage.UnspentOutputInfo
-import io.horizontalsystems.bitcoincore.storage.UtxoFilters
-import io.horizontalsystems.ethereumkit.models.Address
-import io.horizontalsystems.ethereumkit.models.TransactionData
 import io.horizontalsystems.hdwalletkit.Language
-import io.horizontalsystems.walletkit.core.adapters.BitcoinFeeInfo
-import io.horizontalsystems.walletkit.core.adapters.zcash.ZcashAdapter
 import io.horizontalsystems.walletkit.core.managers.ActiveAccountState
-import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.walletkit.core.managers.MiniAppRegisterService.RegisterAppResponse
 import io.horizontalsystems.walletkit.core.managers.ServiceWCWhitelist
 import io.horizontalsystems.walletkit.core.providers.FeeRates
@@ -30,8 +21,6 @@ import io.horizontalsystems.walletkit.entities.LaunchPage
 import io.horizontalsystems.walletkit.entities.RestoreSettingRecord
 import io.horizontalsystems.walletkit.entities.SimulateFailSwapMode
 import io.horizontalsystems.walletkit.entities.SyncMode
-import io.horizontalsystems.walletkit.entities.TransactionDataSortMode
-import io.horizontalsystems.walletkit.entities.transactionrecords.bitcoin.BitcoinTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.modules.amount.AmountInputType
@@ -55,9 +44,6 @@ import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.HsTimePeriod
 import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenQuery
-import io.horizontalsystems.tronkit.models.Contract
-import io.horizontalsystems.tronkit.network.CreatedTransaction
-import io.horizontalsystems.tronkit.transaction.Fee
 import io.horizontalsystems.hodler.LockTimeInterval
 import io.horizontalsystems.marketkit.models.*
 import io.reactivex.Flowable
@@ -415,12 +401,13 @@ interface IReceiveAdapter {
     }
 }
 
+@Parcelize
 @kotlinx.serialization.Serializable
 data class UsedAddress(
     val index: Int,
     val address: String,
     val explorerUrl: String
-): Parcelable
+) : Parcelable
 
 interface ISendDashAdapter {
     fun availableBalance(address: String?): BigDecimal
@@ -660,13 +647,7 @@ interface ITermsManager {
     fun broadcastTermsAccepted(accepted: Boolean)
 }
 
-sealed class FeeRatePriority(val titleRes: Int) {
-    object LOW : FeeRatePriority(R.string.Send_TxSpeed_Low)
-    object RECOMMENDED : FeeRatePriority(R.string.Send_TxSpeed_Recommended)
-    object HIGH : FeeRatePriority(R.string.Send_TxSpeed_High)
 
-    class Custom(val value: Long) : FeeRatePriority(R.string.Send_TxSpeed_Custom)
-}
 interface Clearable {
     fun clear()
 }

@@ -17,6 +17,7 @@ import io.horizontalsystems.tonkit.models.Event
 import io.horizontalsystems.tonkit.models.Jetton
 import java.math.BigDecimal
 import java.math.BigInteger
+import kotlin.math.absoluteValue
 
 class TonTransactionConverter(
     private val address: Address,
@@ -40,7 +41,17 @@ class TonTransactionConverter(
 
         return TonTransactionRecord(
             source,
-            event.essentials(), baseToken, actions)
+            TonEventInfo(
+                id = event.id,
+                lt = event.lt,
+                timestamp = event.timestamp,
+                scam = event.scam,
+                inProgress = event.inProgress,
+                extra = event.extra.absoluteValue,
+            ),
+            baseToken,
+            actions,
+        )
     }
 
     private fun convertAmount(amount: BigInteger, decimal: Int, negative: Boolean): BigDecimal {

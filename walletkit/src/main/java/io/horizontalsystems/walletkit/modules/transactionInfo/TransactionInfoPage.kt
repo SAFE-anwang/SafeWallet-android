@@ -1,4 +1,4 @@
-package io.horizontalsystems.walletkit.modules.transactionInfo
+﻿package io.horizontalsystems.walletkit.modules.transactionInfo
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -48,7 +48,7 @@ data object TransactionInfoPage : HSPage() {
 
     @Composable
     override fun GetContent(navigation: HSNavigation) {
-        val transactionRecord = remember { App.tmpItemToShow }
+        val transactionRecord = remember { TransactionInfoPayload.record }
         if (transactionRecord == null) {
             navigation.removeLastUntil(TransactionInfoPage::class, true)
             return
@@ -139,7 +139,6 @@ fun TransactionInfoSection(
                     is TransactionInfoViewItem.Amount -> {
                         add {
                             TransactionAmountCell(
-                                coinUid = viewItem.coinUid,
                                 amountType = viewItem.amountType,
                                 fiatAmount = viewItem.fiatValue,
                                 coinAmount = viewItem.coinValue,

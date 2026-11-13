@@ -106,7 +106,7 @@ class MainActivity : BaseActivity() {
         }
 
         viewModel.navigateToMainLiveData.observe(this) {
-            if (it) {
+            if (it != null) {
                 navController.popBackStack(navController.graph.startDestinationId, false)
                 viewModel.onNavigatedToMain()
             }
@@ -144,41 +144,11 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        viewModel.tcSendRequest.observe(this) { request ->
-            if (request != null) {
-                navController.slideFromBottom(R.id.tcSendRequestFragment)
-            }
-        }
-
-        viewModel.tcDappRequest.observe(this) { request ->
-            if (request != null) {
-                navController.slideFromBottomForResult<TonConnectNewFragment.Result>(
-                    R.id.tcNewFragment,
-                    request.dAppRequest
-                ) { result ->
-                    if (request.closeAppOnResult) {
-                        if (result.approved) {
-                            //Need delay to get connected before closing activity
-                            closeAfterDelay()
-                        } else {
-                            finish()
-                        }
-                    }
-                }
-                viewModel.onTcDappRequestHandled()
-            }
-        }
-
         viewModel.setIntent(intent)
 
         pinLockComposeView.setContent {
             ComposeAppTheme {
-                PinUnlock(
-                    showPinLockScreen = showPinLockScreen,
-                    onSuccess = {
-                        showPinLockScreen = false
-                    }
-                )
+                PinUnlock(isLocked = showPinLockScreen)
             }
         }
 
@@ -276,9 +246,8 @@ class MainActivity : BaseActivity() {
         KeyStoreActivity.startForUserAuthentication(this)
         finish()
     } catch (e: MainScreenValidationError.Welcome) {
-        KeystoreAuthLogger.info("MainAct", "validate() → Welcome | redirect to IntroActivity")
-        IntroActivity.start(this)
-        finish()
+        // Intro is hosted inside MainFragment → Nav3(EntryPage); do not leave MainActivity.
+        KeystoreAuthLogger.info("MainAct", "validate() → Welcome | staying on MainFragment/Nav3 intro")
     } catch (e: MainScreenValidationError.KeystoreRuntimeException) {
         KeystoreAuthLogger.error("MainAct", "validate() → KeystoreRuntimeException | showing Toast & finishing")
         Toast.makeText(this, R.string.Alert_KeystoreAuthFailedDescription, Toast.LENGTH_LONG).show()

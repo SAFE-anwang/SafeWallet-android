@@ -1,6 +1,13 @@
 package io.horizontalsystems.bankwallet
 
+import com.anwang.safewallet.safekit.netwok.SafeProvider
+import io.horizontalsystems.bankwallet.core.AppBankWalletServices
+import io.horizontalsystems.bankwallet.core.bankConfig
 import io.horizontalsystems.bankwallet.core.providers.AppConfigProvider
+import io.horizontalsystems.bankwallet.core.providers.nft.NftContractAssetsProvider
+import io.horizontalsystems.bankwallet.core.providers.nft.NftMetadataResolver
+import io.horizontalsystems.walletkit.core.managers.NftAdapterManager
+import io.horizontalsystems.walletkit.core.managers.NftMetadataSyncer
 import io.horizontalsystems.walletkit.chain.evm.EvmChainPlugin
 import io.horizontalsystems.walletkit.chain.tron.TronChainPlugin
 import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
@@ -23,12 +30,27 @@ import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.ILocalStorage
 import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
+import io.horizontalsystems.bankwallet.modules.safe4.registerSafe4TabContent
 
 /**
  * Concrete Application for this app. The composition root ([App]) lives in :core;
  * :app only supplies the flavor/BuildConfig-backed configuration.
  */
 class MainApp : App() {
+    override fun onCreate() {
+        super.onCreate()
+        registerSafe4TabContent()
+        AppBankWalletServices.safeProvider = SafeProvider(bankConfig.safe4Api)
+        AppBankWalletServices.nftAdapterManager = NftAdapterManager(walletManager, evmBlockchainManager)
+        AppBankWalletServices.nftMetadataResolver = NftMetadataResolver(evmBlockchainManager)
+        AppBankWalletServices.nftMetadataSyncer = NftMetadataSyncer(
+            AppBankWalletServices.nftAdapterManager,
+            nftMetadataManager,
+            nftStorage,
+        )
+        AppBankWalletServices.nftContractAssetsProvider = NftContractAssetsProvider(evmBlockchainManager)
+    }
+
     override fun createAppConfigProvider(localStorage: ILocalStorage): IAppConfigProvider =
         AppConfigProvider(java.util.Random().nextInt(2), localStorage).also { config ->
             io.horizontalsystems.uniswapkit.TradeManager.safeSwapv2Safe4Router = config.safeSwapv2Safe4Router

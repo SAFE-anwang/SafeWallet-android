@@ -1,17 +1,17 @@
-package io.horizontalsystems.walletkit.modules.restoreaccount.restoremnemonic
+﻿package io.horizontalsystems.walletkit.modules.restoreaccount.restoremnemonic
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-
 import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.managers.PassphraseValidator
 import io.horizontalsystems.walletkit.entities.AccountType
-import io.horizontalsystems.walletkit.modules.restore.restoremnemonic.RestoreMnemonicService
 import io.horizontalsystems.hdwalletkit.Language
 
 object RestoreMnemonicModule {
 
-    class Factory(val isAnBaoWallet: Boolean, val isSafe3Wallet: Boolean) : ViewModelProvider.Factory {
+    class Factory(
+        private val isAnBaoWallet: Boolean = false,
+        private val isSafe3Wallet: Boolean = false,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return RestoreMnemonicViewModel(
@@ -19,18 +19,7 @@ object RestoreMnemonicModule {
                 App.wordsManager,
                 App.thirdKeyboardStorage,
                 isAnBaoWallet,
-                isSafe3Wallet
-            ) as T
-        }
-    }
-
-    class FactoryHD : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            val service = RestoreMnemonicService(App.wordsManager, PassphraseValidator())
-            return RestoreHDWalletViewModel(
-                App.accountFactory,
-                service, listOf(service),
+                isSafe3Wallet,
             ) as T
         }
     }

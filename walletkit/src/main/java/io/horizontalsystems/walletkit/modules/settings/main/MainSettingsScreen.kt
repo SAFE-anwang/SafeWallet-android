@@ -1,8 +1,7 @@
-package io.horizontalsystems.walletkit.modules.settings.main
+﻿package io.horizontalsystems.walletkit.modules.settings.main
 
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -87,27 +86,12 @@ import io.horizontalsystems.walletkit.ui.compose.components.subhead1_grey
 import io.horizontalsystems.walletkit.ui.helpers.LinkHelper
 import io.horizontalsystems.dapp.core.DAppManager
 import io.horizontalsystems.subscriptions.core.PrioritySupport
-import io.horizontalsystems.core.getNavigationResult
-import io.horizontalsystems.marketkit.models.BlockchainType
-
 
 @Composable
 fun SettingsScreen(
     navigation: HSNavigation,
     viewModel: MainSettingsViewModel = viewModel(factory = MainSettingsModule.Factory()),
-    mainViewModel: MainViewModel
 ) {
-
-    navController.getNavigationResult("fallbackHeight") {
-        val isFallback = it.getBoolean("isFallback")
-        try {
-            if (isFallback) {
-                mainViewModel.onSelect(MainModule.MainNavigation.Balance)
-            }
-        } catch (e: Exception) {
-
-        }
-    }
 
     Surface(
         color = ComposeAppTheme.colors.tyler
@@ -127,7 +111,7 @@ fun SettingsScreen(
                     viewModel = viewModel,
                     navigation = navigation,
                     )
-//                SettingsFooter(viewModel.appVersion, viewModel.companyWebPage)
+                SettingsFooter(viewModel.appVersion, viewModel.companyWebPage)
                 VSpacer(70.dp)
             }
         }
@@ -168,7 +152,7 @@ private fun SettingSections(
         }
     }
 
-//    BannerCarousel(banners = banners)
+    BannerCarousel(banners = banners)
 
     CellUniversalLawrenceSection(
         listOf {
@@ -214,33 +198,6 @@ private fun SettingSections(
             )
         }, {
             HsSettingCell(
-                R.string.TransactionSourceSettings_Title,
-                R.drawable.ic_blocks_20,
-                onClick = {
-                    navController.slideFromRight(R.id.transactionSourceSettingFragment)
-                }
-            )
-        }, {
-            HsSettingCell(
-                R.string.Revoke_Manager,
-                R.drawable.ic_blocks_20,
-                onClick = {
-                    App.accountManager.activeAccount?.let {
-                        val chain = App.evmBlockchainManager.getChain(BlockchainType.BinanceSmartChain)
-                        var evmKitWrapper = App.evmBlockchainManager.getEvmKitManager(BlockchainType.BinanceSmartChain).evmKitWrapper
-                        if (evmKitWrapper == null) {
-                            evmKitWrapper = App.evmBlockchainManager.getEvmKitManager(BlockchainType.Ethereum).evmKitWrapper
-                        }
-                        if (evmKitWrapper != null) {
-                            navController.slideFromRight(R.id.dappRevokeFragment)
-                        } else {
-                            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "BNB"), Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                }
-            )
-        },{
-            HsSettingCell(
                 R.string.Settings_SecurityCenter,
                 R.drawable.shield_24,
                 showAlert = uiState.securityCenterShowAlert,
@@ -250,7 +207,7 @@ private fun SettingSections(
                     stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.Security))
                 }
             )
-        }, /*{
+        }, {
             HsSettingCell(
                 R.string.Settings_Privacy,
                 R.drawable.lock_24,
@@ -260,7 +217,7 @@ private fun SettingSections(
                     stat(page = StatPage.AboutApp, event = StatEvent.Open(StatPage.Privacy))
                 }
             )
-        }, */ if (DAppManager.isAvailable) {
+        }, if (DAppManager.isAvailable) {
             {
                 HsSettingCell(
                     R.string.DAppConnection_Title,
@@ -332,122 +289,148 @@ private fun SettingSections(
                     }
                 )
             }
-        /*if (!io.horizontalsystems.walletkit.core.App.appConfigProvider.fdroidBuild) {
+            if (!io.horizontalsystems.walletkit.core.App.appConfigProvider.fdroidBuild) {
+                add {
+                    HsSettingCell(
+                        R.string.Settings_Subscription,
+                        R.drawable.premium_24,
+                        value = if (uiState.hasSubscription) stringResource(R.string.SettingsSubscription_Active) else null,
+                        onClick = {
+                            navigation.slideFromRight(SubscriptionPage)
+                        }
+                    )
+                }
+            }
+
             add {
                 HsSettingCell(
-                    R.string.Settings_Subscription,
-                    R.drawable.premium_24,
-                    value = if (uiState.hasSubscription) stringResource(R.string.SettingsSubscription_Active) else null,
+                    R.string.BackupManager_Title,
+                    R.drawable.file_24,
                     onClick = {
-                        navigation.slideFromRight(SubscriptionPage)
+                        navigation.slideFromRight(BackupManagerPage)
+
+                        stat(
+                            page = StatPage.Settings,
+                            event = StatEvent.Open(StatPage.BackupManager)
+                        )
                     }
                 )
             }
-        }*/
+        }
+    )
 
-        /*add {
+    VSpacer(4.dp)
+
+    if (isFDroidBuild) {
+        PremiumHeader(R.string.Premium_TitleForDroid)
+    } else {
+        PremiumHeader()
+    }
+
+    SectionPremiumUniversalLawrence {
+        HsSettingCell(
+            title = if(isFDroidBuild) R.string.Settings_Support else R.string.Settings_VipSupport,
+            icon = R.drawable.ic_support_yellow_24,
+            iconTint = ComposeAppTheme.colors.jacob,
+            onClick = {
+                if (isFDroidBuild) {
+                    LinkHelper.openLinkInAppBrowser(context, viewModel.fdroidSupportLink)
+                } else {
+                    navigation.paidAction(PrioritySupport) {
+                        LinkHelper.openLinkInAppBrowser(context, viewModel.vipSupportLink)
+                    }
+                }
+
+                stat(
+                    page = StatPage.Settings,
+                    event = StatEvent.OpenPremium(StatPremiumTrigger.VipSupport)
+                )
+            }
+        )
+    }
+
+
+    VSpacer(24.dp)
+
+    CellUniversalLawrenceSection(
+        listOf({
             HsSettingCell(
-                R.string.BackupManager_Title,
-                R.drawable.file_24,
+                R.string.SettingsAboutApp_Title,
+                R.drawable.ic_info_20,
+                showAlert = uiState.aboutAppShowAlert,
                 onClick = {
-                    navigation.slideFromRight(BackupManagerPage)
+                    navigation.slideFromRight(AboutPage)
+
+                    stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.AboutApp))
+                }
+            )
+        }, {
+            HsSettingCell(
+                R.string.Settings_RateUs,
+                R.drawable.star_24,
+                onClick = {
+                    RateAppManager.openPlayMarket(context)
+
+                    stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.RateUs))
+                }
+            )
+        }, {
+            HsSettingCell(
+                R.string.Settings_ShareThisWallet,
+                R.drawable.ic_share_24,
+                onClick = {
+                    shareAppLink(uiState.appWebPageLink, context)
+
+                    stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.TellFriends))
+                }
+            )
+        }, {
+            HsSettingCell(
+                R.string.Settings_Faq,
+                R.drawable.message_24,
+                onClick = {
+                    navigation.slideFromRight(FaqListPage)
+                }
+            )
+        }, {
+            HsSettingCell(
+                R.string.Guides_Title,
+                R.drawable.book_24,
+                onClick = {
+                    navigation.slideFromRight(GuidesPage)
+                }
+            )
+        })
+    )
+
+    VSpacer(24.dp)
+
+    CellUniversalLawrenceSection(
+        listOf({
+            HsSettingCell(
+                R.string.Settings_Telegram,
+                R.drawable.ic_telegram_24,
+                onClick = {
+                    LinkHelper.openLinkInAppBrowser(context, App.appConfigProvider.appTelegramLink)
 
                     stat(
                         page = StatPage.Settings,
-                        event = StatEvent.Open(StatPage.BackupManager)
+                        event = StatEvent.Open(StatPage.ExternalTelegram)
                     )
                 }
             )
-        }*/
-    }
-)
+        }, {
+            HsSettingCell(
+                R.string.Settings_Twitter,
+                R.drawable.x_logo_24,
+                onClick = {
+                    LinkHelper.openLinkInAppBrowser(context, App.appConfigProvider.appTwitterLink)
 
-VSpacer(24.dp)
-
-CellUniversalLawrenceSection(
-listOf({
-HsSettingCell(
-    title = R.string.SettingsAddressChecker_Title,
-    icon = R.drawable.ic_radar_24,
-    iconTint = ComposeAppTheme.colors.jacob,
-    onClick = {
-        navController.slideFromRight(R.id.addressCheckFragment)
-    }
-)
-})
-)
-
-VSpacer(24.dp)
-
-CellUniversalLawrenceSection(
-listOf({
-HsSettingCell(
-    R.string.SettingsAboutApp_Title,
-    R.drawable.ic_info_20,
-    showAlert = uiState.aboutAppShowAlert,
-    onClick = {
-        navigation.slideFromRight(AboutPage)
-
-        stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.AboutApp))
-    }
-)
-}, {
-HsSettingCell(
-    R.string.Settings_ShareThisWallet,
-    R.drawable.ic_share_24,
-    onClick = {
-        shareAppLink(uiState.appWebPageLink, context)
-
-        stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.TellFriends))
-    }
-)
-}, /*{
-HsSettingCell(
-    R.string.Settings_Faq,
-    R.drawable.message_24,
-    onClick = {
-        navigation.slideFromRight(FaqListPage)
-    }
-)
-}, {
-HsSettingCell(
-    R.string.Guides_Title,
-    R.drawable.book_24,
-    onClick = {
-        navigation.slideFromRight(GuidesPage)
-    }
-)
-}*/)
-)
-
-/*VSpacer(24.dp)
-
-CellUniversalLawrenceSection(
-listOf({
-HsSettingCell(
-    R.string.Settings_Telegram,
-    R.drawable.ic_telegram_24,
-    onClick = {
-        LinkHelper.openLinkInAppBrowser(context, App.appConfigProvider.appTelegramLink)
-
-        stat(
-            page = StatPage.Settings,
-            event = StatEvent.Open(StatPage.ExternalTelegram)
-        )
-    }
-)
-}, {
-HsSettingCell(
-    R.string.Settings_Twitter,
-    R.drawable.x_logo_24,
-    onClick = {
-        LinkHelper.openLinkInAppBrowser(context, App.appConfigProvider.appTwitterLink)
-
-        stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.ExternalTwitter))
-    }
-)
-})
-)*/
+                    stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.ExternalTwitter))
+                }
+            )
+        })
+    )
 
     if (uiState.donateEnabled) {
         VSpacer(24.dp)
@@ -467,209 +450,209 @@ HsSettingCell(
         )
     }
 
-if (BuildConfig.DEBUG) {
-VSpacer(24.dp)
+    if (BuildConfig.DEBUG) {
+        VSpacer(24.dp)
 
-DebugSettingsSection()
-}
+        DebugSettingsSection()
+    }
 
-VSpacer(32.dp)
+    VSpacer(32.dp)
 }
 
 @Composable
 private fun DebugSettingsSection() {
-var simulateFailSwap by remember { mutableStateOf(App.localStorage.simulateFailSwap) }
-var showSwapProviderName by remember { mutableStateOf(App.localStorage.showSwapProviderName) }
+    var simulateFailSwap by remember { mutableStateOf(App.localStorage.simulateFailSwap) }
+    var showSwapProviderName by remember { mutableStateOf(App.localStorage.showSwapProviderName) }
 
-CellUniversalLawrenceSection(
-listOf({
-RowUniversal(
-    modifier = Modifier.padding(horizontal = 16.dp),
-    onClick = {
-        // Cycle None -> Server -> Local -> None
-        val modes = SimulateFailSwapMode.entries
-        val next = modes[(simulateFailSwap.ordinal + 1) % modes.size]
-        simulateFailSwap = next
-        App.localStorage.simulateFailSwap = next
-    }
-) {
-    body_leah(
-        text = "Simulate Fail Swap",
-        maxLines = 1,
-        modifier = Modifier.weight(1f)
+    CellUniversalLawrenceSection(
+        listOf({
+            RowUniversal(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                onClick = {
+                    // Cycle None -> Server -> Local -> None
+                    val modes = SimulateFailSwapMode.entries
+                    val next = modes[(simulateFailSwap.ordinal + 1) % modes.size]
+                    simulateFailSwap = next
+                    App.localStorage.simulateFailSwap = next
+                }
+            ) {
+                body_leah(
+                    text = "Simulate Fail Swap",
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                subhead1_grey(
+                    text = simulateFailSwap.name.lowercase(),
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        }, {
+            RowUniversal(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                onClick = {
+                    showSwapProviderName = !showSwapProviderName
+                    App.localStorage.showSwapProviderName = showSwapProviderName
+                }
+            ) {
+                body_leah(
+                    text = "Show swap provider name",
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
+                )
+                subhead1_grey(
+                    text = showSwapProviderName.toString(),
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        })
     )
-    subhead1_grey(
-        text = simulateFailSwap.name.lowercase(),
-        maxLines = 1,
-        modifier = Modifier.padding(start = 8.dp)
-    )
-}
-}, {
-RowUniversal(
-    modifier = Modifier.padding(horizontal = 16.dp),
-    onClick = {
-        showSwapProviderName = !showSwapProviderName
-        App.localStorage.showSwapProviderName = showSwapProviderName
-    }
-) {
-    body_leah(
-        text = "Show swap provider name",
-        maxLines = 1,
-        modifier = Modifier.weight(1f)
-    )
-    subhead1_grey(
-        text = showSwapProviderName.toString(),
-        maxLines = 1,
-        modifier = Modifier.padding(start = 8.dp)
-    )
-}
-})
-)
 }
 
 @Composable
 fun HsSettingCell(
-@StringRes title: Int,
-@DrawableRes icon: Int,
-iconTint: Color? = null,
-value: String? = null,
-counterBadge: String? = null,
-showAlert: Boolean = false,
-onClick: () -> Unit
+    @StringRes title: Int,
+    @DrawableRes icon: Int,
+    iconTint: Color? = null,
+    value: String? = null,
+    counterBadge: String? = null,
+    showAlert: Boolean = false,
+    onClick: () -> Unit
 ) {
-RowUniversal(
-modifier = Modifier.padding(horizontal = 16.dp),
-onClick = onClick
-) {
-Icon(
-modifier = Modifier.size(24.dp),
-painter = painterResource(id = icon),
-contentDescription = null,
-tint = iconTint ?: ComposeAppTheme.colors.grey
-)
-body_leah(
-text = stringResource(title),
-maxLines = 1,
-modifier = Modifier.padding(horizontal = 16.dp)
-)
-Spacer(Modifier.weight(1f))
+    RowUniversal(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        onClick = onClick
+    ) {
+        Icon(
+            modifier = Modifier.size(24.dp),
+            painter = painterResource(id = icon),
+            contentDescription = null,
+            tint = iconTint ?: ComposeAppTheme.colors.grey
+        )
+        body_leah(
+            text = stringResource(title),
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+        Spacer(Modifier.weight(1f))
 
-if (counterBadge != null) {
-BadgeText(
-    modifier = Modifier.padding(horizontal = 8.dp),
-    text = counterBadge
-)
-} else if (value != null) {
-subhead1_grey(
-    text = value,
-    maxLines = 1,
-    modifier = Modifier.padding(horizontal = 8.dp)
-)
-}
+        if (counterBadge != null) {
+            BadgeText(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                text = counterBadge
+            )
+        } else if (value != null) {
+            subhead1_grey(
+                text = value,
+                maxLines = 1,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+        }
 
-if (showAlert) {
-Image(
-    modifier = Modifier.size(20.dp),
-    painter = painterResource(id = R.drawable.ic_attention_red_20),
-    contentDescription = null,
-)
-Spacer(Modifier.width(12.dp))
-}
-Image(
-modifier = Modifier.size(20.dp),
-painter = painterResource(id = R.drawable.ic_arrow_right),
-contentDescription = null,
-)
-}
+        if (showAlert) {
+            Image(
+                modifier = Modifier.size(20.dp),
+                painter = painterResource(id = R.drawable.ic_attention_red_20),
+                contentDescription = null,
+            )
+            Spacer(Modifier.width(12.dp))
+        }
+        Image(
+            modifier = Modifier.size(20.dp),
+            painter = painterResource(id = R.drawable.ic_arrow_right),
+            contentDescription = null,
+        )
+    }
 }
 
 @Composable
 private fun SettingsFooter(appVersion: String, companyWebPage: String) {
-val context = LocalContext.current
-Column(
-modifier = Modifier.fillMaxWidth(),
-horizontalAlignment = Alignment.CenterHorizontally
-) {
-caption_grey(
-text = stringResource(
-    R.string.Settings_InfoTitleWithVersion,
-    appVersion
-).uppercase()
-)
-HsDivider(
-modifier = Modifier
-    .width(100.dp)
-    .padding(top = 8.dp, bottom = 4.5.dp)
-)
-Text(
-text = stringResource(R.string.Settings_InfoSubtitle),
-style = ComposeAppTheme.typography.micro,
-color = ComposeAppTheme.colors.grey,
-)
-Image(
-modifier = Modifier
-    .padding(top = 32.dp)
-    .size(32.dp)
-    .clickable {
-        LinkHelper.openLinkInAppBrowser(context, companyWebPage)
-    },
-painter = painterResource(id = R.drawable.ic_company_logo),
-contentDescription = null,
-)
-caption_grey(
-modifier = Modifier.padding(top = 12.dp, bottom = 32.dp),
-text = stringResource(R.string.Settings_CompanyName),
-)
-}
+    val context = LocalContext.current
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        caption_grey(
+            text = stringResource(
+                R.string.Settings_InfoTitleWithVersion,
+                appVersion
+            ).uppercase()
+        )
+        HsDivider(
+            modifier = Modifier
+                .width(100.dp)
+                .padding(top = 8.dp, bottom = 4.5.dp)
+            )
+        Text(
+            text = stringResource(R.string.Settings_InfoSubtitle),
+            style = ComposeAppTheme.typography.micro,
+            color = ComposeAppTheme.colors.grey,
+        )
+        Image(
+            modifier = Modifier
+                .padding(top = 32.dp)
+                .size(32.dp)
+                .clickable {
+                    LinkHelper.openLinkInAppBrowser(context, companyWebPage)
+                },
+            painter = painterResource(id = R.drawable.ic_company_logo),
+            contentDescription = null,
+        )
+        caption_grey(
+            modifier = Modifier.padding(top = 12.dp, bottom = 32.dp),
+            text = stringResource(R.string.Settings_CompanyName),
+        )
+    }
 }
 
 private fun shareAppLink(appLink: String, context: Context) {
-val shareMessage = Translator.getString(R.string.SettingsShare_Text) + "\n" + appLink + "\n"
-val shareIntent = Intent(Intent.ACTION_SEND)
-shareIntent.type = "text/plain"
-shareIntent.putExtra(Intent.EXTRA_TEXT, shareMessage)
-context.startActivity(
-Intent.createChooser(
-shareIntent,
-Translator.getString(R.string.SettingsShare_Title)
-)
-)
+    val shareMessage = Translator.getString(R.string.SettingsShare_Text) + "\n" + appLink + "\n"
+    val shareIntent = Intent(Intent.ACTION_SEND)
+    shareIntent.type = "text/plain"
+    shareIntent.putExtra(Intent.EXTRA_TEXT, shareMessage)
+    context.startActivity(
+        Intent.createChooser(
+            shareIntent,
+            Translator.getString(R.string.SettingsShare_Title)
+        )
+    )
 }
 
 @Preview
 @Composable
 private fun previewSettingsScreen() {
-ComposeAppTheme {
-Column {
-CellSingleLineLawrenceSection(
-    listOf({
-        HsSettingCell(
-            R.string.Settings_Faq,
-            R.drawable.ic_faq_20,
-            showAlert = true,
-            onClick = { }
-        )
-    }, {
-        HsSettingCell(
-            R.string.Guides_Title,
-            R.drawable.ic_academy_20,
-            onClick = { }
-        )
-    })
-)
+    ComposeAppTheme {
+        Column {
+            CellSingleLineLawrenceSection(
+                listOf({
+                    HsSettingCell(
+                        R.string.Settings_Faq,
+                        R.drawable.ic_faq_20,
+                        showAlert = true,
+                        onClick = { }
+                    )
+                }, {
+                    HsSettingCell(
+                        R.string.Guides_Title,
+                        R.drawable.ic_academy_20,
+                        onClick = { }
+                    )
+                })
+            )
 
-Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(32.dp))
 
-CellSingleLineLawrenceSection(
-    listOf {
-        HsSettingCell(
-            R.string.Settings_WalletConnect,
-            R.drawable.ic_wallet_connect_20,
-            counterBadge = "13",
-            onClick = { }
-        )
+            CellSingleLineLawrenceSection(
+                listOf {
+                    HsSettingCell(
+                        R.string.Settings_WalletConnect,
+                        R.drawable.ic_wallet_connect_20,
+                        counterBadge = "13",
+                        onClick = { }
+                    )
+                }
+            )
+        }
     }
-)
-}
-}
 }

@@ -26,7 +26,6 @@ fun evmTransactionSource(blockchainType: BlockchainType, appConfigProvider: IApp
         BlockchainType.Gnosis -> TransactionSource.gnosis(appConfigProvider.etherscanApiKey)
         BlockchainType.Fantom -> TransactionSource.fantom(appConfigProvider.etherscanApiKey)
         BlockchainType.ZkSync -> TransactionSource.zkSync(appConfigProvider.blockscoutApiKey)
-        BlockchainType.RobinhoodChain -> TransactionSource.robinhood(appConfigProvider.blockscoutApiKey)
-        BlockchainType.Arc -> TransactionSource.arc(appConfigProvider.etherscanApiKey)
+        BlockchainType.SafeFour -> TransactionSource.safeFourscan(appConfigProvider.bscscanApiKey.firstOrNull() ?: "")
         else -> throw IllegalArgumentException("No transaction source for ${blockchainType.uid}")
     }
