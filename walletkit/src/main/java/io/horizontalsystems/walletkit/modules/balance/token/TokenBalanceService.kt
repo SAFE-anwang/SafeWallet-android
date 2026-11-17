@@ -36,6 +36,8 @@ class TokenBalanceService(
     fun start() {
         balanceAdapterRepository.setWallet(listOf(wallet))
         xRateRepository.setCoinUids(listOf(wallet.coin.uid))
+        // Trigger Safe/HS price sync so safe4-coin fiat appears without waiting for manual refresh
+        xRateRepository.refresh()
 
         val latestRates = xRateRepository.getLatestRates()
 
@@ -70,9 +72,13 @@ class TokenBalanceService(
     }
 
     private fun handleXRateUpdate(latestRates: Map<String, CoinPrice?>) {
-        balanceItem = balanceItem?.copy(
-            coinPrice = latestRates[wallet.coin.uid]
-        )
+        val uid = wallet.coin.uid
+        val price = when {
+            latestRates.containsKey(uid) -> latestRates[uid]
+            uid == "safe4-coin" -> latestRates["safe-coin"]?.copy(coinUid = "safe4-coin")
+            else -> null
+        } ?: return
+        balanceItem = balanceItem?.copy(coinPrice = price)
     }
 
     private fun handleAdapterUpdate() {

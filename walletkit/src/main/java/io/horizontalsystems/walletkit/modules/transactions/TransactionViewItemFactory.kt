@@ -27,6 +27,8 @@ import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmIncomin
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ExternalContractCallTransactionRecord
+import io.horizontalsystems.walletkit.entities.transactionrecords.evm.Safe4DepositEvmIncomingTransactionRecord
+import io.horizontalsystems.walletkit.entities.transactionrecords.evm.Safe4DepositEvmOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.SwapTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.TransferEvent
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.UnknownSwapTransactionRecord
@@ -237,6 +239,40 @@ class TransactionViewItemFactory(
             }
 
             is ContractCreationTransactionRecord -> createViewItemFromContractCreationTransactionRecord(record, progress, icon)
+
+            // Must be before EvmIncoming/Outgoing — Safe4 deposit subclasses those types
+            is Safe4DepositEvmIncomingTransactionRecord -> {
+                createViewItemFromEvmIncomingTransactionRecord(
+                    uid = record.uid,
+                    value = record.value,
+                    from = record.from,
+                    blockchainType = record.blockchainType,
+                    timestamp = record.timestamp,
+                    currencyValue = transactionItem.currencyValue,
+                    progress = progress,
+                    spam = record.spam,
+                    icon = icon,
+                    locked = true
+                )
+            }
+
+            is Safe4DepositEvmOutgoingTransactionRecord -> {
+                createViewItemFromEvmOutgoingTransactionRecord(
+                    uid = record.uid,
+                    value = record.value,
+                    to = record.to,
+                    blockchainType = record.blockchainType,
+                    timestamp = record.timestamp,
+                    sentToSelf = record.sentToSelf,
+                    currencyValue = transactionItem.currencyValue,
+                    progress = progress,
+                    spam = record.spam,
+                    icon = icon,
+                    nftMetadata = transactionItem.nftMetadata,
+                    locked = true
+                )
+            }
+
             is EvmIncomingTransactionRecord -> {
                 createViewItemFromEvmIncomingTransactionRecord(
                     uid = record.uid,
@@ -1051,7 +1087,8 @@ class TransactionViewItemFactory(
         progress: Float?,
         spam: Boolean,
         icon: TransactionViewItem.Icon?,
-        nftMetadata: Map<NftUid, NftAssetBriefMetadata>
+        nftMetadata: Map<NftUid, NftAssetBriefMetadata>,
+        locked: Boolean? = null
     ): TransactionViewItem {
         val primaryValue = if (sentToSelf) {
             ColoredValue(getCoinString(value, true), ColorName.Grey)
@@ -1072,7 +1109,8 @@ class TransactionViewItemFactory(
             date = Date(timestamp * 1000),
             sentToSelf = sentToSelf,
             spam = spam,
-            icon = icon ?: singleValueIconType(value, nftMetadata)
+            icon = icon ?: singleValueIconType(value, nftMetadata),
+            locked = locked
         )
     }
 
@@ -1092,7 +1130,8 @@ class TransactionViewItemFactory(
         currencyValue: CurrencyValue?,
         progress: Float?,
         spam: Boolean,
-        icon: TransactionViewItem.Icon?
+        icon: TransactionViewItem.Icon?,
+        locked: Boolean? = null
     ): TransactionViewItem {
         val primaryValue = getColoredValue(value, ColorName.Remus)
         val secondaryValue = currencyValue?.let {
@@ -1112,7 +1151,8 @@ class TransactionViewItemFactory(
             showAmount = showAmount,
             date = Date(timestamp * 1000),
             spam = spam,
-            icon = icon ?: singleValueIconType(value)
+            icon = icon ?: singleValueIconType(value),
+            locked = locked
         )
     }
 

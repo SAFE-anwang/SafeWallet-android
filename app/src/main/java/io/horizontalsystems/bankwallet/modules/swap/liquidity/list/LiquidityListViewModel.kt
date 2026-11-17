@@ -22,7 +22,7 @@ import io.horizontalsystems.bankwallet.modules.safe4.Safe4Module.getSafeChain
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.LiquidityPair
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.BalanceOf
-import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Connect
+import io.horizontalsystems.walletkit.modules.swap.liquidity.util.Connect
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Constants
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.MethodID
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Name

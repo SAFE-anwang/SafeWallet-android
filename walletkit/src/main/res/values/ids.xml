@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shared with app main_graph via @id/ so walletkit can navigate without app R -->
+    <item name="mainFragment" type="id" />
+    <item name="dappBrowseFragment" type="id" />
+    <item name="dappFragmentSearch" type="id" />
+    <item name="dappFragmentAll" type="id" />
+    <item name="wcRequestFragment" type="id" />
+    <item name="safe4DAppManageFragment" type="id" />
+    <item name="safe4DAppRegisterFragment" type="id" />
+</resources>

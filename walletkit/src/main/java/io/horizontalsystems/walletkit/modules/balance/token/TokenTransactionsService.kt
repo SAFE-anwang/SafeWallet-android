@@ -92,7 +92,9 @@ class TokenTransactionsService(
         )
 
         coroutineScope.launch {
-            transactionAdapterManager.adaptersReadyFlow.drop(1).collect { adaptersMap ->
+            // Do not drop(1): adaptersReadyFlow has replay=1; if adapters are already ready
+            // when we start collecting, the replayed event must still reload records.
+            transactionAdapterManager.adaptersReadyFlow.collect { adaptersMap ->
                 if (!adaptersMap.containsKey(wallet.transactionSource)) return@collect
 
                 transactionRecordRepository.invalidateAdapters()
@@ -226,13 +228,13 @@ class TokenTransactionsService(
             tmpList.add(transactionItem)
         }
 
+        // Match TransactionsService: always emit; still page forward if the batch is all filtered
         if (newRecords.isNotEmpty() && newRecords.all { it.spam || it.withdraw || it.uploadTransaction}) {
             loadNext()
-        } else {
-            transactionItems.clear()
-            transactionItems.addAll(tmpList)
-            _itemsFlow.tryEmit(transactionItems)
         }
+        transactionItems.clear()
+        transactionItems.addAll(tmpList)
+        _itemsFlow.tryEmit(transactionItems)
     }
 
     private fun getCurrencyValue(record: TransactionRecord): CurrencyValue? {

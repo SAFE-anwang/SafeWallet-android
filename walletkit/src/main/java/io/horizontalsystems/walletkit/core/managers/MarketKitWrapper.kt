@@ -5,6 +5,8 @@ import io.horizontalsystems.walletkit.core.InvalidAuthTokenException
 import io.horizontalsystems.walletkit.core.NoAuthTokenException
 import io.horizontalsystems.walletkit.core.customCoinPrefix
 import io.horizontalsystems.marketkit.MarketKit
+import io.horizontalsystems.marketkit.SafeExtend
+import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
 import io.horizontalsystems.marketkit.SyncInfo
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Coin
@@ -23,6 +25,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import retrofit2.HttpException
 import retrofit2.Response
 import java.math.BigDecimal
@@ -151,39 +154,83 @@ class MarketKitWrapper(
     private val String.isCustomCoin: Boolean
         get() = startsWith(TokenQuery.customCoinPrefix)
 
-    private fun List<String>.removeCustomCoins(): List<String> = filterNot { it.isCustomCoin }
+    // Keep Safe4 custom SRC20 uids (custom-safe4-coin|eip20:...) in price sync; strip other customs
+    private fun List<String>.removeCustomCoins(): List<String> =
+        filterNot { it.isCustomCoin && !it.isSafeCoin() }
 
     fun refreshCoinPrices(currencyCode: String) = marketKit.refreshCoinPrices(currencyCode)
 
-    fun coinPrice(coinUid: String, currencyCode: String): CoinPrice? =
-        if (coinUid.isCustomCoin) null else marketKit.coinPrice(coinUid, currencyCode)
+    fun coinPrice(coinUid: String, currencyCode: String): CoinPrice? {
+        if (coinUid.isCustomCoin && !coinUid.isSafeCoin()) return null
+        return marketKit.coinPrice(coinUid, currencyCode)
+            ?: aliasSafe4Price(coinUid, currencyCode)
+    }
 
     fun coinPriceMap(coinUids: List<String>, currencyCode: String): Map<String, CoinPrice> {
-        val coinUidsNoCustom = coinUids.removeCustomCoins()
-        return when {
-            coinUidsNoCustom.isEmpty() -> mapOf()
-            else -> marketKit.coinPriceMap(coinUidsNoCustom, currencyCode)
-        }
+        val coinUidsNoCustom = coinUids.removeCustomCoins() + listOf(
+            SafeExtend.SAFE4_ERC_COIN_UID,
+            SafeExtend.SAFE4_MATIC_COIN_UID,
+            SafeExtend.SAFE4_BEP20_COIN_UID
+        )
+        if (coinUidsNoCustom.isEmpty()) return mapOf()
+        val map = marketKit.coinPriceMap(coinUidsNoCustom, currencyCode).toMutableMap()
+        // Native Safe4 shares Safe market feed with safe-coin (BEP20/ERC20); fill gaps
+        fillSafe4Alias(map, "safe4-coin", currencyCode)
+        fillSafe4Alias(map, SafeExtend.SAFE4_ERC_COIN_UID, currencyCode)
+        fillSafe4Alias(map, SafeExtend.SAFE4_MATIC_COIN_UID, currencyCode)
+        fillSafe4Alias(map, SafeExtend.SAFE4_BEP20_COIN_UID, currencyCode)
+        return map
+    }
+
+    private fun aliasSafe4Price(coinUid: String, currencyCode: String): CoinPrice? {
+        if (coinUid != "safe4-coin"
+            && coinUid != SafeExtend.SAFE4_ERC_COIN_UID
+            && coinUid != SafeExtend.SAFE4_MATIC_COIN_UID
+            && coinUid != SafeExtend.SAFE4_BEP20_COIN_UID
+        ) return null
+        return marketKit.coinPrice("safe-coin", currencyCode)?.copy(coinUid = coinUid)
+    }
+
+    private fun fillSafe4Alias(
+        map: MutableMap<String, CoinPrice>,
+        coinUid: String,
+        currencyCode: String
+    ) {
+        if (map[coinUid] != null) return
+        val source = map["safe-coin"]
+            ?: marketKit.coinPrice("safe-coin", currencyCode)
+            ?: return
+        map[coinUid] = source.copy(coinUid = coinUid)
     }
 
     fun coinPriceObservable(tag: String, coinUid: String, currencyCode: String): Flow<CoinPrice> =
-        if (coinUid.isCustomCoin) neverFlow() else marketKit.coinPriceObservable(tag, coinUid, currencyCode)
+        if (coinUid.isCustomCoin && !coinUid.isSafeCoin()) neverFlow()
+        else marketKit.coinPriceObservable(tag, coinUid, currencyCode)
 
     fun coinPriceMapObservable(tag: String, coinUids: List<String>, currencyCode: String): Flow<Map<String, CoinPrice>> {
         val coinUidsNoCustom = coinUids.removeCustomCoins()
         return when {
             coinUidsNoCustom.isEmpty() -> neverFlow()
-            else -> marketKit.coinPriceMapObservable(tag, coinUidsNoCustom, currencyCode)
+            else -> marketKit.coinPriceMapObservable(tag, coinUidsNoCustom, currencyCode).map { raw ->
+                val map = raw.toMutableMap()
+                fillSafe4Alias(map, "safe4-coin", currencyCode)
+                fillSafe4Alias(map, SafeExtend.SAFE4_ERC_COIN_UID, currencyCode)
+                fillSafe4Alias(map, SafeExtend.SAFE4_MATIC_COIN_UID, currencyCode)
+                fillSafe4Alias(map, SafeExtend.SAFE4_BEP20_COIN_UID, currencyCode)
+                map
+            }
         }
     }
 
     // Coin Historical Price
 
     suspend fun coinHistoricalPriceSingle(coinUid: String, currencyCode: String, timestamp: Long): BigDecimal? =
-        if (coinUid.isCustomCoin) null else marketKit.coinHistoricalPriceSingle(coinUid, currencyCode, timestamp)
+        if (coinUid.isCustomCoin && !coinUid.isSafeCoin()) null
+        else marketKit.coinHistoricalPriceSingle(coinUid, currencyCode, timestamp)
 
     fun coinHistoricalPrice(coinUid: String, currencyCode: String, timestamp: Long) =
-        if (coinUid.isCustomCoin) null else marketKit.coinHistoricalPrice(coinUid, currencyCode, timestamp)
+        if (coinUid.isCustomCoin && !coinUid.isSafeCoin()) null
+        else marketKit.coinHistoricalPrice(coinUid, currencyCode, timestamp)
 
     // Posts
 
@@ -355,5 +402,9 @@ class MarketKitWrapper(
 
     fun deletePrice(coinUid: String) =
         marketKit.deleteCoinPrice(coinUid)
+
+    /** Inject Safe4 SRC20 prices from /list/market/prices into MarketKit storage */
+    fun saveCoinPrice(prices: List<CoinPrice>) =
+        marketKit.saveCoinPrice(prices)
 
 }

@@ -266,6 +266,10 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
             marketStorage = this
         }
 
+        // Keep MarketKit / ethereum-kit Safe4 flags in sync with persisted setting
+        io.horizontalsystems.ethereumkit.models.Chain.isSafe4TestMode = localStorage.isSafe4TestNet
+        io.horizontalsystems.marketkit.SafeExtend.isSafe4TestNet = localStorage.isSafe4TestNet
+
         paidActionSettingsManager = PaidActionSettingsManager(localStorage)
 
         val appConfig = createAppConfigProvider(localStorage)

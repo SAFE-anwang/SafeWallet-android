@@ -3,6 +3,7 @@ package io.horizontalsystems.walletkit.chain.evm
 import androidx.compose.runtime.Composable
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.EvmKitAccess
 import io.horizontalsystems.walletkit.core.chain.SendChainSettings
 import io.horizontalsystems.walletkit.core.IAdapter
 import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
@@ -72,6 +73,10 @@ import kotlin.reflect.KClass
  */
 class EvmChainPlugin(override val blockchainType: BlockchainType) : ChainPlugin {
 
+    init {
+        installEvmKitAccess()
+    }
+
     // EVM transfers carry no memo; the calldata comes from the kit via depositTransferData.
     override fun sendTransactionData(
         token: Token,
@@ -113,7 +118,13 @@ class EvmChainPlugin(override val blockchainType: BlockchainType) : ChainPlugin 
 
     override fun createTransactionsAdapter(source: TransactionSource): ITransactionsAdapter? {
         val evmKitWrapper = evmKitManager.getEvmKitWrapper(source.account, blockchainType)
-        val baseCoin = App.evmBlockchainManager.getBaseToken(blockchainType) ?: return null
+        // Fall back to an enabled native wallet token when MarketKit lost the catalog row
+        // (common for SafeFour after HS dumps) — otherwise tx history stays empty forever.
+        val baseCoin = App.evmBlockchainManager.getBaseToken(blockchainType)
+            ?: App.walletManager.activeWallets.firstOrNull {
+                it.token.blockchainType == blockchainType && it.token.type == TokenType.Native
+            }?.token
+            ?: return null
 
         return EvmTransactionsAdapter(
             evmKitWrapper,
@@ -316,6 +327,44 @@ class EvmChainPlugin(override val blockchainType: BlockchainType) : ChainPlugin 
     }
 
     private fun toHexString(key: BigInteger): String = key.toPrivateKeyBytes().toRawHexString()
+
+    companion object {
+        @Volatile
+        private var accessInstalled = false
+
+        private fun installEvmKitAccess() {
+            if (accessInstalled) return
+            synchronized(this) {
+                if (accessInstalled) return
+                EvmKitAccess.provider = object : EvmKitAccess.Provider {
+                    override fun getReceiveAddressHex(
+                        account: Account,
+                        blockchainType: BlockchainType,
+                    ): String? = try {
+                        EvmKitManagerRegistry
+                            .getEvmKitManager(blockchainType)
+                            .getEvmKitWrapper(account, blockchainType)
+                            .evmKit.receiveAddress.hex
+                    } catch (_: Exception) {
+                        null
+                    }
+
+                    override fun getPrivateKeyHex(blockchainType: BlockchainType): String? {
+                        val account = App.accountManager.activeAccount ?: return null
+                        return try {
+                            EvmKitManagerRegistry
+                                .getEvmKitManager(blockchainType)
+                                .getEvmKitWrapper(account, blockchainType)
+                                .signer?.privateKey?.toString(16)
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                }
+                accessInstalled = true
+            }
+        }
+    }
 }
 
 /** Consults the USDT/USDC/PYUSD blacklist and freeze contract methods for EVM tokens. */

@@ -24,7 +24,7 @@ import io.horizontalsystems.bankwallet.modules.safe4.node.reward.SafeFourRewardM
 import io.horizontalsystems.bankwallet.modules.safe4.node.safe3.RedeemSafe3Module
 import io.horizontalsystems.bankwallet.modules.safe4.node.withdraw.WithdrawFragment
 import io.horizontalsystems.bankwallet.modules.safe4.node.withdraw.WithdrawModule
-import io.horizontalsystems.bankwallet.modules.safe4.dapp.Safe4DAppManageFragment
+import io.horizontalsystems.walletkit.modules.safe4.dapp.Safe4DAppManageFragment
 import io.horizontalsystems.bankwallet.modules.safe4.safe2wsafe.SafeConvertSendActivity
 import io.horizontalsystems.bankwallet.modules.safe4.safe2wsafe.SafeConvertSendFragment
 import io.horizontalsystems.bankwallet.modules.nftv2.src721.SRC721Module

@@ -1,0 +1,59 @@
+package io.horizontalsystems.walletkit.modules.dapp
+
+import android.content.Intent
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.navigation.navGraphViewModels
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.core.*
+import io.horizontalsystems.walletkit.databinding.FragmentDappAllBinding
+import io.horizontalsystems.core.findNavController
+
+class DAppAllFragment: BaseFragment() {
+
+    private val viewModel by navGraphViewModels<DAppViewModel>(R.id.mainFragment) { DAppModule.Factory() }
+
+    private var _binding: FragmentDappAllBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentDappAllBinding.inflate(inflater, container, false)
+        val view = binding.root
+        return view
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        setUI()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+    private fun setUI() {
+        binding.toolbar.setNavigationOnClickListener {
+            findNavController().popBackStack()
+        }
+        val adapter = DAppItemAdapter(viewModel.tempListApp, object : DAppAdapter.Listener {
+            override fun onAllDApp(type: String) {
+
+            }
+
+            override fun onClick(dappItem: DAppItem) {
+                findNavController().slideFromRight(
+                        R.id.dappBrowseFragment,
+                        DAppBrowseFragment.Input(dappItem.dlink, dappItem.name)
+                        )
+            }
+        })
+
+        binding.rvItems.adapter = adapter
+    }
+}

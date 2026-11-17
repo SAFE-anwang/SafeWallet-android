@@ -142,8 +142,13 @@ dependencies {
     api(libs.retrofit)
     api(libs.retrofit.converter.gson)
     api(libs.retrofit.converter.scalars)
+    api("com.squareup.retrofit2:adapter-rxjava2:2.9.0")
     api(libs.okhttp.logging)
     api(libs.gson)
+
+    // Rx
+    api(libs.rxjava)
+    api(libs.rxandroid)
 
     // Coroutines
     api(libs.kotlinx.coroutines.android)
@@ -167,6 +172,8 @@ dependencies {
     // Web3
     api(libs.web3j)
     api(libs.unstoppable.domains)
+    // Safe4 contracts (DAppManager, etc.) via ethereumkit → com.anwang:web3j-safe4
+    api(project(":ethereum-kit-android:ethereumkit"))
 
     // Wallet Kits — use includeFlat local projects (Safe customizations live there)
     api(project(":market-kit-android:marketkit"))

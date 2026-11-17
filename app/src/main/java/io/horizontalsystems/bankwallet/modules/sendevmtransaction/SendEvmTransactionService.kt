@@ -11,7 +11,7 @@ import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
 import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmSettingsService
 import io.horizontalsystems.bankwallet.modules.send.evm.settings.nonce
 import io.horizontalsystems.walletkit.core.managers.sendSingle
-import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Connect
+import io.horizontalsystems.walletkit.modules.swap.liquidity.util.Connect
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Constants
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.TransactionContractSend
 import io.horizontalsystems.ethereumkit.core.hexStringToByteArray

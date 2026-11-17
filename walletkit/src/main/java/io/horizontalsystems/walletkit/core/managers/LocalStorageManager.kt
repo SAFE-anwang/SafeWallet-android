@@ -340,7 +340,20 @@ class LocalStorageManager(
     override var isSafe4TestNet: Boolean
         get() = preferences.getBoolean("is_safe4_test_net", false)
         set(value) {
+            val previous = preferences.getBoolean("is_safe4_test_net", false)
             preferences.edit().putBoolean("is_safe4_test_net", value).apply()
+            if (previous != value) {
+                io.horizontalsystems.ethereumkit.models.Chain.isSafe4TestMode = value
+                io.horizontalsystems.marketkit.SafeExtend.isSafe4TestNet = value
+                io.horizontalsystems.walletkit.modules.safe4.dapp.Safe4DAppModule.onChainChanged()
+                try {
+                    io.horizontalsystems.walletkit.core.App.marketKit.refreshCoinPrices(
+                        io.horizontalsystems.walletkit.core.App.currencyManager.baseCurrency.code
+                    )
+                } catch (_: Exception) {
+                    // App may not be fully initialized during early preference writes
+                }
+            }
         }
 
     override fun getLiquidityProviderId(blockchainType: io.horizontalsystems.marketkit.models.BlockchainType): String? {

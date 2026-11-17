@@ -364,7 +364,7 @@
             android:screenOrientation="portrait"
             android:windowSoftInputMode="stateVisible|adjustResize" />
         <activity
-            android:name=".modules.dapp.DAppBrowseActivity"
+            android:name="io.horizontalsystems.walletkit.modules.dapp.DAppBrowseActivity"
             android:screenOrientation="portrait" />
 
     </application>

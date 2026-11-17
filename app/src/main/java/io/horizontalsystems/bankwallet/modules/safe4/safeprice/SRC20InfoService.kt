@@ -1,6 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.safe4.safeprice
 
-import com.github.mikephil.charting.data.CandleEntry
 import android.util.Log
 import io.horizontalsystems.bankwallet.net.SafeApiKeyService
 import io.horizontalsystems.ethereumkit.models.Chain
@@ -20,18 +19,24 @@ class SRC20InfoService {
     private val itemsSubject = PublishSubject.create<List<MarketPrice>>()
     val itemsObservable: Observable<List<MarketPrice>> get() = itemsSubject
 
-    val safeApiKeyService by lazy { SafeApiKeyService(Chain.isSafe4TestMode) }
+    // Match safewallet2: Chain.SafeFour.isSafe4TestNetId selects test/main market host
+    val safeApiKeyService by lazy { SafeApiKeyService(Chain.SafeFour.isSafe4TestNetId) }
 
     fun getPrice() {
         safeApiKeyService.getPrice()
             .subscribeOn(Schedulers.io())
             .subscribe({
+                priceDatas.clear()
                 priceDatas.addAll(it)
-                itemsSubject.onNext(priceDatas)
+                itemsSubject.onNext(priceDatas.toList())
             }, {
                 Log.e(TAG, "error=$it")
             }).let {
                 disposables.add(it)
             }
+    }
+
+    fun clear() {
+        disposables.clear()
     }
 }

@@ -31,7 +31,12 @@ class TransactionRecordRepository(
     private var selectedBlockchain: Blockchain? = null
     private var contact: Contact? = null
 
-    private val _itemsFlow = MutableSharedFlow<List<TransactionRecord>>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    // replay=1 so early handleRecords() emissions are not lost before collectors start
+    private val _itemsFlow = MutableSharedFlow<List<TransactionRecord>>(
+        replay = 1,
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
     override val itemsFlow: Flow<List<TransactionRecord>> get() = _itemsFlow
 
     private var loadedPageNumber = 0
@@ -126,9 +131,16 @@ class TransactionRecordRepository(
         blockchain: Blockchain?,
         contact: Contact?,
     ) {
-        if (this.transactionWallets != transactionWallets || adaptersMap.isEmpty()) {
+        // Rebuild when wallets change, map empty, OR a tx adapter appeared late
+        // (Safe4 kit often becomes ready after the first set() with null getAdapter).
+        val groupedPreview = groupWalletsBySource(transactionWallets)
+        val missingReadyAdapter = (transactionWallets + groupedPreview).distinct().any { tw ->
+            adapterManager.getAdapter(tw.source) != null && !adaptersMap.containsKey(tw)
+        }
+
+        if (this.transactionWallets != transactionWallets || adaptersMap.isEmpty() || missingReadyAdapter) {
             this.transactionWallets = transactionWallets
-            walletsGroupedBySource = groupWalletsBySource(transactionWallets)
+            walletsGroupedBySource = groupedPreview
 
             // update list of adapters based on wallets
             val currentAdapters = adaptersMap.toMutableMap()
@@ -248,7 +260,7 @@ class TransactionRecordRepository(
 
                 handleRecords(records, page)
             } catch (e: Throwable) {
-
+                android.util.Log.e("TxRecordRepo", "loadItems failed page=$page", e)
             } finally {
                 loading.set(false)
                 if (reloadRequested.compareAndSet(true, false)) {

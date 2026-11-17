@@ -699,7 +699,12 @@ val Token.coinCodeWithNetwork: String
 val Token.badge: String?
     get() {
         val tokenType = type
-        return if (tokenType is TokenType.Native && noBadgeCoinCodes.contains(coin.code)) {
+        // Native Safe4 (code SAFE or SAFE4): no network badge — only BEP20/ERC20 SAFE keep theirs
+        return if (tokenType is TokenType.Native && (
+                noBadgeCoinCodes.contains(coin.code) ||
+                blockchainType == BlockchainType.SafeFour
+            )
+        ) {
             null
         } else if (tokenType is TokenType.Derived) {
             tokenType.derivation.accountTypeDerivation.value.uppercase()

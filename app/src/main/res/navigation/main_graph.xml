@@ -5,7 +5,7 @@
     app:startDestination="@id/mainFragment">
 
     <fragment
-        android:id="@+id/mainFragment"
+        android:id="@id/mainFragment"
         android:name="io.horizontalsystems.bankwallet.modules.main.MainFragment" />
     <fragment
         android:id="@+id/sendEvmConfirmationFragment"
@@ -578,7 +578,7 @@
         android:id="@+id/vaultsBlockchainsSelectorFragment"
         android:name="io.horizontalsystems.bankwallet.modules.market.earn.VaultBlockchainsSelectorFragment" />
     <dialog
-        android:id="@+id/wcRequestFragment"
+        android:id="@id/wcRequestFragment"
         android:name="io.horizontalsystems.bankwallet.modules.walletconnect.request.WCRequestFragment" />
     <dialog
         android:id="@+id/swapInfoDialog"
@@ -825,16 +825,16 @@
     </fragment>
 
     <fragment
-        android:id="@+id/dappFragmentSearch"
-        android:name="io.horizontalsystems.bankwallet.modules.dapp.DAppSearchFragment" />
+        android:id="@id/dappFragmentSearch"
+        android:name="io.horizontalsystems.walletkit.modules.dapp.DAppSearchFragment" />
 
     <fragment
-        android:id="@+id/dappFragmentAll"
-        android:name="io.horizontalsystems.bankwallet.modules.dapp.DAppAllFragment" />
+        android:id="@id/dappFragmentAll"
+        android:name="io.horizontalsystems.walletkit.modules.dapp.DAppAllFragment" />
 
     <fragment
-        android:id="@+id/dappBrowseFragment"
-        android:name="io.horizontalsystems.bankwallet.modules.dapp.DAppBrowseFragment" >
+        android:id="@id/dappBrowseFragment"
+        android:name="io.horizontalsystems.walletkit.modules.dapp.DAppBrowseFragment" >
     </fragment>
 
 
@@ -894,12 +894,12 @@
         />
 
     <fragment
-        android:id="@+id/safe4DAppManageFragment"
-        android:name="io.horizontalsystems.bankwallet.modules.safe4.dapp.Safe4DAppManageFragment"
+        android:id="@id/safe4DAppManageFragment"
+        android:name="io.horizontalsystems.walletkit.modules.safe4.dapp.Safe4DAppManageFragment"
         />
 
     <fragment
-        android:id="@+id/safe4DAppRegisterFragment"
-        android:name="io.horizontalsystems.bankwallet.modules.safe4.dapp.Safe4DAppRegisterFragment"
+        android:id="@id/safe4DAppRegisterFragment"
+        android:name="io.horizontalsystems.walletkit.modules.safe4.dapp.Safe4DAppRegisterFragment"
         />
 </navigation>

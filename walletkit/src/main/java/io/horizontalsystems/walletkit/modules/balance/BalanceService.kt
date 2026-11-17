@@ -152,11 +152,19 @@ class BalanceService(
 
     private suspend fun handleXRateUpdate(latestRates: Map<String, CoinPrice?>) = mutex.withLock {
         val allBalanceItems = allBalanceItems.toMutableList()
+        val safePrice = latestRates["safe-coin"]
         for (i in 0 until allBalanceItems.size) {
             val balanceItem = allBalanceItems[i]
-
-            if (latestRates.containsKey(balanceItem.wallet.coin.uid)) {
-                allBalanceItems[i] = balanceItem.copy(coinPrice = latestRates[balanceItem.wallet.coin.uid])
+            val uid = balanceItem.wallet.coin.uid
+            when {
+                latestRates.containsKey(uid) -> {
+                    allBalanceItems[i] = balanceItem.copy(coinPrice = latestRates[uid])
+                }
+                // Safe4 native: reuse SAFE market price when emission omitted safe4-coin
+                uid == "safe4-coin" && safePrice != null -> {
+                    allBalanceItems[i] =
+                        balanceItem.copy(coinPrice = safePrice.copy(coinUid = "safe4-coin"))
+                }
             }
         }
 
@@ -171,6 +179,7 @@ class BalanceService(
 
         adapterRepository.setWallet(wallets)
         xRateRepository.setCoinUids(wallets.map { it.coin.uid })
+        xRateRepository.refresh()
         val latestRates = xRateRepository.getLatestRates()
 
         val balanceItems = wallets.map { wallet ->

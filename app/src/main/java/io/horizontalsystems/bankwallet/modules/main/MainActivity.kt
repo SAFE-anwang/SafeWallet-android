@@ -52,9 +52,12 @@ import io.horizontalsystems.bankwallet.entities.UpgradeVersion
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.Safe4Module
 import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordManager
+import io.horizontalsystems.bankwallet.modules.safe4.safeprice.SRC20InfoService
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SRCLockManager
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SyncSafe4Tokens
+import io.horizontalsystems.marketkit.models.CoinPrice
 import io.horizontalsystems.walletkit.modules.theme.ThemeType
+import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 
@@ -93,6 +96,10 @@ class MainActivity : BaseActivity() {
             window.statusBarColor = getColor(R.color.safe_blue)
         }
         setContentView(R.layout.activity_main)
+
+        // Align with safewallet2 MainActivityViewModel.updateSRC20Price():
+        // SRC20 prices come from Safe4 /list/market/prices (not HS MarketKit)
+        updateSRC20Price()
 
         pinLockComposeView = findViewById(R.id.pinLockComposeView)
 
@@ -323,5 +330,82 @@ class MainActivity : BaseActivity() {
 
         }
         return 0
+    }
+
+    /**
+     * Port of safewallet2 MainActivityViewModel.updateSRC20Price().
+     * Pulls SRC20 quotes from Safe4 market API and injects into MarketKit
+     * as custom-safe4-coin|eip20:{address} — separate from HS coin prices.
+     */
+    private fun updateSRC20Price() {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val currencyCode = App.currencyManager.baseCurrency.code
+                // Native safe4-coin via MarketKit Safe API (safe-anwang) — same feed as BEP20/ERC20 SAFE
+                try {
+                    App.marketKit.refreshCoinPrices(currencyCode)
+                    seedSafe4FromSafeCoin(currencyCode)
+                } catch (e: Exception) {
+                    Log.e("MainActivity", "refreshCoinPrices failed", e)
+                }
+
+                val service = SRC20InfoService()
+                service.itemsObservable
+                    .subscribeOn(Schedulers.io())
+                    .subscribe({ list ->
+                        val now = System.currentTimeMillis() / 1000
+                        val prices = mutableListOf<CoinPrice>()
+                        list.forEach { item ->
+                            val price = item.price.toBigDecimalOrNull() ?: return@forEach
+                            val change = item.change.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO
+                            val addr = item.address.lowercase()
+                            prices.add(
+                                CoinPrice(
+                                    "custom-safe4-coin|eip20:$addr",
+                                    currencyCode,
+                                    price,
+                                    change,
+                                    change,
+                                    now
+                                )
+                            )
+                            // WSAFE / native wrapper — also feed native safe4-coin
+                            if (addr == "0x0000000000000000000000000000000000001101") {
+                                prices.add(
+                                    CoinPrice("safe4-coin", currencyCode, price, change, change, now)
+                                )
+                                prices.add(
+                                    CoinPrice("safe-coin", currencyCode, price, change, change, now)
+                                )
+                            }
+                        }
+                        if (prices.isNotEmpty()) {
+                            App.marketKit.saveCoinPrice(prices)
+                        }
+                        // Ensure native Safe4 row has a price even when WSAFE is absent from SRC20 list
+                        seedSafe4FromSafeCoin(currencyCode)
+                    }, { e ->
+                        Log.e("MainActivity", "updateSRC20Price failed", e)
+                    })
+                service.getPrice()
+            } catch (e: Exception) {
+                Log.e("MainActivity", "updateSRC20Price error", e)
+            }
+        }
+    }
+
+    /** Persist safe-coin spot as safe4-coin so the native Safe4 row is not N/A. */
+    private fun seedSafe4FromSafeCoin(currencyCode: String) {
+        try {
+            val safe = App.marketKit.coinPrice("safe-coin", currencyCode) ?: return
+            val now = System.currentTimeMillis() / 1000
+            App.marketKit.saveCoinPrice(
+                listOf(
+                    safe.copy(coinUid = "safe4-coin", currencyCode = currencyCode, timestamp = now)
+                )
+            )
+        } catch (e: Exception) {
+            Log.e("MainActivity", "seedSafe4FromSafeCoin failed", e)
+        }
     }
 }

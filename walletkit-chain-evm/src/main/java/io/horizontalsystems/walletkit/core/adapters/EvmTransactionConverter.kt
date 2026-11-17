@@ -17,6 +17,8 @@ import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmIncomin
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.EvmTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ExternalContractCallTransactionRecord
+import io.horizontalsystems.walletkit.entities.transactionrecords.evm.Safe4DepositEvmIncomingTransactionRecord
+import io.horizontalsystems.walletkit.entities.transactionrecords.evm.Safe4DepositEvmOutgoingTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.SwapTransactionRecord
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.TransferEvent
 import io.horizontalsystems.walletkit.entities.transactionrecords.evm.UnknownSwapTransactionRecord
@@ -26,10 +28,13 @@ import io.horizontalsystems.erc20kit.decorations.OutgoingEip20Decoration
 import io.horizontalsystems.erc20kit.events.TokenInfo
 import io.horizontalsystems.erc20kit.events.TransferEventInstance
 import io.horizontalsystems.ethereumkit.core.EthereumKit
+import io.horizontalsystems.ethereumkit.core.toHexString
 import io.horizontalsystems.ethereumkit.decorations.ContractCreationDecoration
 import io.horizontalsystems.ethereumkit.decorations.IncomingDecoration
 import io.horizontalsystems.ethereumkit.decorations.OutgoingDecoration
 import io.horizontalsystems.ethereumkit.decorations.UnknownTransactionDecoration
+import io.horizontalsystems.ethereumkit.decorations.safe4.Safe4DepositIncomingDecoration
+import io.horizontalsystems.ethereumkit.decorations.safe4.Safe4DepositOutgoingDecoration
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.FullTransaction
 import io.horizontalsystems.ethereumkit.models.InternalTransaction
@@ -68,6 +73,31 @@ class EvmTransactionConverter(
         val transactionRecord = when (val decoration = fullTransaction.decoration) {
             is ContractCreationDecoration -> {
                 ContractCreationTransactionRecord(transaction.toEvmTransactionInfo(), baseToken, source, protected)
+            }
+
+            // Safe4 line-lock / deposit transfers (ported from safewallet2)
+            is Safe4DepositIncomingDecoration -> {
+                Safe4DepositEvmIncomingTransactionRecord(
+                    transaction.toEvmTransactionInfo(),
+                    baseToken,
+                    source,
+                    decoration.from.eip55,
+                    baseCoinValue(decoration.value, false),
+                    isSpam = false,
+                    protected = protected
+                )
+            }
+
+            is Safe4DepositOutgoingDecoration -> {
+                Safe4DepositEvmOutgoingTransactionRecord(
+                    transaction.toEvmTransactionInfo(),
+                    baseToken,
+                    source,
+                    decoration.to.eip55,
+                    baseCoinValue(decoration.value, true),
+                    decoration.sentToSelf,
+                    protected
+                )
             }
 
             is IncomingDecoration -> {
@@ -195,6 +225,43 @@ class EvmTransactionConverter(
 
             is UnknownTransactionDecoration -> {
                 val address = evmKit.receiveAddress
+                val methodId = transaction.input?.take(4)?.toByteArray()?.toHexString()
+
+                // Safe4 cross-chain transfer method ids (ported from safewallet2)
+                if (transaction.from == address &&
+                    (methodId == "0x6273633a" || methodId == "0x6574683a" || methodId == "0x6d617469")
+                ) {
+                    val toAddr = decoration.toAddress
+                    val value = decoration.value
+                    if (toAddr != null && value != null) {
+                        return EvmOutgoingTransactionRecord(
+                            transaction.toEvmTransactionInfo(),
+                            baseToken,
+                            source,
+                            toAddr.eip55,
+                            baseCoinValue(value, true),
+                            toAddr == address,
+                            protected
+                        )
+                    }
+                }
+                if (transaction.to == address &&
+                    (methodId == "0x6269643a" || methodId == "0x6569643a" || methodId == "0x6d69643a")
+                ) {
+                    val fromAddr = decoration.fromAddress
+                    val value = decoration.value
+                    if (fromAddr != null && value != null) {
+                        return EvmIncomingTransactionRecord(
+                            transaction.toEvmTransactionInfo(),
+                            baseToken,
+                            source,
+                            fromAddr.eip55,
+                            baseCoinValue(value, false),
+                            false,
+                            protected
+                        )
+                    }
+                }
 
                 val internalTransactions = decoration.internalTransactions.filter { it.to == address }
 

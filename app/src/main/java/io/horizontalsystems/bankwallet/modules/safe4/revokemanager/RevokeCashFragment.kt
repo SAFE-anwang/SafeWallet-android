@@ -35,9 +35,9 @@ import io.horizontalsystems.walletkit.modules.main.MainModule
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
 import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.EvmKitWrapperHoldingViewModel
 import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.SendEvmConfirmationModule
-import io.horizontalsystems.bankwallet.modules.walletconnect.AuthEvent
-import io.horizontalsystems.bankwallet.modules.walletconnect.SignEvent
-import io.horizontalsystems.bankwallet.modules.walletconnect.WCViewModel
+import io.horizontalsystems.walletkit.modules.walletconnect.AuthEvent
+import io.horizontalsystems.walletkit.modules.walletconnect.SignEvent
+import io.horizontalsystems.walletkit.modules.walletconnect.WCViewModel
 import io.horizontalsystems.walletkit.modules.walletconnect.list.WalletConnectListModule
 import io.horizontalsystems.walletkit.modules.walletconnect.list.WalletConnectListViewModel
 import io.horizontalsystems.walletkit.modules.walletconnect.session.WCSessionModule
