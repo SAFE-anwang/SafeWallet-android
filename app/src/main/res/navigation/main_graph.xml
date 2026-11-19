@@ -874,7 +874,7 @@
         />
 
     <fragment
-        android:id="@+id/listLiquidity"
+        android:id="@id/listLiquidity"
         android:name="io.horizontalsystems.bankwallet.modules.swap.liquidity.list.LiquidityListFragment"
         />
 

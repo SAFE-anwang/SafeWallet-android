@@ -8,4 +8,5 @@
     <item name="wcRequestFragment" type="id" />
     <item name="safe4DAppManageFragment" type="id" />
     <item name="safe4DAppRegisterFragment" type="id" />
+    <item name="listLiquidity" type="id" />
 </resources>

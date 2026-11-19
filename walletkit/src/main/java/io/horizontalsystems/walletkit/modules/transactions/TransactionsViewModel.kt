@@ -281,6 +281,8 @@ data class TransactionViewItem(
                 BlockchainType.Stellar -> R.drawable.logo_chain_stellar_trx_32
                 BlockchainType.Xrp -> R.drawable.logo_chain_xrp_trx_32
                 BlockchainType.Near -> R.drawable.logo_chain_near_trx_32
+                BlockchainType.Safe -> R.drawable.logo_safe_24
+                BlockchainType.SafeFour -> R.drawable.logo_safe_24
                 else -> null
             }
         }

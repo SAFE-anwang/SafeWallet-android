@@ -40,9 +40,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.findNavController
 import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.managers.FaqManager
 import io.horizontalsystems.walletkit.core.shorten
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
@@ -65,8 +68,11 @@ import io.horizontalsystems.walletkit.modules.rateapp.RateAppViewModel
 import io.horizontalsystems.walletkit.modules.receive.ReceiveChooseCoinPage
 import io.horizontalsystems.walletkit.modules.send.v2.SendV2Page
 import io.horizontalsystems.walletkit.modules.sendtokenselect.SendTokenSelectPage
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
+import io.horizontalsystems.walletkit.modules.transactions.TransactionsPage
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.HSSwipeRefresh
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondaryCircle
 import io.horizontalsystems.walletkit.ui.compose.components.HsIconButton
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
 import io.horizontalsystems.walletkit.ui.compose.components.caption_grey
@@ -170,6 +176,7 @@ fun BalanceItems(
 
     val context = LocalContext.current
     val view = LocalView.current
+    val fragmentNavController = remember(view) { view.findNavController() }
     var revealedCardId by remember { mutableStateOf<Int?>(null) }
     val listState = rememberSaveable(
         accountViewItem.id,
@@ -380,6 +387,39 @@ fun BalanceItems(
                             if (!uiState.networkAvailable) {
                                 subheadSB_lucian(stringResource(R.string.Hud_Text_NoInternet))
                             }
+                            HsIconButton(
+                                onClick = {
+                                    fragmentNavController.slideFromRight(R.id.listLiquidity)
+                                },
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        if (App.localStorage.currentTheme == ThemeType.Blue)
+                                            ComposeAppTheme.colors.tyler
+                                        else
+                                            ComposeAppTheme.colors.leah
+                                    ),
+                                rippleColor = ComposeAppTheme.colors.lawrence
+                            ) {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_liquidity),
+                                    contentDescription = stringResource(R.string.liquidity_title),
+                                    tint = ComposeAppTheme.colors.lawrence
+                                )
+                            }
+
+                            ButtonSecondaryCircle(
+                                icon = R.drawable.ic_transactions_24,
+                                onClick = {
+                                    navigation.slideFromRight(TransactionsPage)
+
+                                    stat(
+                                        page = StatPage.Balance,
+                                        event = StatEvent.Open(StatPage.Transactions)
+                                    )
+                                }
+                            )
                             if (uiState.loading) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(20.dp),

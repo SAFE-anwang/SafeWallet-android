@@ -98,7 +98,7 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppC
         return@lazy null
     }
 
-    val infuraProjectId by lazy {
+    override val infuraProjectId by lazy {
         infuraApiKey?.split("#")?.get(0) ?: when(index) {
             0 -> Translator.getString(R.string.infuraProjectId)
 //            1 -> infuraProjectId2

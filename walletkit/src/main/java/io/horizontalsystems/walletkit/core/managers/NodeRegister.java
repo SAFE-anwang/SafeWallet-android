@@ -1,6 +1,4 @@
-package io.horizontalsystems.bankwallet.core.managers;
-
-import android.util.Log;
+package io.horizontalsystems.walletkit.core.managers;
 
 import org.web3j.abi.FunctionReturnDecoder;
 import org.web3j.abi.TypeReference;
@@ -11,9 +9,7 @@ import org.web3j.abi.datatypes.Utf8String;
 import org.web3j.abi.datatypes.generated.Uint256;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.function.Function;
 
 public class NodeRegister {
 

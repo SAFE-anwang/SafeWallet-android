@@ -47,7 +47,7 @@ class SendEvmTransactionViewItemFactory(
             if (transactionData != null) {
                 sections = getUnknownMethodItems(
                     transactionData,
-                    evmLabelManager.methodLabel(transactionData.input)
+                    evmLabelManager.methodLabel(transactionData.input, transactionData.to.eip55)
                 )
             }
         }

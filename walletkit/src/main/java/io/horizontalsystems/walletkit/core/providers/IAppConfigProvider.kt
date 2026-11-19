@@ -83,4 +83,6 @@ interface IAppConfigProvider {
      */
     val autoEnableTokensOnReceive: Boolean
         get() = true
+
+    val infuraProjectId: String
 }
