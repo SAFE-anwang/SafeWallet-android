@@ -1,4 +1,4 @@
-﻿package io.horizontalsystems.walletkit.modules.blockchainsettings
+package io.horizontalsystems.walletkit.modules.blockchainsettings
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
@@ -28,6 +28,7 @@ import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.CellUniversalLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.HsSwitch
 import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
 import io.horizontalsystems.walletkit.ui.compose.components.body_leah
@@ -68,9 +69,41 @@ private fun BlockchainSettingsScreen(
                 otherChains = viewModel.otherChains,
                 navigation = navigation
             )
+            VSpacer(32.dp)
+            Safe4TestNetToggle(viewModel)
             VSpacer(44.dp)
         }
     }
+}
+
+@Composable
+private fun Safe4TestNetToggle(viewModel: BlockchainSettingsViewModel) {
+    val checked = viewModel.isSafe4TestNet
+    CellUniversalLawrenceSection(
+        listOf {
+            RowUniversal(
+                modifier = Modifier.padding(horizontal = 16.dp),
+                onClick = { viewModel.isSafe4TestNet = !checked }
+            ) {
+                Icon(
+                    modifier = Modifier.size(24.dp),
+                    painter = painterResource(id = R.drawable.ic_blocks_20),
+                    contentDescription = null,
+                    tint = ComposeAppTheme.colors.grey
+                )
+                body_leah(
+                    text = stringResource(R.string.Safe4_TestNet_Title),
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Spacer(Modifier.weight(1f))
+                HsSwitch(
+                    checked = checked,
+                    onCheckedChange = null
+                )
+            }
+        }
+    )
 }
 
 @Composable

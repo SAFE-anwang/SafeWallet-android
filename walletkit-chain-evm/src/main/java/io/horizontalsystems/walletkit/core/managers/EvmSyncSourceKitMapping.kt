@@ -1,7 +1,9 @@
 package io.horizontalsystems.walletkit.core.managers
 
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
 import io.horizontalsystems.walletkit.entities.EvmSyncSource
+import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.ethereumkit.models.RpcSource
 import io.horizontalsystems.ethereumkit.models.TransactionSource
 import io.horizontalsystems.marketkit.models.BlockchainType
@@ -26,6 +28,11 @@ fun evmTransactionSource(blockchainType: BlockchainType, appConfigProvider: IApp
         BlockchainType.Gnosis -> TransactionSource.gnosis(appConfigProvider.etherscanApiKey)
         BlockchainType.Fantom -> TransactionSource.fantom(appConfigProvider.etherscanApiKey)
         BlockchainType.ZkSync -> TransactionSource.zkSync(appConfigProvider.blockscoutApiKey)
-        BlockchainType.SafeFour -> TransactionSource.safeFourscan(appConfigProvider.bscscanApiKey.firstOrNull() ?: "")
+        BlockchainType.SafeFour -> {
+            // safeFourscan() keys off Chain.isSafe4TestMode — refresh from storage first.
+            val isTestNet = App.localStorage.isSafe4TestNet
+            Chain.isSafe4TestMode = isTestNet
+            TransactionSource.safeFourscan(appConfigProvider.bscscanApiKey.firstOrNull() ?: "")
+        }
         else -> throw IllegalArgumentException("No transaction source for ${blockchainType.uid}")
     }

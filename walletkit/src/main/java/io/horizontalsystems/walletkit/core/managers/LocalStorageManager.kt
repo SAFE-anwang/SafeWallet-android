@@ -338,13 +338,19 @@ class LocalStorageManager(
         }
 
     override var isSafe4TestNet: Boolean
-        get() = preferences.getBoolean("is_safe4_test_net", false)
+        get() {
+            val isTestNet = preferences.getBoolean("is_safe4_test_net", false)
+            // Keep ethereum-kit TransactionSource / RpcBlockchain flags in sync on every read.
+            io.horizontalsystems.ethereumkit.models.Chain.isSafe4TestMode = isTestNet
+            return isTestNet
+        }
         set(value) {
             val previous = preferences.getBoolean("is_safe4_test_net", false)
-            preferences.edit().putBoolean("is_safe4_test_net", value).apply()
+            io.horizontalsystems.ethereumkit.models.Chain.isSafe4TestMode = value
+            io.horizontalsystems.marketkit.SafeExtend.isSafe4TestNet = value
+            // commit(): kit rebuild must see the new value immediately (same process).
+            preferences.edit().putBoolean("is_safe4_test_net", value).commit()
             if (previous != value) {
-                io.horizontalsystems.ethereumkit.models.Chain.isSafe4TestMode = value
-                io.horizontalsystems.marketkit.SafeExtend.isSafe4TestNet = value
                 io.horizontalsystems.walletkit.modules.safe4.dapp.Safe4DAppModule.onChainChanged()
                 try {
                     io.horizontalsystems.walletkit.core.App.marketKit.refreshCoinPrices(

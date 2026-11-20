@@ -60,7 +60,9 @@ class BalanceService(
     fun start() {
         coroutineScope.launch {
             activeWalletRepository.itemsFlow.collectSafely { wallets ->
-                handleWalletsUpdate(wallets)
+                // Hide SafeSwap LP tokens from the balance list (same as safewallet3).
+                val filterWallets = wallets.filter { it.token.coin.code != "safeswap-V2" }
+                handleWalletsUpdate(filterWallets)
             }
         }
         coroutineScope.launch {

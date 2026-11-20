@@ -370,4 +370,10 @@ class EvmSyncSourceManager(
         _syncSourcesUpdatedFlow.tryEmit(blockchainType)
     }
 
+    /** Notify kits/settings that the effective sync source for [blockchainType] changed (e.g. Safe4 testnet toggle). */
+    fun resync(blockchainType: BlockchainType) {
+        _syncSourceFlow.tryEmit(blockchainType)
+        _syncSourcesUpdatedFlow.tryEmit(blockchainType)
+    }
+
 }

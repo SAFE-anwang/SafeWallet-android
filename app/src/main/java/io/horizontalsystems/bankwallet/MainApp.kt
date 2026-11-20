@@ -1,6 +1,7 @@
 package io.horizontalsystems.bankwallet
 
 import com.anwang.safewallet.safekit.netwok.SafeProvider
+import com.tencent.mmkv.MMKV
 import io.horizontalsystems.bankwallet.core.AppBankWalletServices
 import io.horizontalsystems.bankwallet.core.bankConfig
 import io.horizontalsystems.bankwallet.core.providers.AppConfigProvider
@@ -30,7 +31,11 @@ import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.ILocalStorage
 import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
+import io.horizontalsystems.bankwallet.modules.safe4.SafeInfoManager
+import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordManager
 import io.horizontalsystems.bankwallet.modules.safe4.registerSafe4TabContent
+import io.horizontalsystems.bankwallet.modules.safe4.src20.SRCLockManager
+import io.horizontalsystems.walletkit.modules.safe4.Safe4TestNetController
 
 /**
  * Concrete Application for this app. The composition root ([App]) lives in :core;
@@ -38,8 +43,11 @@ import io.horizontalsystems.bankwallet.modules.safe4.registerSafe4TabContent
  */
 class MainApp : App() {
     override fun onCreate() {
+        // Must run before any MMKV.defaultMMKV() / mmkvWithID() usage (e.g. MainActivity, NFT cache).
+        MMKV.initialize(this)
         super.onCreate()
         registerSafe4TabContent()
+        registerSafe4TestNetSwitchHooks()
         AppBankWalletServices.safeProvider = SafeProvider(bankConfig.safe4Api)
         AppBankWalletServices.nftAdapterManager = NftAdapterManager(walletManager, evmBlockchainManager)
         AppBankWalletServices.nftMetadataResolver = NftMetadataResolver(evmBlockchainManager)
@@ -49,6 +57,20 @@ class MainApp : App() {
             nftStorage,
         )
         AppBankWalletServices.nftContractAssetsProvider = NftContractAssetsProvider(evmBlockchainManager)
+    }
+
+    private fun registerSafe4TestNetSwitchHooks() {
+        Safe4TestNetController.onBeforeSwitch = {
+            LockRecordManager.cancelAllSyncTasks()
+            SRCLockManager.cancelSync()
+        }
+        Safe4TestNetController.onAfterSwitch = {
+            // SafeProvider was constructed with the previous network's API base URL.
+            AppBankWalletServices.safeProvider = SafeProvider(bankConfig.safe4Api)
+            SafeInfoManager.startNet()
+            LockRecordManager.switchNetwork()
+            SRCLockManager.syncLockInfo()
+        }
     }
 
     override fun createAppConfigProvider(localStorage: ILocalStorage): IAppConfigProvider =

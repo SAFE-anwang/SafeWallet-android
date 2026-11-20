@@ -360,6 +360,10 @@ class EvmChainPlugin(override val blockchainType: BlockchainType) : ChainPlugin 
                             null
                         }
                     }
+
+                    override fun resyncSafeFour() {
+                        EvmKitManagerRegistry.resyncSafeFour()
+                    }
                 }
                 accessInstalled = true
             }

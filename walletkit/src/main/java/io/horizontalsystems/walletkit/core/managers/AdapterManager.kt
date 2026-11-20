@@ -126,6 +126,8 @@ class AdapterManager(
     }
 
     override fun clearAdaptersForBlockchain(blockchainType: BlockchainType) {
+        val removed = adaptersMap.filterKeys { it.token.blockchainType == blockchainType }
+        removed.values.forEach { it.stop() }
         adaptersMap.entries.removeIf { it.key.token.blockchainType == blockchainType }
         coroutineScope.launch {
             initAdapters(walletManager.activeWallets)

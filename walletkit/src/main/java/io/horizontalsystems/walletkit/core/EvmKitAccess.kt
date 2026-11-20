@@ -11,6 +11,7 @@ object EvmKitAccess {
     interface Provider {
         fun getReceiveAddressHex(account: Account, blockchainType: BlockchainType): String?
         fun getPrivateKeyHex(blockchainType: BlockchainType): String?
+        fun resyncSafeFour()
     }
 
     @Volatile
@@ -21,4 +22,8 @@ object EvmKitAccess {
 
     fun getPrivateKeyHex(blockchainType: BlockchainType): String? =
         provider?.getPrivateKeyHex(blockchainType)
+
+    fun resyncSafeFour() {
+        provider?.resyncSafeFour()
+    }
 }

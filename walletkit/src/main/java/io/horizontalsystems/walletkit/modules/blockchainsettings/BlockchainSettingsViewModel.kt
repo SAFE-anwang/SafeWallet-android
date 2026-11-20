@@ -1,17 +1,21 @@
-﻿package io.horizontalsystems.walletkit.modules.blockchainsettings
+package io.horizontalsystems.walletkit.modules.blockchainsettings
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.horizontalsystems.marketkit.SafeExtend
+import io.horizontalsystems.walletkit.core.EvmKitAccess
+import io.horizontalsystems.walletkit.core.ILocalStorage
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.core.order
-import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.modules.safe4.Safe4TestNetController
 import kotlinx.coroutines.launch
 
 class BlockchainSettingsViewModel(
-    private val service: BlockchainSettingsService
+    private val service: BlockchainSettingsService,
+    private val localStorage: ILocalStorage,
 ) : ViewModel() {
 
     var btcLikeChains by mutableStateOf<List<BlockchainSettingsModule.BlockchainViewItem>>(listOf())
@@ -19,6 +23,25 @@ class BlockchainSettingsViewModel(
 
     var otherChains by mutableStateOf<List<BlockchainSettingsModule.BlockchainViewItem>>(listOf())
         private set
+
+    private var _isSafe4TestNet by mutableStateOf(localStorage.isSafe4TestNet)
+
+    var isSafe4TestNet: Boolean
+        get() = _isSafe4TestNet
+        set(value) {
+            if (_isSafe4TestNet != value) {
+                // Cancel in-flight lock sync before switching so old-chain data is not written
+                // into the new chain partition.
+                Safe4TestNetController.onBeforeSwitch?.invoke()
+
+                localStorage.isSafe4TestNet = value
+                SafeExtend.isSafe4TestNet = value
+                EvmKitAccess.resyncSafeFour()
+                _isSafe4TestNet = value
+
+                Safe4TestNetController.onAfterSwitch?.invoke()
+            }
+        }
 
     init {
         viewModelScope.launch {

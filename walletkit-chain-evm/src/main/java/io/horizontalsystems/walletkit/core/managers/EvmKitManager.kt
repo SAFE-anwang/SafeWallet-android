@@ -264,6 +264,13 @@ class EvmKitManager(
         evmKitWrapper?.evmKit?.stop()
         evmKitWrapper = null
         currentAccount = null
+        useCount = 0
+    }
+
+    /** Force-stop the kit (e.g. Safe4 mainnet/testnet switch) before the manager is discarded. */
+    @Synchronized
+    fun reset() {
+        stopEvmKit()
     }
 
     data class SignedTx(val hex: String, val txHash: String)
@@ -476,4 +483,28 @@ object EvmKitManagerRegistry {
     fun getEvmKitManager(blockchainType: BlockchainType): EvmKitManager = managers(blockchainType).first
 
     fun getEvmAccountManager(blockchainType: BlockchainType): EvmAccountManager = managers(blockchainType).second
+
+    /**
+     * Drop the cached SafeFour kit so the next access rebuilds against the current
+     * mainnet/testnet chain, then force adapter recreation.
+     */
+    @Synchronized
+    fun resyncSafeFour() {
+        val blockchainType = BlockchainType.SafeFour
+
+        // Stop the running kit before discarding the manager; otherwise Room / RPC
+        // workers from the previous chain can keep the new kit from syncing.
+        evmKitManagersMap.remove(blockchainType)?.first?.reset()
+
+        // Persist the RPC that matches the current network so getSyncSource() does
+        // not keep a stale mainnet/testnet URL from settings storage.
+        val defaultSource = App.evmSyncSourceManager.defaultSyncSources(blockchainType).firstOrNull()
+        if (defaultSource != null) {
+            App.evmSyncSourceManager.save(defaultSource, blockchainType)
+        } else {
+            App.evmSyncSourceManager.resync(blockchainType)
+        }
+
+        App.adapterManager.clearAdaptersForBlockchain(blockchainType)
+    }
 }
