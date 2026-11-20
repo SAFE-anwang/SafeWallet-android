@@ -60,6 +60,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.rx2.await
 import java.math.BigDecimal
 
 class SendTransactionServiceEvm(
@@ -182,14 +183,7 @@ class SendTransactionServiceEvm(
     }
 
     private fun handleNonceState(nonceState: DataState<SendEvmNonceService.State>) {
-        fields = emptyList()
-
-        nonceState.dataOrNull?.let {
-            if (!it.default || it.fixed) {
-                fields = listOf(DataFieldNonce(it.nonce))
-            }
-        }
-
+        syncFields(nonceState)
         emitState()
     }
 
@@ -228,11 +222,28 @@ class SendTransactionServiceEvm(
         emitState()
     }
 
+    private var pendingLockTimeDays: Int? = null
+
     override suspend fun setSendTransactionData(data: SendTransactionData) {
         check(data is SendTransactionData.Evm)
 
+        pendingLockTimeDays = data.transactionData.lockTime
+        syncFields()
+        emitState()
         feeService.setGasLimit(data.gasLimit)
         feeService.setTransactionData(data.transactionData.toKitTransactionData())
+    }
+
+    private fun syncFields(nonceState: DataState<SendEvmNonceService.State>? = null) {
+        val list = mutableListOf<DataField>()
+        pendingLockTimeDays?.let { list += DataFieldEvmTimeLock(it) }
+        val nonce = nonceState ?: this.nonceService.state
+        nonce.dataOrNull?.let {
+            if (!it.default || it.fixed) {
+                list += DataFieldNonce(it.nonce)
+            }
+        }
+        fields = list
     }
 
     // The fee estimate lands through the settings service's collector, so this instance keeps
@@ -267,8 +278,19 @@ class SendTransactionServiceEvm(
         val gasLimit = transaction.gasData.gasLimit
         val nonce = transaction.nonce
 
-        val fullTransaction = evmKitWrapper
-            .send(transactionData, gasPrice, gasLimit, nonce, mevProtectionEnabled)
+        if (transactionData.isSRC20Lock) {
+            val hash = evmKitWrapper.src20Lock(transactionData).await()
+            return SendTransactionResult.Evm(hash)
+        }
+
+        val fullTransaction = evmKitWrapper.send(
+            transactionData,
+            gasPrice,
+            gasLimit,
+            nonce,
+            mevProtectionEnabled,
+            lockTime = transactionData.lockTime,
+        )
         return SendTransactionResult.Evm(fullTransaction.transaction.hash.toHexString())
     }
 
@@ -410,10 +432,14 @@ fun TransactionData.toEvmTransactionData() = EvmTransactionData(
     to = to.eip55,
     value = value,
     input = input,
+    lockTime = lockTime,
+    isSRC20Lock = isSRC20Lock,
 )
 
 internal fun EvmTransactionData.toKitTransactionData() = TransactionData(
     to = Address(to),
     value = value,
     input = input,
+    lockTime = lockTime,
+    isSRC20Lock = isSRC20Lock,
 )

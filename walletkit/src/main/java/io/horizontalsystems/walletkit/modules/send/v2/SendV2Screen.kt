@@ -159,6 +159,7 @@ fun SendV2Screen(
                     SendFormTab(
                         navigation = navigation,
                         viewModel = formViewModel,
+                        sendViewModel = viewModel,
                         isPrivateSend = uiState.isPrivateSend,
                         sendEntryPointDestId = sendEntryPointDestId,
                     )
@@ -173,6 +174,7 @@ fun SendV2Screen(
 private fun ColumnScope.SendFormTab(
     navigation: HSNavigation,
     viewModel: SendFormViewModel,
+    sendViewModel: SendViewModel,
     isPrivateSend: Boolean,
     sendEntryPointDestId: KClass<out HSPage>,
 ) {
@@ -318,6 +320,17 @@ private fun ColumnScope.SendFormTab(
                     memo = uiState.memo,
                     visibility = memoSupport.visibility,
                     onValueChange = viewModel::onEnterMemo,
+                )
+            }
+            // Safe4 TimeLock (and any other chain-owned form extras) sit below amount/memo.
+            if (!isPrivateSend) {
+                val chainPlugin = remember { ChainRegistry[wallet.token.blockchainType] }
+                chainPlugin?.SendFormExtraContent(
+                    wallet = wallet,
+                    settings = sendViewModel.uiState.chainSettings,
+                    amount = uiState.amount,
+                    isPrivateSend = isPrivateSend,
+                    onChangeSettings = sendViewModel::onChangeChainSettings,
                 )
             }
             if (isPrivateSend) {

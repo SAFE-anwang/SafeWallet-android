@@ -407,6 +407,40 @@ interface ChainPlugin {
     fun sendSettingsPage(wallet: Wallet, address: String?): HSPage? = null
 
     /**
+     * Optional controls drawn on the send form below the amount (Safe4 TimeLock), or nothing
+     * when the chain has none. [settings] / [onChangeSettings] are the shared per-send
+     * [SendChainSettings] held by [io.horizontalsystems.walletkit.modules.send.v2.SendViewModel].
+     */
+    @Composable
+    fun SendFormExtraContent(
+        wallet: Wallet,
+        settings: SendChainSettings?,
+        amount: BigDecimal?,
+        isPrivateSend: Boolean,
+        onChangeSettings: (SendChainSettings?) -> Unit,
+    ) = Unit
+
+    /**
+     * Error for the send form's extra controls (e.g. TimeLock amount too small), or null when
+     * the current [amount] / [settings] are acceptable. Blocks proceeding when non-null.
+     */
+    fun sendFormExtraError(
+        wallet: Wallet,
+        amount: BigDecimal?,
+        settings: SendChainSettings?,
+    ): String? = null
+
+    /**
+     * Optional pre-send action for form extras (Safe4 SRC20 TimeLock approve). Null when none
+     * is required. The send form surfaces it as [SendStep.ActionRequired].
+     */
+    suspend fun sendFormExtraAction(
+        wallet: Wallet,
+        amount: BigDecimal?,
+        settings: SendChainSettings?,
+    ): ISwapProviderAction? = null
+
+    /**
      * A plain transfer of [amount] to [address] as SendTransactionData, for flows that build a
      * deposit themselves (private send). Most chains are built kit-free by the caller; EVM
      * needs the kit for ERC20 transfer calldata, so its plugin overrides this.

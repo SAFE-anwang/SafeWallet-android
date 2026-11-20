@@ -145,4 +145,8 @@ data class EvmTransactionData(
     val to: String,
     val value: java.math.BigInteger,
     val input: ByteArray,
+    /** Safe4 TimeLock days; null for a plain transfer. */
+    val lockTime: Int? = null,
+    /** Safe4 SRC20 custom-coin lock via AccountManager. */
+    val isSRC20Lock: Boolean = false,
 )

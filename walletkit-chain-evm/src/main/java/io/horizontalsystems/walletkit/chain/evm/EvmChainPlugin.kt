@@ -44,6 +44,9 @@ import io.horizontalsystems.walletkit.modules.opencryptopay.OcpConfirmData
 import io.horizontalsystems.walletkit.modules.opencryptopay.OpenCryptoPayEvmConfirmationPage
 import io.horizontalsystems.walletkit.modules.send.address.EnterAddressValidator
 import io.horizontalsystems.walletkit.modules.send.address.EvmAddressValidator
+import io.horizontalsystems.walletkit.modules.send.evm.v2.EvmSendSettings
+import io.horizontalsystems.walletkit.modules.send.evm.v2.Safe4SendFormTimeLock
+import io.horizontalsystems.walletkit.modules.send.evm.v2.SendEvmSettingsPage
 import io.horizontalsystems.walletkit.modules.transactionInfo.options.SpeedUpCancelType
 import io.horizontalsystems.walletkit.modules.transactionInfo.options.TransactionSpeedUpCancelPage
 import io.horizontalsystems.walletkit.modules.transactions.TransactionSource
@@ -78,6 +81,7 @@ class EvmChainPlugin(override val blockchainType: BlockchainType) : ChainPlugin 
     }
 
     // EVM transfers carry no memo; the calldata comes from the kit via depositTransferData.
+    // Safe4 TimeLock (settings) is applied onto the kit TransactionData before projection.
     override fun sendTransactionData(
         token: Token,
         amount: BigDecimal,
@@ -85,7 +89,63 @@ class EvmChainPlugin(override val blockchainType: BlockchainType) : ChainPlugin 
         memo: String?,
         extraInput: String?,
         settings: SendChainSettings?,
-    ) = depositTransferData(token, amount, address)
+    ): SendTransactionData? {
+        val adapter = App.adapterManager.getAdapterForToken<ISendEthereumAdapter>(token) ?: return null
+        val transactionData = adapter.getTransactionData(amount, EvmAddress(address))
+        val evmSettings = settings as? EvmSendSettings
+        // Native SAFE only — SRC20 tokens do not support TimeLock.
+        if (EvmSendSettings.timeLockSupported(token)) {
+            evmSettings?.lockTimeDays()?.let { days ->
+                transactionData.lockTime = days
+            }
+        }
+        return SendTransactionData.Evm(transactionData.toEvmTransactionData(), gasLimit = null)
+    }
+
+    override fun sendSettingsPage(wallet: Wallet, address: String?): HSPage? =
+        if (EvmSendSettings.timeLockSupported(wallet.token)) {
+            SendEvmSettingsPage(wallet)
+        } else {
+            null
+        }
+
+    @Composable
+    override fun SendFormExtraContent(
+        wallet: Wallet,
+        settings: SendChainSettings?,
+        amount: BigDecimal?,
+        isPrivateSend: Boolean,
+        onChangeSettings: (SendChainSettings?) -> Unit,
+    ) {
+        Safe4SendFormTimeLock(
+            wallet = wallet,
+            settings = settings as? EvmSendSettings,
+            amount = amount,
+            isPrivateSend = isPrivateSend,
+            onChangeSettings = onChangeSettings,
+        )
+    }
+
+    override fun sendFormExtraError(
+        wallet: Wallet,
+        amount: BigDecimal?,
+        settings: SendChainSettings?,
+    ): String? {
+        if (!EvmSendSettings.timeLockSupported(wallet.token)) return null
+        val evmSettings = settings as? EvmSendSettings ?: return null
+        return if (EvmSendSettings.lockAmountTooSmall(amount, evmSettings)) {
+            io.horizontalsystems.walletkit.core.providers.Translator.getString(R.string.Safe_Four_Vote_Amount_Error)
+        } else {
+            null
+        }
+    }
+
+    // SRC20 tokens do not support TimeLock; no pre-send approve action.
+    override suspend fun sendFormExtraAction(
+        wallet: Wallet,
+        amount: BigDecimal?,
+        settings: SendChainSettings?,
+    ): ISwapProviderAction? = null
 
     private val isFamilyAnchor get() = blockchainType == BlockchainType.Ethereum
 

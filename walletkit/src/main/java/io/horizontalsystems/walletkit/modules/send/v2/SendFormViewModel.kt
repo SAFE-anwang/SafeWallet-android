@@ -111,6 +111,9 @@ class SendFormViewModel(
     // Max was picked: the amount follows the balance until the user enters one.
     private var amountIsMax = false
     private val chainPlugin = ChainRegistry[wallet.token.blockchainType]
+    /** SRC20 TimeLock approve (or similar chain pre-send step); refreshed with amount/settings. */
+    private var formExtraAction: ISwapProviderAction? = null
+    private var formExtraActionJob: Job? = null
 
     init {
         // A hidden destination is the app's own choice and needs no confirmation; a
@@ -132,6 +135,7 @@ class SendFormViewModel(
                 fiatAmount = it.fiatAmount
                 fiatAmountInputEnabled = it.coinPrice != null && !it.coinPrice.expired
                 balanceService.setAmount(amount)
+                refreshFormExtraAction()
                 emitState()
             }
         }
@@ -158,6 +162,7 @@ class SendFormViewModel(
                 chainSettings = it
                 refreshChainBalance()
                 followMax()
+                refreshFormExtraAction()
                 emitState()
             }
         }
@@ -299,7 +304,29 @@ class SendFormViewModel(
                 return SendStep.InputRequired(SendInputType.Extra)
             }
         }
+        // Chain-owned form extras (Safe4 TimeLock amount floor, etc.).
+        if (mode != SendTab.Private) {
+            chainPlugin?.sendFormExtraError(wallet, amount, chainSettings)?.let {
+                return SendStep.Error(Throwable(it))
+            }
+            // SRC20 TimeLock: approve AccountManager before proceeding (safewallet3 flow).
+            formExtraAction?.let { return SendStep.ActionRequired(it) }
+        }
         return SendStep.Proceed
+    }
+
+    private fun refreshFormExtraAction() {
+        formExtraActionJob?.cancel()
+        formExtraAction = null
+        if (mode == SendTab.Private) return
+        formExtraActionJob = viewModelScope.launch {
+            formExtraAction = try {
+                chainPlugin?.sendFormExtraAction(wallet, amount, chainSettings)
+            } catch (_: Throwable) {
+                null
+            }
+            emitState()
+        }
     }
 
     private fun feePaidFromAsset(type: TokenType) = when (type) {
@@ -353,6 +380,7 @@ class SendFormViewModel(
     /** The step offered by [SendStep.ActionRequired] is done; its funds may have moved. */
     fun onActionCompleted() {
         balanceService.refresh()
+        refreshFormExtraAction()
     }
 
     override fun onCleared() {
