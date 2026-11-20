@@ -30,6 +30,7 @@ import io.horizontalsystems.walletkit.core.address.AddressCheckType
 import io.horizontalsystems.walletkit.entities.Address
 import io.horizontalsystems.walletkit.modules.address.AddressParserModule
 import io.horizontalsystems.walletkit.modules.address.AddressParserViewModel
+import io.horizontalsystems.walletkit.modules.contacts.ChooseContactPage
 import io.horizontalsystems.walletkit.modules.evmfee.ButtonsGroupWithShade
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.send.address.AddressValidationError
@@ -107,6 +108,11 @@ fun EnterAddressScreen(
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)
                     )
                 }
+                val openChooseContact = navigation.slideFromRightForResult<ChooseContactPage.Result>(
+                    { ChooseContactPage(token.blockchainType) }
+                ) {
+                    viewModel.onEnterAddress(paymentAddressViewModel.process(it.address))
+                }
                 FormsInputAddress(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
                     value = uiState.value,
@@ -114,6 +120,7 @@ fun EnterAddressScreen(
                     state = uiState.inputState,
                     showStateIcon = false,
                     textPreprocessor = paymentAddressViewModel,
+                    onChooseContact = openChooseContact,
                 ) {
                     viewModel.onEnterAddress(it)
                 }

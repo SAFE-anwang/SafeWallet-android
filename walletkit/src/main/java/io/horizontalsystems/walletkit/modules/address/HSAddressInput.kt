@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.entities.Address
+import io.horizontalsystems.walletkit.modules.contacts.ChooseContactPage
+import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.ui.compose.components.FormsInputAddress
 import io.horizontalsystems.walletkit.ui.compose.components.TextPreprocessor
 import io.horizontalsystems.walletkit.ui.compose.components.TextPreprocessorImpl
@@ -20,6 +22,7 @@ fun HSAddressInput(
     coinCode: String,
     error: Throwable? = null,
     textPreprocessor: TextPreprocessor = TextPreprocessorImpl,
+    navigation: HSNavigation? = null,
     onError: ((Throwable?) -> Unit)? = null,
     onValueChange: ((Address?) -> Unit)? = null,
 ) {
@@ -33,6 +36,7 @@ fun HSAddressInput(
         viewModel = viewModel,
         error = error,
         textPreprocessor = textPreprocessor,
+        navigation = navigation,
         onError = onError,
         onValueChange = onValueChange
     )
@@ -44,6 +48,7 @@ fun HSAddressInput(
     viewModel: AddressViewModel,
     error: Throwable? = null,
     textPreprocessor: TextPreprocessor = TextPreprocessorImpl,
+    navigation: HSNavigation? = null,
     onError: ((Throwable?) -> Unit)? = null,
     onValueChange: ((Address?) -> Unit)? = null,
 ) {
@@ -59,13 +64,31 @@ fun HSAddressInput(
         onError?.invoke(viewModel.inputState?.errorOrNull)
     }
 
-    FormsInputAddress(
-        modifier = modifier,
-        value = viewModel.value,
-        hint = stringResource(id = R.string.Send_Hint_Address),
-        state = viewModel.inputState,
-        textPreprocessor = textPreprocessor,
-    ) {
-        viewModel.parseText(it)
+    if (navigation != null) {
+        val openChooseContact = navigation.slideFromRightForResult<ChooseContactPage.Result>(
+            { ChooseContactPage(viewModel.blockchainType) }
+        ) {
+            viewModel.parseText(textPreprocessor.process(it.address))
+        }
+        FormsInputAddress(
+            modifier = modifier,
+            value = viewModel.value,
+            hint = stringResource(id = R.string.Send_Hint_Address),
+            state = viewModel.inputState,
+            textPreprocessor = textPreprocessor,
+            onChooseContact = openChooseContact.takeIf { viewModel.hasContacts() },
+        ) {
+            viewModel.parseText(it)
+        }
+    } else {
+        FormsInputAddress(
+            modifier = modifier,
+            value = viewModel.value,
+            hint = stringResource(id = R.string.Send_Hint_Address),
+            state = viewModel.inputState,
+            textPreprocessor = textPreprocessor,
+        ) {
+            viewModel.parseText(it)
+        }
     }
 }

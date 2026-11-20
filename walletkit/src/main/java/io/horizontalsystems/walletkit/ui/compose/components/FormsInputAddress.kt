@@ -50,6 +50,7 @@ fun FormsInputAddress(
     state: DataState<Address>? = null,
     showStateIcon: Boolean = true,
     textPreprocessor: TextPreprocessor = TextPreprocessorImpl,
+    onChooseContact: (() -> Unit)? = null,
     onValueChange: (String) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
@@ -160,6 +161,13 @@ fun FormsInputAddress(
                     }
                 )
             } else {
+                if (onChooseContact != null) {
+                    ButtonSecondaryCircle(
+                        modifier = Modifier.padding(end = 8.dp),
+                        icon = R.drawable.ic_user_20,
+                        onClick = onChooseContact
+                    )
+                }
                 val qrScannerLauncher =
                     rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
                         if (result.resultCode == Activity.RESULT_OK) {
