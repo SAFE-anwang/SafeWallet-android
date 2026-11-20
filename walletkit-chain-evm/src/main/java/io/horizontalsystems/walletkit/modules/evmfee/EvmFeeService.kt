@@ -42,6 +42,7 @@ class EvmFeeService(
     override val transactionStatusFlow = _transactionStatusFlow.asSharedFlow()
 
     fun start() {
+        gasPriceService.start()
         coroutineScope.launch {
             gasPriceService.stateFlow.collect {
                 gasPriceInfoState = it

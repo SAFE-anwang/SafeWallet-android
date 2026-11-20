@@ -41,6 +41,9 @@ class SendEvmSettingsService(
                 sync()
             }
         }
+        launch {
+            nonceService.start()
+        }
     }
 
     fun clear() {

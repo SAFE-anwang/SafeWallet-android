@@ -53,11 +53,19 @@ class Eip1559GasPriceService(
     var currentPriorityFee: Long? = null
         private set
 
+    private var started = false
+
+    init {
+        start()
+    }
+
     override fun clear() {
         coroutineScope.cancel()
     }
 
     override fun start() {
+        if (started) return
+        started = true
         if (initialGasPrice != null) {
             setGasPrice(initialGasPrice.maxFeePerGas, initialGasPrice.maxPriorityFeePerGas)
         } else {
