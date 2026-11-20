@@ -8,13 +8,13 @@ import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.badge
 import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
-import io.horizontalsystems.walletkit.core.order
 import io.horizontalsystems.walletkit.core.providers.Translator
-import io.horizontalsystems.walletkit.core.supported
+import io.horizontalsystems.walletkit.core.supportedCoinManager
 import io.horizontalsystems.walletkit.core.title
 import io.horizontalsystems.walletkit.modules.market.ImageSource
 import io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains.CoinViewItem
 import io.horizontalsystems.walletkit.modules.tokenselect.SelectChainTab
+import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.launch
@@ -29,7 +29,7 @@ class ManageWalletsViewModel(
     private val allTab = SelectChainTab(title = Translator.getString(R.string.Market_All), null)
     private var selectedChainTab: SelectChainTab = allTab
     private var availableBlockchainTypes: List<BlockchainType>? =
-        BlockchainType.supported.sortedBy { it.order }
+        BlockchainType.supportedCoinManager
 
     val addTokenEnabled: Boolean
         get() = service.accountType?.canAddTokens ?: false
@@ -79,11 +79,16 @@ class ManageWalletsViewModel(
         item: ManageWalletsService.Item,
     ) = CoinViewItem(
         item = item.token,
-        imageSource = ImageSource.Remote(
-            item.token.coin.imageUrl,
-            item.token.iconPlaceholder,
-            item.token.coin.alternativeImageUrl
-        ),
+        imageSource = if (item.token.coin.isSafeCoin()) {
+            // CDN has no safe4-coin / safe-coin icons; use the bundled SAFE asset.
+            ImageSource.Local(R.drawable.ic_safe_20)
+        } else {
+            ImageSource.Remote(
+                item.token.coin.imageUrl,
+                item.token.iconPlaceholder,
+                item.token.coin.alternativeImageUrl
+            )
+        },
         title = item.token.coin.code,
         subtitle = item.token.coin.name,
         enabled = item.enabled,

@@ -136,9 +136,7 @@ class SendUsdtToSafeFragment : BaseFragment() {
             ViewCompositionStrategy.DisposeOnLifecycleDestroyed(this)
         )
         binding.toolbarCompose.setContent {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            ComposeAppTheme {
                 AppBar(
                     title = stringResource(title),
                     navigationIcon = {

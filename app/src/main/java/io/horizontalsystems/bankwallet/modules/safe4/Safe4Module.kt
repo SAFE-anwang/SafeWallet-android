@@ -174,7 +174,7 @@ object Safe4Module {
             }
         }
         if (safeWallet == null) {
-            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE4"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE"), Toast.LENGTH_SHORT).show()
             return
         }
         val balanceAdapterRepository = balanceAdapterRepository()
@@ -225,10 +225,10 @@ object Safe4Module {
         for (it in walletList) {
             if (it.token.type is TokenType.Eip20) {
                 val contact = (it.token.type as TokenType.Eip20).address
-                if (chain == Chain.Ethereum && contact == "0xdAC17F958D2ee523a2206206994597C13D831ec7".lowercase()) {
+                if (chain == Chain.Ethereum && contact.equals("0xdAC17F958D2ee523a2206206994597C13D831ec7", ignoreCase = true)) {
                     usdtWallet = it
                 }
-                if (chain == Chain.BinanceSmartChain && contact == "0x55d398326f99059fF775485246999027B3197955".lowercase()) {
+                if (chain == Chain.BinanceSmartChain && contact.equals("0x55d398326f99059fF775485246999027B3197955", ignoreCase = true)) {
                     usdtWallet = it
                 }
                 if (chain == Chain.TRON && contact == "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t") {
@@ -238,10 +238,9 @@ object Safe4Module {
                     usdtWallet = it
                 }
             }
-            if (it.token.blockchain.type is BlockchainType.SafeFour && it.coin.uid == "Safe4USDT" && it.token.type is TokenType.Eip20) {
-                if ((it.token.type as TokenType.Eip20).address == "0x9c1246a4bb3c57303587e594a82632c3171662c9") {
-                    safeWallet = it
-                }
+            Log.d("handlerUsdeToSafe4", "wallet=$it")
+            if (isSafeUsdtWallet(it)) {
+                safeWallet = it
             }
         }
         if (usdtWallet == null) {
@@ -294,10 +293,8 @@ object Safe4Module {
         val walletList: List<Wallet> = App.walletManager.activeWallets
         var safeWallet: Wallet? = null
         for (it in walletList) {
-            if (it.token.blockchain.type is BlockchainType.SafeFour && it.coin.uid == "Safe4USDT" && it.token.type is TokenType.Eip20) {
-                if ((it.token.type as TokenType.Eip20).address == "0x9c1246a4bb3c57303587e594a82632c3171662c9") {
-                    safeWallet = it
-                }
+            if (isSafeUsdtWallet(it)) {
+                safeWallet = it
             }
         }
         if (safeWallet == null) {
@@ -355,7 +352,7 @@ object Safe4Module {
             }
         }
         if (safeWallet == null) {
-            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE4"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE"), Toast.LENGTH_SHORT).show()
             return
         }
         if (wsafeWallet == null) {
@@ -429,7 +426,7 @@ object Safe4Module {
             }
         }
         if (safeWallet == null) {
-            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE4"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE"), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -479,7 +476,7 @@ object Safe4Module {
             }
         }
         if (safeWallet == null) {
-            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE4"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE"), Toast.LENGTH_SHORT).show()
             return
         }
         if (isDeploy) {
@@ -514,7 +511,7 @@ object Safe4Module {
             }
         }
         if (safeWallet == null) {
-            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE4"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE"), Toast.LENGTH_SHORT).show()
             return
         }
         if (isDeploy) {
@@ -650,7 +647,7 @@ object Safe4Module {
             }
         }
         if (safe4Wallet == null) {
-            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE4"), Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE"), Toast.LENGTH_SHORT).show()
             return
         }
         val balanceAdapterRepository = balanceAdapterRepository()
@@ -745,5 +742,16 @@ object Safe4Module {
 
     fun getSafeChain(): Chain {
         return if (App.localStorage.isSafe4TestNet) Chain.SafeFourTestNet else Chain.SafeFour
+    }
+
+    /**
+     * Identify SAFE USDT by SafeFour + contract address (case-insensitive).
+     * Do not require coin.uid == "Safe4USDT": after market sync / wallet restore the
+     * token may be reconstituted with a custom coin uid while still being the same asset.
+     */
+    private fun isSafeUsdtWallet(wallet: Wallet): Boolean {
+        if (wallet.token.blockchain.type !is BlockchainType.SafeFour) return false
+        val eip20 = wallet.token.type as? TokenType.Eip20 ?: return false
+        return SafeExtend.isSafeUsdt(eip20.address) || wallet.coin.uid == "Safe4USDT"
     }
 }

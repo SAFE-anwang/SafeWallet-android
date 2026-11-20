@@ -36,6 +36,7 @@ class BlockchainSettingsViewModel(
 
                 localStorage.isSafe4TestNet = value
                 SafeExtend.isSafe4TestNet = value
+                Safe4TestNetController.applySafe4UsdtForCurrentNetwork()
                 EvmKitAccess.resyncSafeFour()
                 _isSafe4TestNet = value
 

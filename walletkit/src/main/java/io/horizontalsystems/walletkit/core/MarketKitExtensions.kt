@@ -46,8 +46,10 @@ val Token.isSupported: Boolean
     get() = tokenQuery.isSupported
 
 val Token.iconPlaceholder: Int
-    get() = when (type) {
-        is TokenType.Eip20 -> blockchainType.tokenIconPlaceholder
+    get() = when {
+        coin.uid == "safe-coin" || coin.uid == "safe4-coin" || coin.uid.startsWith("custom-safe4-coin") ->
+            R.drawable.ic_safe_20
+        type is TokenType.Eip20 -> blockchainType.tokenIconPlaceholder
         else -> R.drawable.coin_placeholder
     }
 
@@ -182,6 +184,8 @@ val Blockchain.description: String
         BlockchainType.Mayachain -> "CACAO, MayaChain assets"
         BlockchainType.Monero -> "XMR"
         BlockchainType.Zano -> "ZANO"
+        BlockchainType.SafeFour -> "SAFE"
+        BlockchainType.Safe -> "SAFE"
         else -> ""
     }
 
@@ -317,8 +321,8 @@ val BlockchainType.title: String
     BlockchainType.Mayachain -> "MayaChain"
     BlockchainType.Monero -> "Monero"
     BlockchainType.Zano -> "Zano"
-    BlockchainType.SafeFour -> "Safe4"
-    BlockchainType.Safe -> "Safe"
+    BlockchainType.SafeFour -> "SAFE"
+    BlockchainType.Safe -> "SAFE3"
     BlockchainType.Dogecoin -> "Dogecoin"
     is BlockchainType.Unsupported -> this.uid
 }
@@ -795,6 +799,15 @@ val BlockchainType.Companion.supported: List<BlockchainType>
         BlockchainType.Gnosis,
         BlockchainType.Fantom,
     ).plus(ChainRegistry.all.map { it.blockchainType }).distinct()
+
+/** Tab order for Coin Manager: SAFE first, SAFE3 last (matches safewallet3). */
+val BlockchainType.Companion.supportedCoinManager: List<BlockchainType>
+    get() = supported
+        .filter { it != BlockchainType.Safe }
+        .sortedWith(
+            compareBy<BlockchainType> { it != BlockchainType.SafeFour }
+                .thenBy { it.order }
+        ) + listOf(BlockchainType.Safe)
 
 val CoinPrice.diff: BigDecimal?
     get() = when (App.priceManager.priceChangeInterval) {

@@ -309,6 +309,8 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
 
         enabledWalletsStorage = EnabledWalletsStorage(appDatabase)
         walletStorage = WalletStorage(marketKit, enabledWalletsStorage)
+        // Align Safe4USDT contract + enabled wallets with current mainnet/testnet flag
+        io.horizontalsystems.walletkit.modules.safe4.Safe4TestNetController.applySafe4UsdtForCurrentNetwork()
 
         walletManager = WalletManager(accountManager, walletStorage)
 

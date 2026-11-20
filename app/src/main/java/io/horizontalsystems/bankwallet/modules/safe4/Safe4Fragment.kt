@@ -1310,7 +1310,7 @@ fun HsSettingCellForSRC(
                     end = 4.dp,
                     bottom = 1.dp
                 ),
-                text = "SAFE4",
+                text = "SAFE",
                 color = ComposeAppTheme.colors.bran,
                 style = ComposeAppTheme.typography.microSB,
                 maxLines = 1,

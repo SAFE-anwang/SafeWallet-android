@@ -144,9 +144,7 @@ class Safe4ConvertSendFragment : BaseFragment() {
                 viewModel.isMatic = isMatic
                 titleRes = R.string.Safe4_Title_safe42wsafe_matic
             }
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
+            ComposeAppTheme {
                 AppBar(
                     title = stringResource(titleRes),
                     navigationIcon = {

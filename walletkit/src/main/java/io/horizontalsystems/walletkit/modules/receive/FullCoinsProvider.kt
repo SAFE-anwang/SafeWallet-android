@@ -4,7 +4,7 @@ import io.horizontalsystems.walletkit.core.isCustom
 import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.walletkit.core.nativeTokenQueries
 import io.horizontalsystems.walletkit.core.sortedByFilter
-import io.horizontalsystems.walletkit.core.supported
+import io.horizontalsystems.walletkit.core.supportedCoinManager
 import io.horizontalsystems.walletkit.core.supports
 import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.walletkit.entities.Wallet
@@ -33,8 +33,12 @@ class FullCoinsProvider(
     }
 
     private fun updatePredefinedTokens() {
+        // Include SAFE3 (BlockchainType.Safe) so Coin Manager can list it even though
+        // it is not a ChainRegistry-backed chain in `supported`.
         val allowedBlockchainTypes =
-            BlockchainType.supported.filter { !filterByAccountSupport || it.supports(activeAccount.type) }
+            BlockchainType.supportedCoinManager.filter {
+                !filterByAccountSupport || it.supports(activeAccount.type)
+            }
         val tokenQueries = allowedBlockchainTypes
             .map { it.nativeTokenQueries }
             .flatten()
@@ -82,7 +86,7 @@ class FullCoinsProvider(
                     if (filterByAccountSupport) {
                         token.blockchainType.supports(activeAccount.type)
                     } else {
-                        token.blockchainType in BlockchainType.supported
+                        token.blockchainType in BlockchainType.supportedCoinManager
                     }
                 }
             }

@@ -264,7 +264,7 @@ class EvmSyncSourceManager(
                 listOf(
                     evmSyncSource(
                         blockchainType,
-                        "SAFE4",
+                        "SAFE",
                         listOf(URI(rpcUrl))
                     )
                 )
