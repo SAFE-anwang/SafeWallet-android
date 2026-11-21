@@ -93,7 +93,7 @@ class WCSendEthereumTransactionRequestViewModel(
 
         WCDelegate.respondPendingRequest(requestId, topic, transactionHash)
         WCDelegate.dappRequestEvent?.let { dapp ->
-            WCDelegate.respondPendingRequest(dapp.id, "dapp-bridge", transactionHash)
+            WCDelegate.respondPendingRequest(dapp.id, WCDelegate.DAPP_BRIDGE_TOPIC, transactionHash)
         }
     }
 
@@ -105,7 +105,7 @@ class WCSendEthereumTransactionRequestViewModel(
         WCDelegate.discardActiveSessionRequest(requestId)
         WCDelegate.rejectRequest(topic, requestId)
         WCDelegate.dappRequestEvent?.let { dapp ->
-            WCDelegate.rejectRequest("dapp-bridge", dapp.id)
+            WCDelegate.rejectRequest(WCDelegate.DAPP_BRIDGE_TOPIC, dapp.id)
         }
     }
 

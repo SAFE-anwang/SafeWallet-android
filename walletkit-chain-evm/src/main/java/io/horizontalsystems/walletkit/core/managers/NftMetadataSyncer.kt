@@ -18,22 +18,22 @@ class NftMetadataSyncer(
     private val coroutineScope = CoroutineScope(Dispatchers.IO)
 
     fun start() {
-//        coroutineScope.launch {
-//            nftAdapterManager.adaptersUpdatedFlow.collect { adaptersMap ->
-//                launch {
-//                    sync(adaptersMap)
-//                }
-//                launch {
-//                    subscribeToAdapterRecords(adaptersMap)
-//                }
-//            }
-//        }
+        coroutineScope.launch {
+            nftAdapterManager.adaptersUpdatedFlow.collect { adaptersMap ->
+                launch {
+                    sync(adaptersMap)
+                }
+                launch {
+                    subscribeToAdapterRecords(adaptersMap)
+                }
+            }
+        }
     }
 
     fun refresh() {
-//        coroutineScope.launch {
-//            sync(nftAdapterManager.adaptersUpdatedFlow.value, true)
-//        }
+        coroutineScope.launch {
+            sync(nftAdapterManager.adaptersUpdatedFlow.value, true)
+        }
     }
 
     private suspend fun subscribeToAdapterRecords(adaptersMap: Map<NftKey, INftAdapter>) = withContext(Dispatchers.IO) {
@@ -61,7 +61,7 @@ class NftMetadataSyncer(
             val addressMetadata = nftMetadataManager.addressMetadata(nftKey.blockchainType, adapter.userAddress)
             handle(addressMetadata, nftKey, currentTimestamp)
         } catch (noProviderError: NftMetadataManager.ProviderError.NoProviderForBlockchainType) {
-            //TODO
+            // SAFE4 等无 OpenSea provider 的链跳过元数据同步
         } catch (error: Throwable) {
             error.printStackTrace()
         }

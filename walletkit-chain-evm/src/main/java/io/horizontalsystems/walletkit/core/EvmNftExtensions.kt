@@ -6,7 +6,9 @@ import io.horizontalsystems.marketkit.models.BlockchainType
 val BlockchainType.supportedNftTypes: List<NftType>
     get() = when (this) {
         BlockchainType.Ethereum -> listOf(NftType.Eip721, NftType.Eip1155)
-//        BlockchainType.BinanceSmartChain -> listOf(NftType.Eip721)
+        BlockchainType.BinanceSmartChain -> listOf(NftType.Eip721, NftType.Eip1155)
+        // SAFE4 SRC721（ERC721 兼容），数据由 Safe4NftAdapter / Safe4NftAssetsService 提供
+        BlockchainType.SafeFour -> listOf(NftType.Eip721)
 //        BlockchainType.Polygon -> listOf(NftType.Eip721, NftType.Eip1155)
 //        BlockchainType.Avalanche -> listOf(NftType.Eip721)
 //        BlockchainType.ArbitrumOne -> listOf(NftType.Eip721)

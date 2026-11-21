@@ -12,6 +12,8 @@ class ContractCallTransactionRecord(
     val method: String?,
     val incomingEvents: List<TransferEvent>,
     val outgoingEvents: List<TransferEvent>,
+    /** Calldata for NFT action detection on SAFE4 SRC721 contract calls. */
+    val callInput: ByteArray?,
     protected: Boolean
 ) : EvmTransactionRecord(transaction, baseToken, source, protected) {
 

@@ -10,6 +10,9 @@ class ExternalContractCallTransactionRecord(
     source: TransactionSource,
     val incomingEvents: List<TransferEvent>,
     val outgoingEvents: List<TransferEvent>,
+    /** Called contract (NFT detection for inbound transferFrom). */
+    val callTo: String?,
+    val callInput: ByteArray?,
     isSpam: Boolean,
     protected: Boolean
 ) : EvmTransactionRecord(

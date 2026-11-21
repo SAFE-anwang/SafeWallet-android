@@ -5,6 +5,7 @@ import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.BackgroundManager
 import io.horizontalsystems.walletkit.core.BackgroundManagerState
 import io.horizontalsystems.walletkit.core.UnsupportedAccountException
+import io.horizontalsystems.walletkit.core.supportedNftTypes
 import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.erc20kit.core.Erc20Kit
@@ -186,25 +187,26 @@ class EvmKitManager(
             OneInchKit.addDecorators(evmKit)
         }
 
-        val nftKit: NftKit? = null
-//        var nftKit: NftKit? = null
-//        val supportedNftTypes = blockchainType.supportedNftTypes
-//        if (supportedNftTypes.isNotEmpty()) {
-//            val nftKitInstance = NftKit.getInstance(App.instance, evmKit)
-//            supportedNftTypes.forEach {
-//                when (it) {
-//                    NftType.Eip721 -> {
-//                        nftKitInstance.addEip721TransactionSyncer()
-//                        nftKitInstance.addEip721Decorators()
-//                    }
-//                    NftType.Eip1155 -> {
-//                        nftKitInstance.addEip1155TransactionSyncer()
-//                        nftKitInstance.addEip1155Decorators()
-//                    }
-//                }
-//            }
-//            nftKit = nftKitInstance
-//        }
+        // ETH/BSC 等链的 NFT 持仓由 NftKit 从链上交易同步；SAFE4 虽也在 supportedNftTypes，
+        // 但实际展示走 Safe4NftAdapter（insight），此处创建的 nftKit 对其无影响。
+        var nftKit: NftKit? = null
+        val supportedNftTypes = blockchainType.supportedNftTypes
+        if (supportedNftTypes.isNotEmpty()) {
+            val nftKitInstance = NftKit.getInstance(App.instance, evmKit)
+            supportedNftTypes.forEach {
+                when (it) {
+                    NftType.Eip721 -> {
+                        nftKitInstance.addEip721TransactionSyncer()
+                        nftKitInstance.addEip721Decorators()
+                    }
+                    NftType.Eip1155 -> {
+                        nftKitInstance.addEip1155TransactionSyncer()
+                        nftKitInstance.addEip1155Decorators()
+                    }
+                }
+            }
+            nftKit = nftKitInstance
+        }
 
         /*val merkleTransactionAdapter = MerkleTransactionAdapter.getInstance(
             merkleIoPubKey = "pk_mbs_5f012edb2cf20a96b49429a3ed285a45",

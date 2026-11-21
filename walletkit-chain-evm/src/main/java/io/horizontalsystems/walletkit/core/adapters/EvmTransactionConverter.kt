@@ -72,7 +72,13 @@ class EvmTransactionConverter(
 
         val transactionRecord = when (val decoration = fullTransaction.decoration) {
             is ContractCreationDecoration -> {
-                ContractCreationTransactionRecord(transaction.toEvmTransactionInfo(), baseToken, source, protected)
+                ContractCreationTransactionRecord(
+                    transaction.toEvmTransactionInfo(),
+                    baseToken,
+                    source,
+                    transaction.input,
+                    protected
+                )
             }
 
             // Safe4 line-lock / deposit transfers (ported from safewallet2)
@@ -299,6 +305,7 @@ class EvmTransactionConverter(
                             transaction.input?.let { evmLabelManager.methodLabel(it, transaction.to?.eip55) },
                             incomingEvents,
                             getTransactionValueEvents(transaction) + outgoingEvents,
+                            transaction.input,
                             protected
                         )
                     }
@@ -315,6 +322,8 @@ class EvmTransactionConverter(
                             transaction.toEvmTransactionInfo(), baseToken, source,
                             incomingEvents,
                             outgoingEvents,
+                            transaction.to?.eip55,
+                            transaction.input,
                             isSpam,
                             protected
                         )

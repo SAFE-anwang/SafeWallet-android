@@ -3,12 +3,16 @@ package io.horizontalsystems.bankwallet
 import com.anwang.safewallet.safekit.netwok.SafeProvider
 import com.tencent.mmkv.MMKV
 import io.horizontalsystems.bankwallet.core.AppBankWalletServices
+import io.horizontalsystems.bankwallet.core.adapters.nft.Safe4NftAdapter
 import io.horizontalsystems.bankwallet.core.bankConfig
 import io.horizontalsystems.bankwallet.core.providers.AppConfigProvider
 import io.horizontalsystems.bankwallet.core.providers.nft.NftContractAssetsProvider
 import io.horizontalsystems.bankwallet.core.providers.nft.NftMetadataResolver
+import io.horizontalsystems.bankwallet.core.providers.nft.Safe4NftAssetsService
+import io.horizontalsystems.walletkit.core.providers.nft.Safe4NftActionDetector
 import io.horizontalsystems.walletkit.core.managers.NftAdapterManager
 import io.horizontalsystems.walletkit.core.managers.NftMetadataSyncer
+import io.horizontalsystems.walletkit.core.managers.getEvmKitManager
 import io.horizontalsystems.walletkit.chain.evm.EvmChainPlugin
 import io.horizontalsystems.walletkit.chain.tron.TronChainPlugin
 import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
@@ -35,6 +39,7 @@ import io.horizontalsystems.bankwallet.modules.safe4.SafeInfoManager
 import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordManager
 import io.horizontalsystems.bankwallet.modules.safe4.registerSafe4TabContent
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SRCLockManager
+import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.walletkit.modules.safe4.Safe4TestNetController
 
 /**
@@ -49,14 +54,31 @@ class MainApp : App() {
         registerSafe4TabContent()
         registerSafe4TestNetSwitchHooks()
         AppBankWalletServices.safeProvider = SafeProvider(bankConfig.safe4Api)
-        AppBankWalletServices.nftAdapterManager = NftAdapterManager(walletManager, evmBlockchainManager)
+        AppBankWalletServices.nftAdapterManager = NftAdapterManager(
+            walletManager,
+            evmBlockchainManager,
+            customAdapterFactory = { nftKey ->
+                // SAFE4 SRC721 不走 nftKit，用 insight 接口拉持仓
+                if (nftKey.blockchainType != BlockchainType.SafeFour) {
+                    null
+                } else if (evmBlockchainManager.getBlockchain(BlockchainType.SafeFour) == null) {
+                    null
+                } else {
+                    val evmKitWrapper = evmBlockchainManager
+                        .getEvmKitManager(BlockchainType.SafeFour)
+                        .getEvmKitWrapper(nftKey.account, BlockchainType.SafeFour)
+                    Safe4NftAdapter(evmKitWrapper)
+                }
+            }
+        )
         AppBankWalletServices.nftMetadataResolver = NftMetadataResolver(evmBlockchainManager)
         AppBankWalletServices.nftMetadataSyncer = NftMetadataSyncer(
             AppBankWalletServices.nftAdapterManager,
             nftMetadataManager,
             nftStorage,
-        )
+        ).also { it.start() }
         AppBankWalletServices.nftContractAssetsProvider = NftContractAssetsProvider(evmBlockchainManager)
+        Safe4NftActionDetector.isNftContract = Safe4NftAssetsService::isNftContract
     }
 
     private fun registerSafe4TestNetSwitchHooks() {
@@ -70,6 +92,9 @@ class MainApp : App() {
             SafeInfoManager.startNet()
             LockRecordManager.switchNetwork()
             SRCLockManager.syncLockInfo()
+            // 主网/测试网 NFT 索引与持仓隔离，切换后清空并重新同步
+            Safe4NftAssetsService.resetCaches()
+            runCatching { AppBankWalletServices.nftAdapterManager.refresh() }
         }
     }
 

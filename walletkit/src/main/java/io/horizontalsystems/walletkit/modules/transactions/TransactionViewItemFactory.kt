@@ -13,7 +13,9 @@ import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.core.managers.BalanceHiddenManager
 import io.horizontalsystems.walletkit.core.managers.EvmLabelManager
 import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.core.providers.nft.Safe4NftActionDetector
 import io.horizontalsystems.walletkit.core.shorten
+import io.horizontalsystems.walletkit.core.toHexString
 import io.horizontalsystems.walletkit.entities.CurrencyValue
 import io.horizontalsystems.walletkit.entities.TransactionValue
 import io.horizontalsystems.walletkit.entities.nft.NftAssetBriefMetadata
@@ -217,7 +219,8 @@ class TransactionViewItemFactory(
                     progress = progress,
                     icon = icon,
                     spam = record.spam,
-                    nftMetadata = transactionItem.nftMetadata
+                    nftMetadata = transactionItem.nftMetadata,
+                    nftAction = Safe4NftActionDetector.detect(record.contractAddress, record.callInput)
                 )
             }
 
@@ -234,7 +237,8 @@ class TransactionViewItemFactory(
                     progress = progress,
                     spam = record.spam,
                     icon = icon,
-                    nftMetadata = transactionItem.nftMetadata
+                    nftMetadata = transactionItem.nftMetadata,
+                    nftAction = Safe4NftActionDetector.detect(record.callTo, record.callInput)
                 )
             }
 
@@ -1161,10 +1165,20 @@ class TransactionViewItemFactory(
         progress: Float?,
         icon: TransactionViewItem.Icon?
     ): TransactionViewItem {
+        val inputPrefix = record.deploymentInput?.take(4)?.toByteArray()?.toHexString()
+        val title = when {
+            record.blockchainType != BlockchainType.SafeFour ->
+                Translator.getString(R.string.Transactions_ContractCreation)
+            inputPrefix == "0x61016060" ->
+                Translator.getString(R.string.SRC20_Deploy_Title)
+            else ->
+                Translator.getString(R.string.Nft_Tx_Create)
+        }
+
         return TransactionViewItem(
             uid = record.uid,
             progress = progress,
-            title = Translator.getString(R.string.Transactions_ContractCreation),
+            title = title,
             subtitle = "---",
             primaryValue = null,
             secondaryValue = null,
@@ -1186,10 +1200,17 @@ class TransactionViewItemFactory(
         progress: Float?,
         spam: Boolean,
         icon: TransactionViewItem.Icon?,
-        nftMetadata: Map<NftUid, NftAssetBriefMetadata>
+        nftMetadata: Map<NftUid, NftAssetBriefMetadata>,
+        nftAction: Safe4NftActionDetector.NftAction? = null
     ): TransactionViewItem {
         val (primaryValue: ColoredValue?, secondaryValue: ColoredValue?) = getValues(incomingValues, outgoingValues, currencyValue, nftMetadata)
-        val title = method ?: Translator.getString(R.string.Transactions_ContractCall)
+        val title = when (nftAction) {
+            Safe4NftActionDetector.NftAction.Mint -> Translator.getString(R.string.Method_Nft_Mint)
+            Safe4NftActionDetector.NftAction.Burn -> Translator.getString(R.string.Nft_Tx_Burn)
+            Safe4NftActionDetector.NftAction.Promote -> Translator.getString(R.string.Nft_Tx_Promotion)
+            Safe4NftActionDetector.NftAction.Transfer -> Translator.getString(R.string.Nft_Tx_Send)
+            null -> method ?: Translator.getString(R.string.Transactions_ContractCall)
+        }
 
         return TransactionViewItem(
             uid = uid,
@@ -1216,7 +1237,8 @@ class TransactionViewItemFactory(
         progress: Float?,
         spam: Boolean,
         icon: TransactionViewItem.Icon?,
-        nftMetadata: Map<NftUid, NftAssetBriefMetadata>
+        nftMetadata: Map<NftUid, NftAssetBriefMetadata>,
+        nftAction: Safe4NftActionDetector.NftAction? = null
     ): TransactionViewItem {
 
         val (primaryValue: ColoredValue?, secondaryValue: ColoredValue?) = getValues(
@@ -1228,7 +1250,18 @@ class TransactionViewItemFactory(
 
         val title: String
         val subTitle: String
-        if (outgoingValues.isEmpty()) {
+        if (nftAction == Safe4NftActionDetector.NftAction.Transfer) {
+            title = Translator.getString(R.string.Nft_Tx_Receive)
+            val addresses = incomingEvents.mapNotNull { it.address }.toSet().toList()
+
+            subTitle = if (addresses.size == 1) {
+                Translator.getString(
+                    R.string.Transactions_From, mapped(addresses.first(), blockchainType)
+                )
+            } else {
+                Translator.getString(R.string.Transactions_Multiple)
+            }
+        } else if (outgoingValues.isEmpty()) {
             title = Translator.getString(R.string.Transactions_Receive)
             val addresses = incomingEvents.mapNotNull { it.address }.toSet().toList()
 

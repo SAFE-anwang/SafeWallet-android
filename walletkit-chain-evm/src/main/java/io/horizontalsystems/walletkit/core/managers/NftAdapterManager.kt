@@ -13,9 +13,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 
+/**
+ * @param customAdapterFactory 可选：为特定链创建专用 NFT 适配器（如 SAFE4 SRC721）。
+ * 返回非 null 时跳过 nftKit / [supportedNftTypes] 通用路径。
+ */
 class NftAdapterManager(
     private val walletManager: WalletManager,
-    private val evmBlockchainManager: EvmBlockchainManager
+    private val evmBlockchainManager: EvmBlockchainManager,
+    private val customAdapterFactory: ((NftKey) -> INftAdapter?)? = null,
 ) {
     private val _adaptersUpdatedFlow = MutableStateFlow<Map<NftKey, INftAdapter>>(mapOf())
     private var adaptersMap = ConcurrentHashMap<NftKey, INftAdapter>()
@@ -25,11 +30,12 @@ class NftAdapterManager(
 
     init {
         coroutineScope.launch {
-            walletManager.activeWalletsUpdatedFlow
-                .collect {
-                    //disable NFT adapters for now
-                    //initAdapters(it)
-                }
+            // SharedFlow 无 replay：Manager 若在钱包列表已发出后才创建，会漏掉首包，
+            // 因此先用当前 activeWallets 初始化一次。
+            initAdapters(walletManager.activeWallets)
+            walletManager.activeWalletsUpdatedFlow.collect {
+                initAdapters(it)
+            }
         }
     }
 
@@ -51,24 +57,36 @@ class NftAdapterManager(
         val nftKeys = wallets.map { NftKey(it.account, it.token.blockchainType) }.distinct()
 
         for (nftKey in nftKeys) {
+            val existing = currentAdapters.remove(nftKey)
+            if (existing != null) {
+                adaptersMap[nftKey] = existing
+                continue
+            }
+
+            // 专用适配器（SAFE4 等）：不依赖 nftKit
+            val custom = customAdapterFactory?.invoke(nftKey)
+            if (custom != null) {
+                adaptersMap[nftKey] = custom
+                custom.sync()
+                continue
+            }
+
             if (nftKey.blockchainType.supportedNftTypes.isEmpty()) continue
 
-            val adapter = currentAdapters.remove(nftKey)
-
-            if (adapter != null) {
-                adaptersMap[nftKey] = adapter
-            } else if (evmBlockchainManager.getBlockchain(nftKey.blockchainType) != null) {
+            if (evmBlockchainManager.getBlockchain(nftKey.blockchainType) != null) {
                 val evmKitManager = EvmKitManagerRegistry.getEvmKitManager(nftKey.blockchainType)
                 val evmKitWrapper = evmKitManager.getEvmKitWrapper(nftKey.account, nftKey.blockchainType)
 
                 val nftKit = evmKitWrapper.nftKit
                 if (nftKit != null) {
-                    adaptersMap[nftKey] = EvmNftAdapter(nftKey.blockchainType, nftKit, evmKitWrapper.evmKit.receiveAddress)
+                    adaptersMap[nftKey] = EvmNftAdapter(
+                        nftKey.blockchainType,
+                        nftKit,
+                        evmKitWrapper.evmKit.receiveAddress
+                    )
                 } else {
                     evmKitManager.unlink(nftKey.account)
                 }
-            } else {
-                // Init other blockchain adapter here (e.g. Solana)
             }
         }
 

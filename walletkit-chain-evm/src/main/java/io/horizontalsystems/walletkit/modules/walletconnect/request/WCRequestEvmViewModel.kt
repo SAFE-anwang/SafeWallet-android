@@ -1,5 +1,6 @@
 package io.horizontalsystems.walletkit.modules.walletconnect.request
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import io.horizontalsystems.walletkit.core.managers.EvmKitManagerRegistry
@@ -18,6 +19,8 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.coroutines.suspendCoroutine
 
+private const val TAG = "WCRequestEvmViewModel"
+
 private const val PERSONAL_SIGN_METHOD = "personal_sign"
 private const val TYPED_DATA_METHOD = "eth_signTypedData"
 private const val TYPED_DATA_METHOD_V4 = "eth_signTypedData_v4"
@@ -31,22 +34,56 @@ class WCRequestEvmViewModel(
 ) : ViewModel() {
 
     private val sessionRequestEvent = WCDelegate.sessionRequestEvent
+    private val dappRequestEvent = WCDelegate.dappRequestEvent
 
-    val blockchainType = WCUtils.getBlockchainType(sessionRequestEvent?.chainId)
+    val blockchainType = dappRequestEvent?.blockchainType
+        ?: WCUtils.getBlockchainType(sessionRequestEvent?.chainId)
     private val chainData = sessionRequestEvent?.let {
         WCUtils.getChainData(it.chainId)
     }
-    private val chainName = chainData?.name
+    private val chainName = dappRequestEvent?.chainName ?: chainData?.name
     private val chainAddress = chainData?.address
 
     private val evmKitWrapper: EvmKitWrapper? = getEthereumKitWrapper()
-    var sessionRequestUi: SessionRequestUI = generateSessionRequestUI()
+
+    /**
+     * 构造阶段解析请求数据，异常一律降级为 [SessionRequestUI.Initial]（页面显示错误态）。
+     * Long/safewallet3: 避免 getParam 抛异常导致「打开请求页即崩溃」。
+     */
+    var sessionRequestUi: SessionRequestUI = runCatching { generateSessionRequestUI() }
+        .getOrElse { e ->
+            Log.e(TAG, "generateSessionRequestUI failed", e)
+            SessionRequestUI.Initial
+        }
 
     private fun clearSessionRequest() {
         sessionRequestUi = SessionRequestUI.Initial
     }
 
     private fun generateSessionRequestUI(): SessionRequestUI {
+        // Handle DApp bridge request (in-app browser)
+        dappRequestEvent?.let { dapp ->
+            if (evmKitWrapper == null) {
+                clearSessionRequest()
+                return SessionRequestUI.Initial
+            }
+            return SessionRequestUI.Content(
+                peerUI = PeerUI(
+                    peerName = dapp.peerName,
+                    peerIcon = dapp.peerIcon,
+                    peerUri = dapp.peerUrl,
+                    peerDescription = "",
+                ),
+                topic = WCDelegate.DAPP_BRIDGE_TOPIC,
+                requestId = dapp.id,
+                param = getParam(dapp.method, dapp.params),
+                method = dapp.method,
+                chainName = chainName,
+                chainAddress = chainAddress,
+                walletName = accountManager.activeAccount?.name ?: ""
+            )
+        }
+
         return sessionRequestEvent?.let { sessionRequest ->
             if (evmKitWrapper == null) {
                 clearSessionRequest()
@@ -82,20 +119,23 @@ class WCRequestEvmViewModel(
             else -> null
         }
 
+    private fun getParam(method: String, paramsJson: String): String = when (method) {
+        PERSONAL_SIGN_METHOD ->
+            runCatching { WCEvmRequestParams.personalSignMessage(paramsJson) }
+                .getOrElse { fallbackParam(method, paramsJson) }
+        TYPED_DATA_METHOD, TYPED_DATA_METHOD_V4, SEND_TRANSACTION_METHOD, SIGN_TRANSACTION_METHOD ->
+            runCatching { WCEvmRequestParams.jsonObjectParam(paramsJson) }
+                .getOrElse { fallbackParam(method, paramsJson) }
+        else -> paramsJson
+    }
+
     private fun getParam(sessionRequest: HSDAppRequest) =
-        when (sessionRequest.method) {
-            PERSONAL_SIGN_METHOD -> {
-                WCEvmRequestParams.personalSignMessage(sessionRequest.params)
-            }
+        getParam(sessionRequest.method, sessionRequest.params)
 
-            TYPED_DATA_METHOD, TYPED_DATA_METHOD_V4, SEND_TRANSACTION_METHOD, SIGN_TRANSACTION_METHOD -> {
-                WCEvmRequestParams.jsonObjectParam(sessionRequest.params)
-            }
-
-            else -> {
-                sessionRequest.params
-            }
-        }
+    private fun fallbackParam(method: String, paramsJson: String): String {
+        Log.w(TAG, "invalid params for $method, fallback to raw: $paramsJson")
+        return paramsJson
+    }
 
     private fun getEthereumKitWrapper(): EvmKitWrapper? {
         val blockchainType = blockchainType ?: return null
