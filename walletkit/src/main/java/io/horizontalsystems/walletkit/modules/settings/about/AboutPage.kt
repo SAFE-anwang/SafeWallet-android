@@ -17,7 +17,6 @@ import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
-import io.horizontalsystems.walletkit.modules.releasenotes.ReleaseNotesScreen
 import io.horizontalsystems.walletkit.modules.settings.appstatus.AppStatusScreen
 import io.horizontalsystems.walletkit.modules.settings.main.HsSettingCell
 import io.horizontalsystems.walletkit.modules.settings.terms.TermsPage
@@ -36,14 +35,6 @@ data object AboutPage : HSPage() {
             navigation,
             { navigation.removeLastOrNull() }
         )
-    }
-}
-
-@Serializable
-data object ReleaseNotesPage: HSPage() {
-    @Composable
-    override fun GetContent(navigation: HSNavigation) {
-        ReleaseNotesScreen(false, { navigation.removeLastOrNull() })
     }
 }
 
@@ -87,11 +78,7 @@ private fun SettingSections(
                 title = R.string.SettingsAboutApp_AppVersion,
                 icon = R.drawable.ic_info_20,
                 value = viewModel.appVersion,
-                onClick = {
-                    navigation.add(ReleaseNotesPage)
-
-                    stat(page = StatPage.AboutApp, event = StatEvent.Open(StatPage.WhatsNew))
-                }
+                onClick = { }
             )
         }
     )

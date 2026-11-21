@@ -48,7 +48,6 @@ import io.horizontalsystems.walletkit.modules.market.MarketScreen
 import io.horizontalsystems.walletkit.modules.multiswap.SwapScreen
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.rateapp.RateApp
-import io.horizontalsystems.walletkit.modules.releasenotes.ReleaseNotesPage
 import io.horizontalsystems.walletkit.modules.rooteddevice.RootedDeviceModule
 import io.horizontalsystems.walletkit.modules.rooteddevice.RootedDeviceScreen
 import io.horizontalsystems.walletkit.modules.rooteddevice.RootedDeviceViewModel
@@ -197,11 +196,9 @@ private fun MainScreen(
         }
     }
 
+    // Release notes / "Page not found" sheet disabled (Unstoppable changelog URL).
     if (uiState.showWhatsNew) {
         LaunchedEffect(Unit) {
-            navigation.slideFromBottom(
-                ReleaseNotesPage(ReleaseNotesPage.Input(true))
-            )
             viewModel.whatsNewShown()
         }
     }

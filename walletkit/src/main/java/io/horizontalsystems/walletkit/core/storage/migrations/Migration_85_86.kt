@@ -4,16 +4,19 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * NodeInfo 表主键由 id 改为 (id, type, chainType) 复合主键。
+ * Combines:
+ * 1) safewallet3 Migration_81_82 — NodeInfo PK → (id, type, chainType)
+ * 2) Cleanup for safewallet3→current upgraders who never ran [Migration_81_82]
+ *    (they already sit at DB v82 with NodeInfo done, but still have ProFeaturesSessionKey)
  *
- * 原因：超级节点与主节点的 id 都由链上从 1 开始各自编号，仅用 id 作主键时
- * 两者会互相覆盖（REPLACE），导致缓存数据缺失。
- *
- * NodeInfo 是纯本地缓存（可由 [SuperNodeCacheManager] 重新拉取），
- * 因此这里直接删除旧表重建，不迁移旧数据。
+ * Super/master node ids both start at 1 on-chain; id-only PK caused REPLACE overwrites.
+ * NodeInfo is a local cache ([SuperNodeCacheManager] can re-fetch), so drop + recreate.
  */
 object Migration_85_86 : Migration(85, 86) {
     override fun migrate(db: SupportSQLiteDatabase) {
+        // safewallet3 users at v82 skip Migration_81_82 (ProFeatures); drop here too.
+        db.execSQL("DROP TABLE IF EXISTS `ProFeaturesSessionKey`")
+
         db.execSQL("DROP TABLE IF EXISTS `NodeInfo`")
 
         db.execSQL("""

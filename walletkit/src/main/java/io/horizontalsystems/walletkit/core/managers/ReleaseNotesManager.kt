@@ -18,17 +18,8 @@ class ReleaseNotesManager(
         "${appConfigProvider.releaseNotesUrl}${Version(currentAppVersion).versionForUrl}"
 
     fun shouldShowChangeLog(): Boolean {
-        val shownForVersion = localStorage.changelogShownForAppVersion
-
-        if (shownForVersion != null) {
-            return if (Version(currentAppVersion) > Version(shownForVersion)) {
-                true
-            } else {
-                false
-            }
-        }
-
-        //its fresh install, no need to show
+        // Block Unstoppable-style release-notes sheet (often 404 / "Page not found").
+        // Keep version marker updated so re-enabling later won't spam older builds.
         updateShownAppVersion()
         return false
     }

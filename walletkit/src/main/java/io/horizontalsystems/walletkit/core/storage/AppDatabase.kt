@@ -78,7 +78,6 @@ import io.horizontalsystems.walletkit.entities.OcpPaymentRecord
 import io.horizontalsystems.walletkit.entities.RecentAddress
 import io.horizontalsystems.walletkit.entities.RestoreSettingRecord
 import io.horizontalsystems.walletkit.entities.ScannedTransaction
-import io.horizontalsystems.walletkit.entities.SpamAddress
 import io.horizontalsystems.walletkit.entities.SpamScanState
 import io.horizontalsystems.walletkit.entities.SRC20LockedInfo
 import io.horizontalsystems.walletkit.entities.StatRecord
@@ -196,6 +195,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * Version lineage (dbBankWallet):
+         * - 31…80: same SQL as safewallet3 (package rename only)
+         * - 81→82: current/upstream drops ProFeaturesSessionKey
+         *          (safewallet3 used 81→82 for NodeInfo; that lives in 85→86)
+         * - 82→85: current SwapRecord columns (trackingHandle / estimatedTime / operation)
+         * - 85→86: safewallet3 NodeInfo composite PK + ProFeatures drop for sw3 upgraders
+         */
         private fun buildDatabase(context: Context): AppDatabase {
             return Room.databaseBuilder(context, AppDatabase::class.java, "dbBankWallet")
 //                    .fallbackToDestructiveMigration()

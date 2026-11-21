@@ -106,7 +106,7 @@
         android:id="@+id/backupLocalFragment"
         android:name="io.horizontalsystems.bankwallet.modules.backuplocal.BackupLocalFragment" />
     <fragment
-        android:id="@+id/nftCollectionsFragment"
+        android:id="@id/nftCollectionsFragment"
         android:name="io.horizontalsystems.bankwallet.modules.nftv2.NftCollectionsFragment" />
     <fragment
         android:id="@+id/nftCollectionFragment"

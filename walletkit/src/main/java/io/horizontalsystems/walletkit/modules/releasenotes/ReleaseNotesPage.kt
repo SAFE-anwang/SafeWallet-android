@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,6 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.entities.ViewState
 import io.horizontalsystems.walletkit.modules.markdown.MarkdownContent
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
@@ -54,6 +56,14 @@ fun ReleaseNotesScreen(
     onCloseClick: () -> Unit,
     viewModel: ReleaseNotesViewModel = viewModel(factory = ReleaseNotesModule.Factory()),
 ) {
+    // Auto-dismiss the Unstoppable changelog error sheet instead of showing "Page not found".
+    LaunchedEffect(viewModel.viewState) {
+        if (viewModel.viewState is ViewState.Error) {
+            viewModel.whatsNewShown()
+            onCloseClick()
+        }
+    }
+
     BackHandler() {
         viewModel.whatsNewShown()
         onCloseClick.invoke()
