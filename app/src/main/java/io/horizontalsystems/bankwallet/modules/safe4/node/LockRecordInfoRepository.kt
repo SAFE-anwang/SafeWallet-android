@@ -64,32 +64,47 @@ class LockRecordInfoRepository(
 
     fun getRecordNum(contract: String, creator: String): Int {
         val chainType = getChainType()
-        return lockRecordDao.getLockRecordNum(contract, creator, chainType)
+        return lockRecordDao.getLockRecordNum(contract.lowercase(), creator.lowercase(), chainType)
     }
 
     fun save(datas: List<LockRecordInfo>) {
         val chainType = getChainType()
-        lockRecordDao.insert(datas.filter { it.id != 0L }.map { it.copy(chainType = chainType) })
+        // contact / creator 统一小写，避免同一合约因大小写不同产生重复主键行
+        lockRecordDao.insert(
+            datas.filter { it.id != 0L }.map {
+                it.copy(
+                    chainType = chainType,
+                    contact = it.contact.lowercase(),
+                    creator = it.creator.lowercase(),
+                )
+            }
+        )
     }
 
     fun update(data: LockRecordInfo) {
         val chainType = getChainType()
-        lockRecordDao.update(data.copy(chainType = chainType))
+        lockRecordDao.update(
+            data.copy(
+                chainType = chainType,
+                contact = data.contact.lowercase(),
+                creator = data.creator.lowercase(),
+            )
+        )
     }
 
     fun delete(lockId: Long, contract: String) {
         val chainType = getChainType()
-        lockRecordDao.delete(lockId, contract, chainType)
+        lockRecordDao.delete(lockId, contract.lowercase(), chainType)
     }
 
     fun delete(lockId: List<Long>, contract: String) {
         val chainType = getChainType()
-        lockRecordDao.delete(lockId, contract, chainType)
+        lockRecordDao.delete(lockId, contract.lowercase(), chainType)
     }
 
     fun getRecordIds(contract: String, creator: String): List<Long> {
         val chainType = getChainType()
-        return lockRecordDao.getLockedIds(contract, creator, chainType)
+        return lockRecordDao.getLockedIds(contract.lowercase(), creator.lowercase(), chainType)
     }
 
     fun getEnableReleaseVoteRecordIds(contract: String, currentHeight: Long): List<Long> {

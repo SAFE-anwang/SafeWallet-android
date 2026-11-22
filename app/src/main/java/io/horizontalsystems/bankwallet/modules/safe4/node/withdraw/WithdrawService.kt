@@ -182,7 +182,7 @@ class WithdrawService(
             1 -> safe4.AccountManagerContractAddr4ac6
             2 -> safe4.AccountManagerContractAddr91b2
             else -> safe4.safe4SwapContractAddress
-        }
+        }.lowercase()
     }
 
     fun getRecordInfo(id: Long): LockedRecord {

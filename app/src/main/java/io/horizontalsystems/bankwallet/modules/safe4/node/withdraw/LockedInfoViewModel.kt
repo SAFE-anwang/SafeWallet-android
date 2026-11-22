@@ -71,7 +71,11 @@ class LockedInfoViewModel(
         )
     }
 
+    private fun itemKey(id: Long, type: Int): String = "$id#$type"
+
     private fun isContain(id: Long, type: Int): Boolean {
+        val key = itemKey(id, type)
+        if (withdrawList?.any { itemKey(it.id, it.type) == key } == true) return true
         withdrawAvailable?.forEach {
             if (it.id == id && it.type == type) {
                 return true
@@ -104,8 +108,17 @@ class LockedInfoViewModel(
         val old = lockRecordTotal
         lockRecordTotal = repository.getTotal(evmKit.receiveAddress.hex)
         Log.d("LockedInfoViewModel", "total nun=$lockRecordTotal, old=$old}")
-        if (page == 0) {
+        // 同步过程中 recordState 会多次触发；必须清空后从第 0 页重载，
+        // 否则 page 仍为 0 时反复 addAll 会造成同合约同 ID 重复。
+        if (lockRecordTotal != 0) {
+            loading.set(false)
+            page = 0
+            withdrawList?.clear()
             getData()
+        } else {
+            initIfNeed()
+            withdrawList?.clear()
+            emitState()
         }
 //        getWithdrawEnableRecord()
     }
@@ -113,7 +126,6 @@ class LockedInfoViewModel(
     fun start() {
         viewModelScope.launch(Dispatchers.IO) {
             getTotal()
-            getData()
 //            getWithdrawEnableRecord()
             service.updateLockedInfo()
         }
@@ -185,7 +197,12 @@ class LockedInfoViewModel(
                     )
                 }
                 initIfNeed()
-                withdrawList?.addAll(lockInfo)
+                // 按 (id, type/合约) 去重，防止同步刷新重复追加
+                val existingKeys = withdrawList
+                    ?.mapTo(HashSet()) { itemKey(it.id, it.type) }
+                    ?: hashSetOf()
+                val newItems = lockInfo.filter { existingKeys.add(itemKey(it.id, it.type)) }
+                withdrawList?.addAll(newItems)
             }
             if (records.isNotEmpty() && records.size == limit && lockRecordTotal > (withdrawList?.size ?: 0)) {
                 page ++
