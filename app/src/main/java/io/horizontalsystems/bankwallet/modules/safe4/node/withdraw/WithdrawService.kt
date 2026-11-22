@@ -2,13 +2,13 @@ package io.horizontalsystems.bankwallet.modules.safe4.node.withdraw
 
 import com.anwang.types.accountmanager.RecordUseInfo
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
-import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordInfo
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.modules.safe4.node.LockRecordInfo
 import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordInfoRepository
 import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordManager
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory
-import io.horizontalsystems.bankwallet.modules.safe4.node.NodeInfo
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeInfo
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.reactivex.Observable
 import io.reactivex.Single

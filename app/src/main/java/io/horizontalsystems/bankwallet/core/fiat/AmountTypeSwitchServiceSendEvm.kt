@@ -1,7 +1,7 @@
 package io.horizontalsystems.bankwallet.core.fiat
 
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.subscribeIO
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.subscribeIO
 import io.reactivex.BackpressureStrategy
 import io.reactivex.Flowable
 import io.reactivex.disposables.Disposable

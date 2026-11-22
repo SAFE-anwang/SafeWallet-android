@@ -17,11 +17,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.CellUniversalLawrenceSection
-import io.horizontalsystems.bankwallet.ui.compose.components.body_leah
-import io.horizontalsystems.bankwallet.ui.extensions.BaseComposableBottomSheetFragment
-import io.horizontalsystems.bankwallet.ui.extensions.BottomSheetHeader
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.CellUniversalLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.ui.extensions.BaseComposableBottomSheetFragment
+import io.horizontalsystems.walletkit.ui.extensions.BottomSheetHeader
 
 class BottomSheetFallbackBlockSelectDialog() : BaseComposableBottomSheetFragment() {
 

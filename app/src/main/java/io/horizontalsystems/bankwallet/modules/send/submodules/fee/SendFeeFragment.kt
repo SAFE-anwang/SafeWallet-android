@@ -9,14 +9,14 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Observer
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.bankwallet.databinding.ViewSendFeeBinding
 import io.horizontalsystems.bankwallet.modules.send.SendActivity
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.bankwallet.modules.send.submodules.SendSubmoduleFragment
 import io.horizontalsystems.bankwallet.ui.extensions.SelectorDialog
 import io.horizontalsystems.bankwallet.ui.extensions.SelectorItem
-import io.horizontalsystems.bankwallet.ui.helpers.TextHelper
+import io.horizontalsystems.walletkit.ui.helpers.TextHelper
 import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.seekbar.FeeSeekBar
 

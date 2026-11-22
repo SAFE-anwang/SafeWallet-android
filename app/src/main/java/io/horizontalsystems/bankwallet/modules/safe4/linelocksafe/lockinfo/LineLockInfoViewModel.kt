@@ -1,17 +1,20 @@
 package io.horizontalsystems.bankwallet.modules.safe4.linelocksafe.lockinfo
 
 import androidx.lifecycle.viewModelScope
-import io.horizontalsystems.bankwallet.core.ViewModelUiState
-import io.horizontalsystems.bankwallet.core.subscribeIO
-import io.horizontalsystems.bankwallet.core.toHexString
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.ContractCallTransactionRecord
-import io.horizontalsystems.bankwallet.modules.balance.token.TokenTransactionsService
+import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.subscribeIO
+import io.horizontalsystems.walletkit.core.toHexString
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.entities.transactionrecords.evm.ContractCallTransactionRecord
+import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.evmInput
+import io.horizontalsystems.bankwallet.entities.transactionrecords.evm.evmValue
+import io.horizontalsystems.walletkit.modules.balance.token.TokenTransactionsService
+import io.horizontalsystems.bankwallet.modules.balance.token.itemsObservable
 import io.horizontalsystems.bankwallet.modules.safe4.linelocksafe.LineLockSafeModule
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory
-import io.horizontalsystems.bankwallet.modules.transactions.TransactionItem
-import io.horizontalsystems.bankwallet.modules.transactions.TransactionViewItem
-import io.horizontalsystems.bankwallet.modules.transactions.TransactionViewItemFactory
+import io.horizontalsystems.walletkit.modules.transactions.TransactionItem
+import io.horizontalsystems.walletkit.modules.transactions.TransactionViewItem
+import io.horizontalsystems.walletkit.modules.transactions.TransactionViewItemFactory
 import io.reactivex.disposables.CompositeDisposable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -53,13 +56,11 @@ class LineLockInfoViewModel(
     }
 
     private fun updateTransactions(items: List<TransactionItem>) {
-        val transactions = items
-            .map {
-                transactionViewItem2Factory.convertToViewItemCached(it) }
         lockedAmount = BigInteger.ZERO
         val temp = mutableListOf<LineLockSafeModule.LineLockInfo>()
-        transactions.forEach { transaction ->
-            transaction.input?.let {
+        items.forEach { item ->
+            val record = item.record as? ContractCallTransactionRecord ?: return@forEach
+            record.evmInput?.let {
                 val inputString = it.toHexString()
                 val method = inputString.substring(0, 10)
                 // lock
@@ -68,9 +69,10 @@ class LineLockInfoViewModel(
                     val times = inputString.substring(75, 138).toInt(16)
                     val spaceDay = inputString.substring(139, 202).toInt(16)
                     val startDay = inputString.substring(203, inputString.length).toInt(16)
-                    val value = transaction.vaule.divide(times.toBigInteger())
+                    val txValue = record.evmValue
+                    val value = txValue.divide(times.toBigInteger())
                     val formatValue = NodeCovertFactory.formatSafe(value)
-                    lockedAmount += transaction.vaule
+                    lockedAmount += txValue
                     for(i in 1..times) {
                         temp.add(LineLockSafeModule.LineLockInfo(
                             formatValue,

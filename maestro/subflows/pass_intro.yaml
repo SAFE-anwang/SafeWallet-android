@@ -1,0 +1,5 @@
+appId: ${APP_ID || 'com.anwang.safewallet.dev'}
+---
+- tapOn: "继续"
+- tapOn: "继续"
+- tapOn: "继续"

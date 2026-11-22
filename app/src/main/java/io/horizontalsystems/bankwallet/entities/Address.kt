@@ -10,9 +10,9 @@ import kotlinx.parcelize.Parcelize
 
 @Parcelize
 open class Address(
-    open val hex: String,
-    open val domain: String? = null,
-    open val blockchainType: BlockchainType? = null,
+    val hex: String,
+    val domain: String? = null,
+    val blockchainType: BlockchainType? = null,
 ) : Parcelable {
     val title: String
         get() = domain ?: hex
@@ -25,14 +25,12 @@ class MoneroWatchAddress(
     val height: Long?
 ): Address(address, blockchainType = BlockchainType.Monero)
 
-@Parcelize
 class BitcoinAddress(
-    override val hex: String,
-    override val domain: String?,
-    override val blockchainType: BlockchainType?,
+    hex: String,
+    domain: String?,
+    blockchainType: BlockchainType?,
     val scriptType: ScriptType
 ) : Address(hex, domain, blockchainType)
-
 
 private val ScriptType.derivation: TokenType.Derivation
     get() = when (this.purpose!!) {
@@ -40,7 +38,6 @@ private val ScriptType.derivation: TokenType.Derivation
         HDWallet.Purpose.BIP49 -> TokenType.Derivation.Bip49
         HDWallet.Purpose.BIP84 -> TokenType.Derivation.Bip84
         HDWallet.Purpose.BIP86 -> TokenType.Derivation.Bip86
-        else -> TokenType.Derivation.Bip86
     }
 
 val BitcoinAddress.tokenType: TokenType
@@ -50,7 +47,6 @@ val BitcoinAddress.tokenType: TokenType
         BlockchainType.ECash -> TokenType.Native
         BlockchainType.Litecoin -> TokenType.Derived(this.scriptType.derivation)
         BlockchainType.Dash -> TokenType.Native
-        BlockchainType.Safe -> TokenType.Native
         BlockchainType.Dogecoin -> TokenType.Native
 
         BlockchainType.Zcash,
@@ -62,6 +58,12 @@ val BitcoinAddress.tokenType: TokenType
         BlockchainType.Base,
         BlockchainType.ZkSync,
         BlockchainType.ArbitrumOne,
+        BlockchainType.Arc,
+        BlockchainType.Mayachain,
+        BlockchainType.Near,
+        BlockchainType.RobinhoodChain,
+        BlockchainType.Safe,
+        BlockchainType.SafeFour,
         BlockchainType.Solana,
         BlockchainType.Gnosis,
         BlockchainType.Fantom,
@@ -69,10 +71,29 @@ val BitcoinAddress.tokenType: TokenType
         BlockchainType.Ton,
         BlockchainType.Stellar,
         BlockchainType.Monero,
-        BlockchainType.SafeFour,
         BlockchainType.Zano,
+        BlockchainType.Thorchain,
+        BlockchainType.Xrp,
         is BlockchainType.Unsupported,
         null -> TokenType.Unsupported("", "")
+    }
+
+fun Address.toWalletKit(): io.horizontalsystems.walletkit.entities.Address = when (this) {
+    is MoneroWatchAddress -> io.horizontalsystems.walletkit.entities.MoneroWatchAddress(address, viewKey, height)
+    is BitcoinAddress -> io.horizontalsystems.walletkit.entities.BitcoinAddress(
+        hex,
+        domain,
+        blockchainType,
+        scriptType.derivation,
+    )
+    else -> io.horizontalsystems.walletkit.entities.Address(hex, domain, blockchainType)
+}
+
+fun DataState<Address>.toWalletKitAddressState(): io.horizontalsystems.walletkit.entities.DataState<io.horizontalsystems.walletkit.entities.Address> =
+    when (this) {
+        is DataState.Success -> io.horizontalsystems.walletkit.entities.DataState.Success(data.toWalletKit())
+        is DataState.Error -> io.horizontalsystems.walletkit.entities.DataState.Error(error)
+        DataState.Loading -> io.horizontalsystems.walletkit.entities.DataState.Loading
     }
 
 fun Address?.getEthereumKitAddress(): io.horizontalsystems.ethereumkit.models.Address? {

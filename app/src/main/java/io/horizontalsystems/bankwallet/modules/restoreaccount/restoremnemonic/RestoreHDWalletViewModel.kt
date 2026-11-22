@@ -3,11 +3,11 @@ package io.horizontalsystems.bankwallet.modules.restoreaccount.restoremnemonic
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.Caution
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.IAccountFactory
-import io.horizontalsystems.bankwallet.core.providers.Translator
-import io.horizontalsystems.bankwallet.entities.AccountType
+import io.horizontalsystems.walletkit.core.Caution
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.IAccountFactory
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.entities.AccountType
 import io.horizontalsystems.bankwallet.modules.restore.restoremnemonic.RestoreMnemonicService
 import io.horizontalsystems.core.SingleLiveEvent
 import io.reactivex.BackpressureStrategy

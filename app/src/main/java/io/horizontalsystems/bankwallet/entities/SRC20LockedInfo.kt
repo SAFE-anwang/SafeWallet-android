@@ -14,3 +14,15 @@ data class SRC20LockedInfo(
     val contract: String,
     val chainType: Int = 0
 )
+
+fun SRC20LockedInfo.toWalletKit(): io.horizontalsystems.walletkit.entities.SRC20LockedInfo =
+    io.horizontalsystems.walletkit.entities.SRC20LockedInfo(
+        id,
+        address,
+        amount,
+        lockDay,
+        startHeight,
+        unlockHeight,
+        contract,
+        chainType,
+    )

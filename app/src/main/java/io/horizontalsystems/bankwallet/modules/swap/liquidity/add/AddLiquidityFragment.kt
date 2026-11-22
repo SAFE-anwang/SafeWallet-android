@@ -15,10 +15,10 @@ import androidx.lifecycle.Observer
 import androidx.navigation.NavController
 import androidx.navigation.findNavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseFragment
-import io.horizontalsystems.bankwallet.core.slideFromBottomForResult
-import io.horizontalsystems.bankwallet.core.slideFromRight
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseFragment
+import io.horizontalsystems.walletkit.core.slideFromBottomForResult
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.bankwallet.modules.eip20approve.Eip20ApproveConfirmFragment
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmModule
 import io.horizontalsystems.bankwallet.modules.sendevmtransaction.SendEvmTransactionService
@@ -26,7 +26,7 @@ import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 import io.horizontalsystems.bankwallet.modules.swap.approve.confirmation.SwapApproveConfirmationFragment
 import io.horizontalsystems.bankwallet.modules.swap.approve.confirmation.SwapApproveConfirmationModule
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.add.ui.AddLiquidityScreen
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.core.findNavController
 
 class AddLiquidityFragment : BaseFragment() {

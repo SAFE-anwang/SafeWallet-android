@@ -1,7 +1,7 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.safe3
 
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.ViewModelUiState
 
 class RedeemSafe3SelectViewModel(): ViewModelUiState<RedeemSafe3Module.RedeemSafe3SelectUiState>() {
 

@@ -15,10 +15,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.modules.coin.overview.ui.Loading
-import io.horizontalsystems.bankwallet.ui.compose.HSSwipeRefresh
-import io.horizontalsystems.bankwallet.ui.compose.components.*
-import io.horizontalsystems.bankwallet.ui.helpers.LinkHelper
+import io.horizontalsystems.walletkit.modules.coin.overview.ui.Loading
+import io.horizontalsystems.walletkit.ui.compose.HSSwipeRefresh
+import io.horizontalsystems.bankwallet.ui.compose.components.CellTweet
+import io.horizontalsystems.walletkit.ui.compose.components.*
+import io.horizontalsystems.walletkit.ui.helpers.LinkHelper
 import io.horizontalsystems.marketkit.models.FullCoin
 
 @Composable

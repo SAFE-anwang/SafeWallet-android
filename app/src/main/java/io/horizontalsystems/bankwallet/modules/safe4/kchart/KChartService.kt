@@ -3,8 +3,6 @@ package io.horizontalsystems.bankwallet.modules.safe4.kchart
 import com.github.mikephil.charting.data.CandleEntry
 import android.util.Log
 import io.horizontalsystems.bankwallet.net.Safe4KChartService
-import io.horizontalsystems.bankwallet.net.SafeApiKeyService
-import io.horizontalsystems.ethereumkit.models.Chain
 import io.reactivex.Observable
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.schedulers.Schedulers
@@ -20,7 +18,9 @@ class KChartService {
     private val itemsSubject = PublishSubject.create<List<KChartData>>()
     val itemsObservable: Observable<List<KChartData>> get() = itemsSubject
 
-    val safeApiKeyService by lazy { Safe4KChartService(Chain.isSafe4TestMode) }
+    val safeApiKeyService by lazy {
+        Safe4KChartService(io.horizontalsystems.ethereumkit.models.Chain.SafeFour.isSafe4TestNetId)
+    }
 
     fun getKChartData(token0: String, token1: String, interval: String) {
         safeApiKeyService.getKChart(token0.lowercase(), token1.lowercase(), interval)

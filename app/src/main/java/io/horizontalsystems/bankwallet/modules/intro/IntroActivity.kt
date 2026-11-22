@@ -28,16 +28,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseActivity
-import io.horizontalsystems.bankwallet.modules.main.MainModule
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryDefault
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.RadialBackground
-import io.horizontalsystems.bankwallet.ui.compose.components.SliderIndicator
-import io.horizontalsystems.bankwallet.ui.compose.components.body_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.title3_leah
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseActivity
+import io.horizontalsystems.walletkit.modules.intro.IntroModule
+import io.horizontalsystems.walletkit.modules.intro.IntroViewModel
+import io.horizontalsystems.walletkit.modules.main.MainModule
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.RadialBackground
+import io.horizontalsystems.walletkit.ui.compose.components.SliderIndicator
+import io.horizontalsystems.walletkit.ui.compose.components.body_grey
+import io.horizontalsystems.walletkit.ui.compose.components.title3_leah
 import kotlinx.coroutines.launch
 
 class IntroActivity : BaseActivity() {

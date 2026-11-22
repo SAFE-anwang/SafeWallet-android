@@ -4,7 +4,7 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.reflect.TypeToken
-import io.horizontalsystems.bankwallet.modules.safe4.node.NodeInfo
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeInfo
 import io.horizontalsystems.bankwallet.modules.safe4.node.reward.RewardInfo
 import io.horizontalsystems.ethereumkit.api.models.EtherscanResponse
 import io.horizontalsystems.ethereumkit.core.retryWhenError

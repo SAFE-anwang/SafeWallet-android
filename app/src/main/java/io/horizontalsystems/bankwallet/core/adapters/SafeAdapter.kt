@@ -1,10 +1,12 @@
 package io.horizontalsystems.bankwallet.core.adapters
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.*
-import io.horizontalsystems.bankwallet.entities.AccountType
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.entities.transactionrecords.TransactionRecord
+import io.horizontalsystems.walletkit.core.*
+import io.horizontalsystems.walletkit.entities.AccountType
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.core.adapters.BitcoinBaseAdapter
+import io.horizontalsystems.walletkit.core.ISendSafeAdapter
+import io.horizontalsystems.walletkit.entities.transactionrecords.TransactionRecord
 import io.horizontalsystems.bitcoincore.BitcoinCore
 import io.horizontalsystems.bitcoincore.models.BalanceInfo
 import io.horizontalsystems.bitcoincore.models.BlockInfo
@@ -62,11 +64,11 @@ class SafeAdapter(
     }
 
     override fun onBalanceUpdate(balance: BalanceInfo) {
-        balanceUpdatedSubject.onNext(Unit)
+        _balanceUpdatedFlow.tryEmit(Unit)
     }
 
     override fun onLastBlockInfoUpdate(blockInfo: BlockInfo) {
-        lastBlockUpdatedSubject.onNext(Unit)
+        _lastBlockUpdatedFlow.tryEmit(Unit)
     }
 
     override fun onKitStateUpdate(state: BitcoinCore.KitState) {
@@ -91,7 +93,7 @@ class SafeAdapter(
             records.add(transactionRecord(info))
         }
 
-        transactionRecordsSubject.onNext(records)
+        _transactionRecordsFlow.tryEmit(records)
     }
 
     override fun onTransactionsDelete(hashes: List<String>) {

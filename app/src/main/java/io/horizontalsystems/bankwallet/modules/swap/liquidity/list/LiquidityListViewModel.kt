@@ -7,21 +7,21 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.gson.Gson
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.AppLogger
-import io.horizontalsystems.bankwallet.core.HSCaution
-import io.horizontalsystems.bankwallet.core.IAccountManager
-import io.horizontalsystems.bankwallet.core.IAdapterManager
-import io.horizontalsystems.bankwallet.core.IWalletStorage
-import io.horizontalsystems.bankwallet.core.managers.MarketKitWrapper
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.HSCaution
+import io.horizontalsystems.walletkit.core.IAccountManager
+import io.horizontalsystems.walletkit.core.IAdapterManager
+import io.horizontalsystems.walletkit.core.IWalletStorage
+import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.amount.AmountValidator
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.amount.AmountValidator
 import io.horizontalsystems.bankwallet.modules.safe4.Safe4Module.getSafeChain
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.LiquidityPair
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.BalanceOf
-import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Connect
+import io.horizontalsystems.walletkit.modules.swap.liquidity.util.Connect
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Constants
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.MethodID
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Name
@@ -35,6 +35,8 @@ import io.horizontalsystems.core.SingleLiveEvent
 import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.TokenEntity
+import io.horizontalsystems.marketkit.models.TokenType
+import io.horizontalsystems.walletkit.core.managers.getEvmKitManager
 import io.reactivex.disposables.CompositeDisposable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -193,7 +195,7 @@ class LiquidityListViewModel(
         getAllV3Liquidity()
     }
 
-    private fun getTokenEntity(uids: List<String>, type: String):List<TokenEntity> {
+    private fun loadTokenEntities(uids: List<String>, type: String): List<TokenEntity> {
         return marketKit.getTokenEntity(uids, type)
     }
 
@@ -226,17 +228,23 @@ class LiquidityListViewModel(
                             && it.token.coin.code != "UNI-V2"
             }
         } ?: listOf()
-        if (activeWallets.isEmpty() && activeETHWallets.isEmpty() && activeSafe4Wallets.isEmpty()) return
+        if (activeWallets.isEmpty() && activeETHWallets.isEmpty() && activeSafe4Wallets.isEmpty()) {
+            viewState = ViewState.Success
+            isRefreshing = false
+            emitState()
+            return
+        }
         val uids = activeWallets.map { it.coin.uid }
         val uidsEth = activeETHWallets.map { it.coin.uid }
         val uidsSafe4 = activeSafe4Wallets.map { it.coin.uid }
-        val tokenEntityList = getTokenEntity(uids,"binance-smart-chain")
-        val ethTokenEntityList = getTokenEntity(uidsEth,"ethereum")
+        val tokenEntityList = loadTokenEntities(uids,"binance-smart-chain")
+        val ethTokenEntityList = loadTokenEntities(uidsEth,"ethereum")
         val customSafe4Entity = activeSafe4Wallets.filter { it.coin.uid.startsWith("custom-safe4-coin") }
             .map {
-                TokenEntity(it.coin.uid, "safe4-coin", it.token.type.id.split(":")[0], it.decimal, it.coin.uid.substring(it.coin.uid.indexOf(":") + 1))
+                val values = it.token.type.values
+                TokenEntity(it.coin.uid, "safe4-coin", values.type, it.decimal, values.reference)
             }
-        val safe4TokenEntityList = getTokenEntity(uidsSafe4,"safe4-coin") + customSafe4Entity
+        val safe4TokenEntityList = loadTokenEntities(uidsSafe4,"safe4-coin") + customSafe4Entity
 
         liquidityItemsBSC.clear()
         liquidityItemsEth.clear()
@@ -248,50 +256,12 @@ class LiquidityListViewModel(
             val list = mutableListOf<LiquidityViewItem>()
             val listEth = mutableListOf<LiquidityViewItem>()
             val listSafe4 = mutableListOf<LiquidityViewItem>()
-            getAllPair(activeWallets).forEach { pair ->
-                val tokenEntityA = tokenEntityList.find { it.coinUid == pair.first.coin.uid }?.reference ?: getWethAddress(pair.first.token.blockchain.type)
-                val tokenEntityB = tokenEntityList.find { it.coinUid == pair.second.coin.uid }?.reference ?: getWethAddress(pair.second.token.blockchain.type)
-                if (tokenEntityA != null && tokenEntityB != null) {
-                    try {
-                        retryIO(maxRetries = 3, baseDelayMs = 2000, tag = "V2-BSC-${pair.first.coin.code}/${pair.second.coin.code}") {
-                            getLiquidity(pair.first, tokenEntityA, pair.second, tokenEntityB, LiquidityListModule.Tab.BSC)
-                        }?.let {
-                            liquidityItemsBSC.add(it)
-                            list.add(liquidityViewItemFactory.viewItem(it))
-                        }
-                    } catch (e: Exception) {
-                        requestError = true
-                        Log.e("LiquidityListVM", "V2 BSC ${pair.first.coin.code}/${pair.second.coin.code} failed: ${e.message}")
-                    }
-                }
-            }
-            getAllPair(activeETHWallets).forEach { pair ->
-                val tokenEntityA = ethTokenEntityList.find { it.coinUid == pair.first.coin.uid }?.reference ?: getWethAddress(pair.first.token.blockchain.type)
-                val tokenEntityB = ethTokenEntityList.find { it.coinUid == pair.second.coin.uid }?.reference ?: getWethAddress(pair.second.token.blockchain.type)
-                if (tokenEntityA != null && tokenEntityB != null) {
-                    try {
-                        retryIO(maxRetries = 3, baseDelayMs = 2000, tag = "V2-ETH-${pair.first.coin.code}/${pair.second.coin.code}") {
-                            getLiquidity(pair.first, tokenEntityA, pair.second, tokenEntityB, LiquidityListModule.Tab.ETH)
-                        }?.let {
-                            liquidityItemsEth.add(it)
-                            listEth.add(liquidityViewItemFactory.viewItem(it))
-                        }
-                    } catch (e: Exception) {
-                        requestError = true
-                        Log.e("LiquidityListVM", "V2 ETH ${pair.first.coin.code}/${pair.second.coin.code} failed: ${e.message}")
-                    }
-                }
-            }
+
+            // Load Safe4 first: default tab is SAFE4; don't block on BSC/ETH RPC.
             getAllPair(activeSafe4Wallets).forEach { pair ->
-                var tokenEntityA = safe4TokenEntityList.find { it.coinUid == pair.first.coin.uid }?.reference
-                if (tokenEntityA.isNullOrEmpty()) {
-                    tokenEntityA = getWethAddress(pair.first.token.blockchain.type)
-                }
-                var tokenEntityB = safe4TokenEntityList.find { it.coinUid == pair.second.coin.uid }?.reference
-                if (tokenEntityB.isNullOrEmpty()) {
-                    tokenEntityB = getWethAddress(pair.second.token.blockchain.type)
-                }
-                if (tokenEntityA != null && tokenEntityB != null) {
+                val tokenEntityA = resolveTokenAddress(pair.first, safe4TokenEntityList)
+                val tokenEntityB = resolveTokenAddress(pair.second, safe4TokenEntityList)
+                if (tokenEntityA.isNotEmpty() && tokenEntityB.isNotEmpty()) {
                     try {
                         retryIO(maxRetries = 3, baseDelayMs = 2000, tag = "V2-Safe4-${pair.first.coin.code}/${pair.second.coin.code}") {
                             getLiquidity(pair.first, tokenEntityA, pair.second, tokenEntityB, LiquidityListModule.Tab.SAFE4)
@@ -305,16 +275,69 @@ class LiquidityListViewModel(
                     }
                 }
             }
+            liquidityViewItemsSafe4 = listSafe4.toList()
+            viewState = ViewState.Success
+            emitState()
+
+            getAllPair(activeWallets).forEach { pair ->
+                val tokenEntityA = resolveTokenAddress(pair.first, tokenEntityList)
+                val tokenEntityB = resolveTokenAddress(pair.second, tokenEntityList)
+                if (tokenEntityA.isNotEmpty() && tokenEntityB.isNotEmpty()) {
+                    try {
+                        retryIO(maxRetries = 3, baseDelayMs = 2000, tag = "V2-BSC-${pair.first.coin.code}/${pair.second.coin.code}") {
+                            getLiquidity(pair.first, tokenEntityA, pair.second, tokenEntityB, LiquidityListModule.Tab.BSC)
+                        }?.let {
+                            liquidityItemsBSC.add(it)
+                            list.add(liquidityViewItemFactory.viewItem(it))
+                        }
+                    } catch (e: Exception) {
+                        requestError = true
+                        Log.e("LiquidityListVM", "V2 BSC ${pair.first.coin.code}/${pair.second.coin.code} failed: ${e.message}")
+                    }
+                }
+            }
+            liquidityViewItemsBSC = list.toList()
+            emitState()
+
+            getAllPair(activeETHWallets).forEach { pair ->
+                val tokenEntityA = resolveTokenAddress(pair.first, ethTokenEntityList)
+                val tokenEntityB = resolveTokenAddress(pair.second, ethTokenEntityList)
+                if (tokenEntityA.isNotEmpty() && tokenEntityB.isNotEmpty()) {
+                    try {
+                        retryIO(maxRetries = 3, baseDelayMs = 2000, tag = "V2-ETH-${pair.first.coin.code}/${pair.second.coin.code}") {
+                            getLiquidity(pair.first, tokenEntityA, pair.second, tokenEntityB, LiquidityListModule.Tab.ETH)
+                        }?.let {
+                            liquidityItemsEth.add(it)
+                            listEth.add(liquidityViewItemFactory.viewItem(it))
+                        }
+                    } catch (e: Exception) {
+                        requestError = true
+                        Log.e("LiquidityListVM", "V2 ETH ${pair.first.coin.code}/${pair.second.coin.code} failed: ${e.message}")
+                    }
+                }
+            }
             if (requestError) {
                 Log.w("LiquidityListVM", "Some V2 liquidity pairs failed after all retries")
             }
             viewState = ViewState.Success
-            liquidityViewItemsBSC = list.map { it }
-            liquidityViewItemsEth = listEth.map { it }
-            liquidityViewItemsSafe4 = listSafe4.map { it }
+            liquidityViewItemsEth = listEth.toList()
             isRefreshing = false
             emitState()
          }
+    }
+
+    private fun resolveTokenAddress(wallet: Wallet, entities: List<TokenEntity>): String {
+        when (val type = wallet.token.type) {
+            is TokenType.Eip20 -> return type.address
+            is TokenType.Native -> return getWethAddress(wallet.token.blockchain.type)
+            else -> Unit
+        }
+        val reference = entities.find { it.coinUid == wallet.coin.uid }?.reference
+        return if (reference.isNullOrEmpty()) {
+            getWethAddress(wallet.token.blockchain.type)
+        } else {
+            reference
+        }
     }
 
 
@@ -329,8 +352,29 @@ class LiquidityListViewModel(
         return pairs
     }
 
+    private fun receiveAddressForWallet(wallet: Wallet, selectTab: LiquidityListModule.Tab): String? {
+        adapterManager.getReceiveAdapterForWallet(wallet)?.receiveAddress?.let { return it }
+        val account = accountManager.activeAccount ?: return null
+        val blockchainType = when (selectTab) {
+            LiquidityListModule.Tab.BSC -> BlockchainType.BinanceSmartChain
+            LiquidityListModule.Tab.ETH -> BlockchainType.Ethereum
+            LiquidityListModule.Tab.SAFE4 -> BlockchainType.SafeFour
+        }
+        return try {
+            App.evmBlockchainManager
+                .getEvmKitManager(blockchainType)
+                .getEvmKitWrapper(account, blockchainType)
+                .evmKit
+                .receiveAddress
+                .eip55
+        } catch (e: Exception) {
+            Log.w("LiquidityListVM", "receiveAddress fallback failed: ${e.message}")
+            null
+        }
+    }
+
     private fun getLiquidity(walletA: Wallet, tokenAAddress: String, walletB: Wallet, tokenBAddress: String, selectTab: LiquidityListModule.Tab): LiquidityListModule.LiquidityItem? {
-        val adapterA = adapterManager.getReceiveAdapterForWallet(walletA) ?: return null
+        val receiveAddress = receiveAddressForWallet(walletA, selectTab) ?: return null
         val tokenA = Token(
             tokenAAddress,
             walletA.coin.name,
@@ -357,9 +401,9 @@ class LiquidityListViewModel(
         // 查询 流动性代币的数量
         val poolTokenTotalSupply = TotalSupply.getTotalSupply(web3j, pairAddress)
         // 查询 当前用户拥有的流动性代币数量
-        val balanceOfAccount = BalanceOf.balanceOf(web3j, pairAddress, adapterA.receiveAddress)
+        val balanceOfAccount = BalanceOf.balanceOf(web3j, pairAddress, receiveAddress)
         Log.d("Pool Token TotalSupply = {}", "$poolTokenTotalSupply")
-        Log.d("BalanceOf {} = {}", "${adapterA.receiveAddress}, ${balanceOfAccount}")
+        Log.d("BalanceOf {} = {}", "$receiveAddress, $balanceOfAccount")
         // 计算用户在池子中的流动性占比
         var shareRate = BigDecimal(balanceOfAccount).divide(
             BigDecimal(poolTokenTotalSupply), 18, RoundingMode.DOWN
@@ -427,7 +471,7 @@ class LiquidityListViewModel(
         return when(selectTab) {
             LiquidityListModule.Tab.BSC -> Chain.BinanceSmartChain
             LiquidityListModule.Tab.ETH -> Chain.Ethereum
-            LiquidityListModule.Tab.SAFE4 -> Chain.SafeFour
+            LiquidityListModule.Tab.SAFE4 -> getSafeChain()
         }
     }
 
@@ -519,13 +563,14 @@ class LiquidityListViewModel(
                 val uidsBSC = activeBSCWallets.map { it.coin.uid }
                 val uidsETH = activeETHWallets.map { it.coin.uid }
                 val uidsSafe4 = activeSafe4Wallets.map { it.coin.uid }
-                val bscTokenEntities = getTokenEntity(uidsBSC, "binance-smart-chain")
-                val ethTokenEntities = getTokenEntity(uidsETH, "ethereum")
+                val bscTokenEntities = loadTokenEntities(uidsBSC, "binance-smart-chain")
+                val ethTokenEntities = loadTokenEntities(uidsETH, "ethereum")
                 val customSafe4Entity = activeSafe4Wallets.filter { it.coin.uid.startsWith("custom-safe4-coin") }
                     .map {
-                        TokenEntity(it.coin.uid, "safe4-coin", it.token.type.id.split(":")[0], it.decimal, it.coin.uid.substring(it.coin.uid.indexOf(":") + 1))
+                        val values = it.token.type.values
+                        TokenEntity(it.coin.uid, "safe4-coin", values.type, it.decimal, values.reference)
                     }
-                val safe4TokenEntities = getTokenEntity(uidsSafe4, "safe4-coin") + customSafe4Entity
+                val safe4TokenEntities = loadTokenEntities(uidsSafe4, "safe4-coin") + customSafe4Entity
 
                 val bscWalletsByAddress = buildAddressWalletMap(bscTokenEntities, activeBSCWallets)
                 val ethWalletsByAddress = buildAddressWalletMap(ethTokenEntities, activeETHWallets)
@@ -625,9 +670,20 @@ class LiquidityListViewModel(
         }
         // Also add any custom tokens that might not have a TokenEntity
         wallets.filter { it.coin.uid.startsWith("custom-") }.forEach { wallet ->
-            val address = wallet.token.type.id.split(":")[0]
+            val address = when (val type = wallet.token.type) {
+                is TokenType.Eip20 -> type.address
+                else -> type.values.reference
+            }
             if (address.isNotBlank()) {
                 map[address.lowercase()] = wallet
+            }
+        }
+        // Native / EIP20 wallets from token type (covers missing TokenEntity rows)
+        wallets.forEach { wallet ->
+            when (val type = wallet.token.type) {
+                is TokenType.Eip20 -> map[type.address.lowercase()] = wallet
+                is TokenType.Native -> wethAddress?.let { map[it] = wallet }
+                else -> Unit
             }
         }
         return map

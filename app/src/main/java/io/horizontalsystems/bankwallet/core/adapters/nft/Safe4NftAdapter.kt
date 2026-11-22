@@ -1,11 +1,11 @@
 package io.horizontalsystems.bankwallet.core.adapters.nft
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.bankwallet.core.providers.nft.Safe4NftAssetsService
-import io.horizontalsystems.bankwallet.entities.nft.EvmNftRecord
-import io.horizontalsystems.bankwallet.entities.nft.NftRecord
-import io.horizontalsystems.bankwallet.entities.nft.NftUid
+import io.horizontalsystems.walletkit.entities.nft.EvmNftRecord
+import io.horizontalsystems.walletkit.entities.nft.NftRecord
+import io.horizontalsystems.walletkit.entities.nft.NftUid
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.ethereumkit.contracts.ContractMethodHelper
 import io.horizontalsystems.ethereumkit.models.Address
@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigInteger
+import io.horizontalsystems.walletkit.core.adapters.nft.INftAdapter
 
 /**
  * SAFE4 SRC721 NFT 适配器。

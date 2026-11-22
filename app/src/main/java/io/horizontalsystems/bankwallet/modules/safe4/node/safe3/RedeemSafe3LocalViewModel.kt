@@ -10,19 +10,19 @@ import com.anwang.types.safe3.AvailableSafe3Info
 import com.anwang.types.safe3.LockedSafe3Info
 import com.anwang.utils.Safe3Util
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.HSCaution
-import io.horizontalsystems.bankwallet.core.ViewModelUiState
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
-import io.horizontalsystems.bankwallet.core.storage.RedeemStorage
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.HSCaution
+import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.core.storage.RedeemStorage
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.createCaution
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.valueConvert
 import io.horizontalsystems.bankwallet.modules.send.SendResult
-import io.horizontalsystems.bankwallet.modules.send.bitcoin.SendBitcoinAddressService
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.modules.send.bitcoin.SendBitcoinAddressService
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.bitcoincore.BitcoinCore
 import io.horizontalsystems.bitcoincore.extensions.toHexString
 import io.horizontalsystems.bitcoincore.storage.UnspentOutput
@@ -41,6 +41,7 @@ import org.web3j.utils.Numeric
 import java.math.BigInteger
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.pow
+import io.horizontalsystems.walletkit.modules.safe4.node.safe3.Redeem
 
 class RedeemSafe3LocalViewModel(
 		val wallet: Wallet,

@@ -1,6 +1,7 @@
 package io.horizontalsystems.bankwallet.net
 
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.bankwallet.core.vpnServerStorage
 import io.horizontalsystems.bankwallet.entities.VpnServerInfo
 import io.horizontalsystems.bitcoincore.utils.NetworkUtils
 import kotlinx.coroutines.*

@@ -4,22 +4,35 @@ import androidx.annotation.NonNull;
 
 import com.google.gson.Gson;
 import com.xuexiang.xupdate.proxy.IUpdateHttpService;
-import com.zhy.http.okhttp.OkHttpUtils;
-import com.zhy.http.okhttp.callback.FileCallBack;
-import com.zhy.http.okhttp.callback.StringCallback;
-import com.zhy.http.okhttp.request.RequestCall;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import okhttp3.Call;
+import okhttp3.FormBody;
+import okhttp3.HttpUrl;
 import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
 import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 public class OKHttpUpdateHttpService implements IUpdateHttpService {
 
-    private boolean mIsPostJson;
+    private static final MediaType JSON = MediaType.parse("application/json; charset=utf-8");
+
+    private final boolean mIsPostJson;
+    private final OkHttpClient client;
+    private final ExecutorService executor = Executors.newCachedThreadPool();
+    private final ConcurrentHashMap<String, Call> activeDownloads = new ConcurrentHashMap<>();
 
     public OKHttpUpdateHttpService() {
         this(false);
@@ -27,91 +40,96 @@ public class OKHttpUpdateHttpService implements IUpdateHttpService {
 
     public OKHttpUpdateHttpService(boolean isPostJson) {
         mIsPostJson = isPostJson;
+        client = new OkHttpClient.Builder().build();
     }
-
 
     @Override
     public void asyncGet(@NonNull String url, @NonNull Map<String, Object> params, final @NonNull Callback callBack) {
-        OkHttpUtils.get()
-                .url(url)
-                .params(transform(params))
-                .build()
-                .execute(new StringCallback() {
-                    @Override
-                    public void onError(Call call, Exception e, int id) {
-                        callBack.onError(e);
-                    }
-
-                    @Override
-                    public void onResponse(String response, int id) {
-                        callBack.onSuccess(response);
-                    }
-                });
+        HttpUrl.Builder urlBuilder = HttpUrl.parse(url).newBuilder();
+        for (Map.Entry<String, String> entry : transform(params).entrySet()) {
+            urlBuilder.addQueryParameter(entry.getKey(), entry.getValue());
+        }
+        Request request = new Request.Builder().url(urlBuilder.build()).get().build();
+        enqueueString(request, callBack);
     }
 
     @Override
     public void asyncPost(@NonNull String url, @NonNull Map<String, Object> params, final @NonNull Callback callBack) {
-        //这里默认post的是Form格式，使用json格式的请修改 post -> postString
-        RequestCall requestCall;
+        Request request;
         if (mIsPostJson) {
-            requestCall = OkHttpUtils.postString()
-                    .url(url)
-                    .content(new Gson().toJson(params))
-                    .mediaType(MediaType.parse("application/json; charset=utf-8"))
-                    .build();
+            RequestBody body = RequestBody.create(new Gson().toJson(params), JSON);
+            request = new Request.Builder().url(url).post(body).build();
         } else {
-            requestCall = OkHttpUtils.post()
-                    .url(url)
-                    .params(transform(params))
-                    .build();
+            FormBody.Builder formBuilder = new FormBody.Builder();
+            for (Map.Entry<String, String> entry : transform(params).entrySet()) {
+                formBuilder.add(entry.getKey(), entry.getValue());
+            }
+            request = new Request.Builder().url(url).post(formBuilder.build()).build();
         }
-        requestCall
-                .execute(new StringCallback() {
-                    @Override
-                    public void onError(Call call, Exception e, int id) {
-                        callBack.onError(e);
-                    }
-
-                    @Override
-                    public void onResponse(String response, int id) {
-                        callBack.onSuccess(response);
-                    }
-                });
+        enqueueString(request, callBack);
     }
 
     @Override
     public void download(@NonNull String url, @NonNull String path, @NonNull String fileName, final @NonNull DownloadCallback callback) {
-        OkHttpUtils.get()
-                .url(url)
-                .tag(url)
-                .build()
-                .execute(new FileCallBack(path, fileName) {
-                    @Override
-                    public void inProgress(float progress, long total, int id) {
+        Request request = new Request.Builder().url(url).tag(url).get().build();
+        callback.onStart();
+        Call call = client.newCall(request);
+        activeDownloads.put(url, call);
+        executor.execute(() -> {
+            try (Response response = call.execute()) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    callback.onError(new IOException("HTTP " + response.code()));
+                    return;
+                }
+                ResponseBody body = response.body();
+                long total = body.contentLength();
+                File outFile = new File(path, fileName);
+                File parent = outFile.getParentFile();
+                if (parent != null && !parent.exists()) {
+                    parent.mkdirs();
+                }
+                try (InputStream in = body.byteStream(); FileOutputStream out = new FileOutputStream(outFile)) {
+                    byte[] buffer = new byte[8192];
+                    long downloaded = 0;
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                        downloaded += read;
+                        float progress = total > 0 ? (float) downloaded / total : 0f;
                         callback.onProgress(progress, total);
                     }
-
-                    @Override
-                    public void onError(Call call, Exception e, int id) {
-                        callback.onError(e);
-                    }
-
-                    @Override
-                    public void onResponse(File response, int id) {
-                        callback.onSuccess(response);
-                    }
-
-                    @Override
-                    public void onBefore(Request request, int id) {
-                        super.onBefore(request, id);
-                        callback.onStart();
-                    }
-                });
+                }
+                callback.onSuccess(outFile);
+            } catch (Exception e) {
+                if (!call.isCanceled()) {
+                    callback.onError(e);
+                }
+            } finally {
+                activeDownloads.remove(url);
+            }
+        });
     }
 
     @Override
     public void cancelDownload(@NonNull String url) {
-        OkHttpUtils.getInstance().cancelTag(url);
+        Call call = activeDownloads.remove(url);
+        if (call != null) {
+            call.cancel();
+        }
+    }
+
+    private void enqueueString(Request request, Callback callBack) {
+        executor.execute(() -> {
+            try (Response response = client.newCall(request).execute()) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    callBack.onError(new IOException("HTTP " + response.code()));
+                    return;
+                }
+                callBack.onSuccess(response.body().string());
+            } catch (Exception e) {
+                callBack.onError(e);
+            }
+        });
     }
 
     private Map<String, String> transform(Map<String, Object> params) {

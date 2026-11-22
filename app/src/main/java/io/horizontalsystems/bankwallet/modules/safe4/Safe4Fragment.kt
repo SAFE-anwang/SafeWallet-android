@@ -25,21 +25,22 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseFragment
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.bankwallet.core.bankConfig
+import io.horizontalsystems.walletkit.core.BaseFragment
 import io.horizontalsystems.bankwallet.core.providers.AppConfigProvider
-import io.horizontalsystems.bankwallet.core.slideFromRight
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.bankwallet.modules.main.WebViewActivity
 import io.horizontalsystems.bankwallet.modules.safe4.node.Safe3Badge
 import io.horizontalsystems.bankwallet.modules.tg.StartTelegramsService
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.CellSingleLineLawrenceSection
-import io.horizontalsystems.bankwallet.ui.compose.components.HsBackButton
-import io.horizontalsystems.bankwallet.ui.compose.components.MenuItem
-import io.horizontalsystems.bankwallet.ui.helpers.LinkHelper
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.CellSingleLineLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
+import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
+import io.horizontalsystems.walletkit.ui.helpers.LinkHelper
 import io.horizontalsystems.core.findNavController
 /*
 class Safe4Fragment : BaseFragment() {
@@ -75,16 +76,16 @@ class Safe4Fragment : BaseFragment() {
     private fun openLink(url: String) {
         context?.let {
             when(url) {
-                App.appConfigProvider.appTelegramLink -> {
+                App.bankConfig.appTelegramLink -> {
                     joinTelegramGroup(url)
                 }
-                App.appConfigProvider.supportEmail -> {
+                App.bankConfig.supportEmail -> {
                     val intent = Intent(Intent.ACTION_VIEW)
                     intent.data = Uri.parse(url)
                     requireActivity().startActivity(intent)
                 }
-                App.appConfigProvider.safeBSCPancakeswap,
-                App.appConfigProvider.safeEthUniswap -> {
+                App.bankConfig.safeBSCPancakeswap,
+                App.bankConfig.safeEthUniswap -> {
                     val bundle = Bundle()
                     bundle.putString("url", url)
                     bundle.putString("name", url.subSequence(8, url.length).toString())
@@ -352,7 +353,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safeEthContract)
+                        onClick(App.bankConfig.safeEthContract)
                     }
                 )
             },
@@ -362,7 +363,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safeEthUniswap)
+                        onClick(App.bankConfig.safeEthUniswap)
                     }
                 )
             }
@@ -411,7 +412,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safeBSCContract)
+                        onClick(App.bankConfig.safeBSCContract)
                     }
                 )
             },
@@ -421,7 +422,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safeBSCPancakeswap)
+                        onClick(App.bankConfig.safeBSCPancakeswap)
                     }
                 )
             }
@@ -470,7 +471,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safeMaticContract)
+                        onClick(App.bankConfig.safeMaticContract)
                     }
                 )
             }
@@ -516,7 +517,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safe4UsdtContract)
+                        onClick(App.bankConfig.safe4UsdtContract)
                     }
                 )
             }
@@ -563,7 +564,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safe4UsdtContract)
+                        onClick(App.bankConfig.safe4UsdtContract)
                     }
                 )
             }
@@ -610,7 +611,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safe4UsdtContract)
+                        onClick(App.bankConfig.safe4UsdtContract)
                     }
                 )
             }
@@ -657,7 +658,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safe4UsdtContract)
+                        onClick(App.bankConfig.safe4UsdtContract)
                     }
                 )
             }
@@ -843,7 +844,7 @@ private fun Safe4Sections(
                 R.mipmap.ic_app_color,
                 showAlert = false,
                 onClick = {
-                    onClick(App.appConfigProvider.appWebPageLink)
+                    onClick(App.bankConfig.appWebPageLink)
                 }
             )
         },{
@@ -852,7 +853,7 @@ private fun Safe4Sections(
                 R.mipmap.ic_app_color,
                 showAlert = false,
                 onClick = {
-                    onClick(App.appConfigProvider.safeBlockExplorer)
+                    onClick(App.bankConfig.safeBlockExplorer)
                 }
             )
         },{
@@ -861,7 +862,7 @@ private fun Safe4Sections(
                 R.mipmap.ic_app_color,
                 showAlert = false,
                 onClick = {
-                    onClick(App.appConfigProvider.safeAcrossChainExplorer)
+                    onClick(App.bankConfig.safeAcrossChainExplorer)
                 }
             )
         },{
@@ -870,7 +871,7 @@ private fun Safe4Sections(
                 R.mipmap.ic_app_color,
                 showAlert = false,
                 onClick = {
-                    onClick(App.appConfigProvider.safe4BlockExplorer)
+                    onClick(App.bankConfig.safe4BlockExplorer)
                 }
             )
         },{
@@ -879,7 +880,7 @@ private fun Safe4Sections(
                 R.mipmap.ic_app_color,
                 showAlert = false,
                 onClick = {
-                    onClick(App.appConfigProvider.safe4AcrossChainExplorer)
+                    onClick(App.bankConfig.safe4AcrossChainExplorer)
                 }
             )
         },{
@@ -888,7 +889,7 @@ private fun Safe4Sections(
                 R.mipmap.ic_app_color,
                 showAlert = false,
                 onClick = {
-                    onClick(App.appConfigProvider.safeCoinGecko)
+                    onClick(App.bankConfig.safeCoinGecko)
                 }
             )
         },{
@@ -897,7 +898,7 @@ private fun Safe4Sections(
                     R.mipmap.ic_app_color,
                     showAlert = false,
                     onClick = {
-                        onClick(App.appConfigProvider.safeCoinMarketCap)
+                        onClick(App.bankConfig.safeCoinMarketCap)
                     }
             )
         },{
@@ -906,7 +907,7 @@ private fun Safe4Sections(
                 R.mipmap.ic_app_color,
                 showAlert = false,
                 onClick = {
-                    onClick(App.appConfigProvider.safeSafeBEP20)
+                    onClick(App.bankConfig.safeSafeBEP20)
                 }
             )
         })
@@ -1309,7 +1310,7 @@ fun HsSettingCellForSRC(
                     end = 4.dp,
                     bottom = 1.dp
                 ),
-                text = "SAFE4",
+                text = "SAFE",
                 color = ComposeAppTheme.colors.bran,
                 style = ComposeAppTheme.typography.microSB,
                 maxLines = 1,

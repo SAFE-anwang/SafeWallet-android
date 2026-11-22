@@ -3,9 +3,11 @@ package io.horizontalsystems.bankwallet.modules.swap.liquidity
 import cash.z.ecc.android.sdk.ext.collectWith
 import io.horizontalsystems.bankwallet.core.fiat.AmountTypeSwitchServiceSendEvm
 import io.horizontalsystems.bankwallet.core.fiat.FiatService
-import io.horizontalsystems.bankwallet.entities.CoinValue
-import io.horizontalsystems.bankwallet.entities.CurrencyValue
+import io.horizontalsystems.walletkit.entities.CoinValue
+import io.horizontalsystems.walletkit.entities.CurrencyValue
 import io.horizontalsystems.bankwallet.modules.send.SendModule
+import io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo.CoinValueInfo
+import io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo.CurrencyValueInfo
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -137,13 +139,13 @@ class LiquidityTokenService(
 
     private fun secondaryInfoPlaceHolder(): String? = when (switchService.amountType) {
         AmountTypeSwitchServiceSendEvm.AmountType.Coin -> {
-            val amountInfo = SendModule.AmountInfo.CurrencyValueInfo(CurrencyValue(fiatService.currency, BigDecimal.ZERO))
+            val amountInfo = CurrencyValueInfo(CurrencyValue(fiatService.currency, BigDecimal.ZERO))
             amountInfo.getFormatted()
         }
 
         AmountTypeSwitchServiceSendEvm.AmountType.Currency -> {
             val amountInfo = token?.let {
-                SendModule.AmountInfo.CoinValueInfo(
+                CoinValueInfo(
                     CoinValue(it, BigDecimal.ZERO)
                 )
             }

@@ -7,11 +7,12 @@ import androidx.lifecycle.viewModelScope
 import cash.z.ecc.android.sdk.ext.collectWith
 import android.util.Log
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.amount.SendAmountService
+import io.horizontalsystems.bankwallet.entities.toWalletKit
+import io.horizontalsystems.walletkit.modules.amount.SendAmountService
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.Master_Node_Create_Amount
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.Master_Node_Create_Join_Amount
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.Node_Lock_Day
@@ -19,8 +20,8 @@ import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.Supe
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.Super_Node_Create_Join_Amount
 import io.horizontalsystems.bankwallet.modules.safe4.node.SafeFourCreateNodeModule
 import io.horizontalsystems.bankwallet.modules.safe4.node.confirmation.SafeFourConfirmationModule
-import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmAddressService
-import io.horizontalsystems.bankwallet.modules.xrate.XRateService
+import io.horizontalsystems.walletkit.modules.send.evm.SendEvmAddressService
+import io.horizontalsystems.walletkit.modules.xrate.XRateService
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.reactivex.disposables.CompositeDisposable
@@ -141,7 +142,7 @@ class SafeFourCreateNodeViewModel(
             return
         }
         isInputCurrentWalletAddress = false
-        addressService.setAddress(address)
+        addressService.setAddress(address?.toWalletKit())
     }
 
     fun onEnterNodeName(name: String?) {

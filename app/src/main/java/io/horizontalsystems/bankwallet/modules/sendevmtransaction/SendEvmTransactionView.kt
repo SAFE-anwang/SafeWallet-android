@@ -1,10 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.sendevmtransaction
 
-import android.util.Log
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -21,7 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -29,45 +22,31 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItem
-import io.horizontalsystems.bankwallet.core.iconPlaceholder
-import io.horizontalsystems.bankwallet.core.imageUrl
-import io.horizontalsystems.bankwallet.core.shorten
-import io.horizontalsystems.bankwallet.core.stats.StatPage
-import io.horizontalsystems.bankwallet.modules.evmfee.Cautions
-import io.horizontalsystems.bankwallet.modules.multiswap.ui.DataField
-import io.horizontalsystems.bankwallet.modules.multiswap.ui.DataFieldFee
-import io.horizontalsystems.bankwallet.modules.send.SendModule
+import io.horizontalsystems.walletkit.core.iconPlaceholder
+import io.horizontalsystems.walletkit.core.imageUrl
+import io.horizontalsystems.walletkit.core.shorten
+import io.horizontalsystems.walletkit.modules.evmfee.Cautions
 import io.horizontalsystems.bankwallet.modules.evmfee.EvmFeeCellViewModel
 import io.horizontalsystems.bankwallet.modules.fee.FeeCell
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmNonceViewModel
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonSecondaryDefault
-import io.horizontalsystems.bankwallet.ui.compose.components.CellUniversalLawrenceSection
-import io.horizontalsystems.bankwallet.ui.compose.components.CoinImage
-import io.horizontalsystems.bankwallet.ui.compose.components.CoinImageSafe
-import io.horizontalsystems.bankwallet.ui.compose.components.HFillSpacer
-import io.horizontalsystems.bankwallet.ui.compose.components.HSpacer
-import io.horizontalsystems.bankwallet.ui.compose.components.NftIcon
-import io.horizontalsystems.bankwallet.ui.compose.components.RowUniversal
-import io.horizontalsystems.bankwallet.ui.compose.components.TransactionInfoAddressCell
-import io.horizontalsystems.bankwallet.ui.compose.components.TransactionInfoContactCell
-import io.horizontalsystems.bankwallet.ui.compose.components.VSpacer
-import io.horizontalsystems.bankwallet.ui.compose.components.caption_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.cell.SectionUniversalLawrence
-import io.horizontalsystems.bankwallet.ui.compose.components.VSpacer
-import io.horizontalsystems.bankwallet.ui.compose.components.headline2_leah
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead1_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead1_leah
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_leah
-import io.horizontalsystems.bankwallet.ui.helpers.TextHelper
-import io.horizontalsystems.bankwallet.uiv3.components.cell.CellMiddleInfo
-import io.horizontalsystems.bankwallet.uiv3.components.cell.CellPrimary
-import io.horizontalsystems.bankwallet.uiv3.components.cell.CellRightInfo
-import io.horizontalsystems.bankwallet.uiv3.components.cell.hs
-import io.horizontalsystems.core.helpers.HudHelper
-import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
+import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmNonceViewModel
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.AmountValues
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.ValueType
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.ViewItem
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondaryDefault
+import io.horizontalsystems.walletkit.ui.compose.components.CellUniversalLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
+import io.horizontalsystems.walletkit.ui.compose.components.NftIcon
+import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
+import io.horizontalsystems.walletkit.ui.compose.components.TransactionInfoAddressCell
+import io.horizontalsystems.walletkit.ui.compose.components.TransactionInfoContactCell
+import io.horizontalsystems.walletkit.ui.compose.components.caption_grey
+import io.horizontalsystems.walletkit.ui.compose.components.headline2_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead1_grey
+import io.horizontalsystems.walletkit.ui.compose.components.subhead1_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.ui.helpers.TextHelper
+import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Coin
@@ -76,102 +55,103 @@ import io.horizontalsystems.marketkit.models.TokenType
 
 @Composable
 fun SendEvmTransactionView(
+    transactionViewModel: SendEvmTransactionViewModel,
+    feeCellViewModel: EvmFeeCellViewModel,
+    nonceViewModel: SendEvmNonceViewModel,
     navController: NavController,
-    items: List<SectionViewItem>,
-    cautions: List<CautionViewItem>,
-    transactionFields: List<DataField>,
-    networkFee: SendModule.AmountData?,
-    statPage: StatPage
+    description: String? = null
 ) {
-    Column {
-        items.forEach { sectionViewItem ->
-            SectionView(sectionViewItem.viewItems, navController, statPage)
-            VSpacer(16.dp)
-        }
 
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(ComposeAppTheme.colors.lawrence)
-                .padding(vertical = 8.dp)
-        ) {
-            if (transactionFields.isNotEmpty()) {
-                transactionFields.forEachIndexed { index, field ->
-                    field.GetContent(navController)
-                }
-            }
-            DataFieldFee(
-                navController,
-                networkFee?.primary?.getFormattedPlain() ?: "---",
-                networkFee?.secondary?.getFormattedPlain()
+    val items by transactionViewModel.viewItemsLiveData.observeAsState(listOf())
+    val fee by feeCellViewModel.feeLiveData.observeAsState(null)
+    val viewState by feeCellViewModel.viewStateLiveData.observeAsState()
+
+    Column {
+        description?.let {
+            subhead2_grey(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
+                text = it
             )
         }
+        items.forEach { sectionViewItem ->
+            SectionView(sectionViewItem.viewItems, navController)
+        }
 
-        if (cautions.isNotEmpty()) {
-            Cautions(cautions)
+        NonceView(nonceViewModel)
+
+        Spacer(Modifier.height(16.dp))
+        CellUniversalLawrenceSection(
+            listOf {
+                FeeCell(
+                    title = stringResource(R.string.FeeSettings_NetworkFee),
+                    info = stringResource(R.string.FeeSettings_NetworkFee_Info),
+                    value = fee,
+                    viewState = viewState,
+                    navController = navController,
+                )
+            }
+        )
+
+        val cautions by transactionViewModel.cautionsLiveData.observeAsState()
+        cautions?.let {
+            Cautions(it)
         }
     }
 }
 
 @Composable
-fun SectionView(viewItems: List<ViewItem>, navController: NavController, statPage: StatPage) {
-    Box {
-        CellUniversalLawrenceSection(viewItems) { item ->
-            when (item) {
-                is ViewItem.Subhead -> Subhead(item)
-                is ViewItem.Value -> TitleValue(item)
-                is ViewItem.Amount -> Amount(item)
-                is ViewItem.AmountMulti -> AmountMulti(item)
-                is ViewItem.AmountWithTitle -> AmountWithTitle(item)
-                is ViewItem.NftAmount -> NftAmount(item)
-                is ViewItem.Address -> AddressCell(address = item.address, contact = item.contact)
-                is ViewItem.Input -> TitleValueHex(item.title, item.value.shorten(), item.value)
-                is ViewItem.TokenItem -> Token(item)
-                is ViewItem.Fee -> DataFieldFee(
-                    navController,
-                    item.networkFee.primary.getFormattedPlain() ?: "---",
-                    item.networkFee.secondary?.getFormattedPlain() ?: "---"
+private fun NonceView(nonceViewModel: SendEvmNonceViewModel) {
+    val uiState = nonceViewModel.uiState
+    if (!uiState.showInConfirmation) return
+    val nonce = uiState.nonce ?: return
+
+    Spacer(Modifier.height(16.dp))
+    CellUniversalLawrenceSection(
+        listOf {
+            RowUniversal(
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) {
+                subhead2_grey(
+                    text = stringResource(id = R.string.Send_Confirmation_Nonce)
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = nonce.toString(),
+                    maxLines = 1,
+                    style = ComposeAppTheme.typography.subhead,
+                    color = setColorByType(ValueType.Regular)
                 )
             }
         }
-        if (viewItems.size == 2) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_arrow_down_20),
-                contentDescription = null,
-                tint = ComposeAppTheme.colors.grey,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 57.dp) //top cell is 67.dp - iconWidth/2(which is equal 10.dp)
-                    .clip(CircleShape)
-                    .background(ComposeAppTheme.colors.lawrence)
-            )
-        }
-    }
+    )
 }
 
 @Composable
-fun AddressCell(
-    address: String,
-    contact: String?,
-) {
-    val image = if (contact != null) R.drawable.user_wrapped_32 else R.drawable.wallet_wrapped_32
-    val description = if (contact != null) address else null
-    CellPrimary(
-        left = {
-            Image(
-                painter = painterResource(image),
-                modifier = Modifier.size(32.dp),
-                contentDescription = null
+private fun SectionView(viewItems: List<ViewItem>, navController: NavController) {
+    Spacer(Modifier.height(16.dp))
+    CellUniversalLawrenceSection(viewItems) { item ->
+        when (item) {
+            is ViewItem.Subhead -> Subhead(item)
+            is ViewItem.Value -> TitleValue(item)
+            is ViewItem.ValueMulti -> TitleValueMulti(item)
+            is ViewItem.AmountMulti -> AmountMulti(item)
+            is ViewItem.Amount -> Amount(item)
+            is ViewItem.NftAmount -> NftAmount(item)
+            is ViewItem.Address -> TransactionInfoAddressCell(
+                title = item.title,
+                value = item.address,
+                showAdd = false,
+                blockchainType = null,
+                navigation = null,
             )
-        },
-        middle = {
-            CellMiddleInfo(
-                eyebrow = (contact ?: address).hs(color = ComposeAppTheme.colors.leah),
-                subtitle = description?.hs
-            )
-        },
-    )
+            is ViewItem.ContactItem -> TransactionInfoContactCell(item.contact.name)
+            is ViewItem.Input -> TitleValueHex(item.title, item.value.shorten(), item.value)
+            is ViewItem.TokenItem -> Token(item)
+            is ViewItem.AmountWithTitle -> Unit
+            is ViewItem.Fee -> Unit
+            is ViewItem.Alert -> Unit
+        }
+    }
 }
 
 @Composable
@@ -198,7 +178,7 @@ private fun Subhead(item: ViewItem.Subhead) {
 }
 
 @Composable
-fun TitleValue(item: ViewItem.Value) {
+private fun TitleValue(item: ViewItem.Value) {
     RowUniversal(
         modifier = Modifier.padding(horizontal = 16.dp)
     ) {
@@ -216,14 +196,87 @@ fun TitleValue(item: ViewItem.Value) {
 }
 
 @Composable
+private fun TitleValueMulti(item: ViewItem.ValueMulti) {
+    RowUniversal(
+        modifier = Modifier.padding(horizontal = 16.dp)
+    ) {
+        subhead2_grey(
+            text = item.title
+        )
+        Spacer(Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = item.primaryValue,
+                maxLines = 1,
+                style = ComposeAppTheme.typography.subhead,
+                color = setColorByType(item.type)
+            )
+            Text(
+                text = item.secondaryValue,
+                maxLines = 1,
+                style = ComposeAppTheme.typography.caption,
+                color = ComposeAppTheme.colors.grey
+            )
+        }
+    }
+}
+
+@Composable
+private fun AmountMulti(item: ViewItem.AmountMulti) {
+    RowUniversal(
+        modifier = Modifier.padding(horizontal = 16.dp)
+    ) {
+        CoinImage(
+            token = item.token,
+            modifier = Modifier.size(32.dp),
+        )
+        Column(
+            modifier = Modifier
+                .padding(start = 16.dp)
+                .fillMaxWidth()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = item.amounts[0].coinAmount,
+                    maxLines = 1,
+                    style = ComposeAppTheme.typography.subhead,
+                    color = setColorByType(item.type)
+                )
+                Spacer(Modifier.weight(1f))
+                subhead2_grey(
+                    text = item.amounts[0].fiatAmount ?: ""
+                )
+            }
+            if (item.amounts.size > 1) {
+                Spacer(Modifier.height(3.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    caption_grey(
+                        text = item.amounts[1].coinAmount
+                    )
+                    Spacer(Modifier.weight(1f))
+                    caption_grey(
+                        text = item.amounts[1].fiatAmount ?: ""
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun Amount(item: ViewItem.Amount) {
     RowUniversal(
         modifier = Modifier.padding(horizontal = 16.dp)
     ) {
-        CoinImageSafe(
-            uid = if (item.isSafe) "safe4-coin" else item.token.coin.uid,
-            iconUrl = if (item.isSafe) null else item.token.coin.imageUrl,
-            placeholder = item.token.iconPlaceholder
+        CoinImage(
+            token = item.token,
+            modifier = Modifier
+                .padding(end = 16.dp)
+                .size(32.dp),
         )
         Text(
             text = item.coinAmount,
@@ -236,31 +289,6 @@ private fun Amount(item: ViewItem.Amount) {
             text = item.fiatAmount ?: ""
         )
     }
-}
-
-@Composable
-private fun AmountWithTitle(item: ViewItem.AmountWithTitle) {
-    CellPrimary(
-        left = {
-            CoinImageSafe(
-                uid = item.token.coin.uid,
-                iconUrl = item.token.coin.imageUrl,
-                placeholder = item.token.iconPlaceholder
-            )
-        },
-        middle = {
-            CellMiddleInfo(
-                eyebrow = item.title.hs(color = ComposeAppTheme.colors.leah),
-                subtitle = (item.badge ?: stringResource(id =R.string.CoinPlatforms_Native)).hs
-            )
-        },
-        right = {
-            CellRightInfo(
-                eyebrow = item.coinAmount.hs(color = ComposeAppTheme.colors.leah),
-                subtitle = item.fiatAmount?.hs
-            )
-        }
-    )
 }
 
 @Composable
@@ -286,10 +314,11 @@ private fun Token(item: ViewItem.TokenItem) {
     RowUniversal(
         modifier = Modifier.padding(horizontal = 16.dp)
     ) {
-        CoinImageSafe(
-            uid = item.token.coin.uid,
-            iconUrl = item.token.coin.imageUrl,
-            placeholder = item.token.iconPlaceholder
+        CoinImage(
+            token = item.token,
+            modifier = Modifier
+                .padding(end = 16.dp)
+                .size(32.dp),
         )
         subhead1_leah(item.token.coin.code)
     }
@@ -321,7 +350,7 @@ private fun TitleValueHex(
 }
 
 @Composable
-private fun setColorByType(type: ValueType) =
+private fun setColorByType(type: ValueType): Color =
     when (type) {
         ValueType.Regular -> ComposeAppTheme.colors.leah
         ValueType.Disabled -> ComposeAppTheme.colors.grey
@@ -351,6 +380,28 @@ private fun Preview_TitleValue() {
 
 @Preview
 @Composable
+private fun Preview_AmountMulti() {
+    val token = Token(
+        coin = Coin("uid", "KuCoin", "KCS"),
+        blockchain = Blockchain(BlockchainType.Ethereum, "Ethereum", null),
+        type = TokenType.Eip20("eef"),
+        decimals = 18
+    )
+    val item = ViewItem.AmountMulti(
+        listOf(
+            AmountValues("0.104 KCS (est)", "$0.99"),
+            AmountValues("0.103 KCS (min)", "$0.95"),
+        ),
+        ValueType.Incoming,
+        token
+    )
+    ComposeAppTheme {
+        AmountMulti(item)
+    }
+}
+
+@Preview
+@Composable
 private fun Preview_Amount() {
     val token = Token(
         coin = Coin("uid", "KuCoin", "KCS"),
@@ -368,126 +419,6 @@ private fun Preview_Amount() {
         Amount(item)
     }
 }
-
-
-@Composable
-fun SendEvmTransactionView(
-    transactionViewModel: SendEvmTransactionViewModel,
-    feeCellViewModel: EvmFeeCellViewModel,
-    nonceViewModel: SendEvmNonceViewModel,
-    navController: NavController,
-) {
-
-    val items by transactionViewModel.viewItemsLiveData.observeAsState(listOf())
-    val fee by feeCellViewModel.feeLiveData.observeAsState(null)
-    val viewState by feeCellViewModel.viewStateLiveData.observeAsState()
-
-    Column {
-        items.forEach { sectionViewItem ->
-            SectionView(sectionViewItem.viewItems, navController, StatPage.Send)
-        }
-
-        NonceView(nonceViewModel)
-
-        Spacer(Modifier.height(16.dp))
-        RowUniversal(
-            modifier = Modifier.padding(horizontal = 16.dp)
-        ) {
-//                listOf {
-            FeeCell(
-                title = stringResource(R.string.FeeSettings_NetworkFee),
-                info = stringResource(R.string.FeeSettings_NetworkFee_Info),
-                value = fee,
-                viewState = viewState,
-                navController = navController
-            )
-        }
-//            )
-
-        val cautions by transactionViewModel.cautionsLiveData.observeAsState()
-        cautions?.let {
-            Cautions(it)
-        }
-    }
-}
-
-
-
-@Composable
-private fun AmountMulti(item: ViewItem.AmountMulti) {
-    RowUniversal(
-        modifier = Modifier.padding(horizontal = 16.dp)
-    ) {
-        CoinImageSafe(
-            uid = item.token.coin.uid,
-            iconUrl = item.token.coin.imageUrl,
-            placeholder = item.token.iconPlaceholder
-        )
-        Column(
-            modifier = Modifier
-                .padding(start = 16.dp)
-                .fillMaxWidth()
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = item.amounts[0].coinAmount,
-                    maxLines = 1,
-                    style = ComposeAppTheme.typography.subheadB,
-                    color = setColorByType(item.type)
-                )
-                Spacer(Modifier.weight(1f))
-                subhead2_grey(
-                    text = item.amounts[0].fiatAmount ?: ""
-                )
-            }
-            if (item.amounts.size > 1) {
-                Spacer(Modifier.height(3.dp))
-                Row(
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    caption_grey(
-                        text = item.amounts[1].coinAmount
-                    )
-                    Spacer(Modifier.weight(1f))
-                    caption_grey(
-                        text = item.amounts[1].fiatAmount ?: ""
-                    )
-                }
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun NonceView(nonceViewModel: SendEvmNonceViewModel) {
-    val uiState = nonceViewModel.uiState
-    if (!uiState.showInConfirmation) return
-    val nonce = uiState.nonce ?: return
-
-    Spacer(Modifier.height(16.dp))
-    CellUniversalLawrenceSection(
-        listOf {
-            RowUniversal(
-                modifier = Modifier.padding(horizontal = 16.dp)
-            ) {
-                subhead2_grey(
-                    text = stringResource(id = R.string.Send_Confirmation_Nonce)
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = nonce.toString(),
-                    maxLines = 1,
-                    style = ComposeAppTheme.typography.subheadB,
-                    color = setColorByType(ValueType.Regular)
-                )
-            }
-        }
-    )
-}
-
 
 @Preview
 @Composable

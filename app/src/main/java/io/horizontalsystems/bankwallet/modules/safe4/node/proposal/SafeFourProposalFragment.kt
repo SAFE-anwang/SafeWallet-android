@@ -1,4 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.proposal
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,19 +20,19 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
-import io.horizontalsystems.bankwallet.core.getInput
-import io.horizontalsystems.bankwallet.core.slideFromBottom
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.getInput
+import io.horizontalsystems.walletkit.core.slideFromBottom
 import io.horizontalsystems.bankwallet.modules.safe4.node.HintView
 import io.horizontalsystems.bankwallet.modules.safe4.node.SearchBar
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.HsBackButton
-import io.horizontalsystems.bankwallet.ui.compose.components.MenuItem
-import io.horizontalsystems.bankwallet.ui.compose.components.TabItem
-import io.horizontalsystems.bankwallet.ui.compose.components.Tabs
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
+import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
+import io.horizontalsystems.walletkit.ui.compose.components.TabItem
+import io.horizontalsystems.walletkit.ui.compose.components.Tabs
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.launch
 

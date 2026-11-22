@@ -1,0 +1,11 @@
+﻿package io.horizontalsystems.walletkit.core.storage.migrations
+
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import io.horizontalsystems.walletkit.core.App
+
+object Migration_62_63 : Migration(62, 63) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("Update `AccountRecord` SET isBackedUp = '1', isFileBackedUp = '1' WHERE type = 'evm_private_key'")
+    }
+}

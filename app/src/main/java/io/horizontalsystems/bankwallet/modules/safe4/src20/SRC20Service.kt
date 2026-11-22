@@ -10,6 +10,7 @@ import io.reactivex.Single
 import org.web3j.abi.datatypes.Address
 import org.web3j.protocol.Web3j
 import java.math.BigInteger
+import io.horizontalsystems.walletkit.modules.safe4.src20.DeployType
 
 class SRC20Service(
     val type: DeployType,

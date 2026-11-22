@@ -4,10 +4,13 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Scaffold
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,29 +30,25 @@ import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import com.tonapps.wallet.data.tonconnect.entities.DAppRequestEntity
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.authorizedAction
-import io.horizontalsystems.bankwallet.modules.evmfee.ButtonsGroupWithShade
-import io.horizontalsystems.bankwallet.modules.walletconnect.session.TitleValueCell
-import io.horizontalsystems.bankwallet.modules.walletconnect.session.ui.DropDownCell
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryDefault
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.CellUniversalLawrenceSection
-import io.horizontalsystems.bankwallet.ui.compose.components.MenuItem
-import io.horizontalsystems.bankwallet.ui.compose.components.TextImportantError
-import io.horizontalsystems.bankwallet.ui.compose.components.TextImportantWarning
-import io.horizontalsystems.bankwallet.ui.compose.components.VSpacer
-import io.horizontalsystems.bankwallet.uiv3.components.HSScaffold
-import io.horizontalsystems.bankwallet.uiv3.components.menu.MenuGroup
-import io.horizontalsystems.bankwallet.uiv3.components.menu.MenuItemX
+import io.horizontalsystems.walletkit.modules.evmfee.ButtonsGroupWithShade
+import io.horizontalsystems.walletkit.modules.walletconnect.session.ui.DropDownCell
+import io.horizontalsystems.walletkit.modules.walletconnect.session.TitleValueCell
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryDefault
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.CellUniversalLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.MenuItem
+import io.horizontalsystems.bankwallet.ui.compose.components.SelectorDialogCompose
+import io.horizontalsystems.bankwallet.ui.compose.components.SelectorItem
+import io.horizontalsystems.walletkit.ui.compose.components.TextImportantError
+import io.horizontalsystems.walletkit.ui.compose.components.TextImportantWarning
+import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
+import io.horizontalsystems.walletkit.modules.tonconnect.TonConnectNewViewModel
 
 @Composable
-fun TonConnectNewScreen(
-    navController: NavController,
-    requestEntity: DAppRequestEntity,
-    onResult: (Boolean) -> Unit,
-) {
+fun TonConnectNewScreen(navController: NavController, requestEntity: DAppRequestEntity) {
     val viewModel = viewModel<TonConnectNewViewModel>(initializer = {
         TonConnectNewViewModel(requestEntity)
     })
@@ -70,43 +69,40 @@ fun TonConnectNewScreen(
         }
     }
 
-    HSScaffold(
-        title = stringResource(R.string.TonConnect_Title),
-        menuItems = listOf(
-            MenuItem(
-                title = TranslatableString.ResString(R.string.Button_Close),
-                icon = R.drawable.ic_close,
-                onClick = { navController.popBackStack() }
+    Scaffold(
+        backgroundColor = ComposeAppTheme.colors.tyler,
+        topBar = {
+            AppBar(
+                title = stringResource(R.string.TonConnect_Title),
+                menuItems = listOf(
+                    MenuItem(
+                        title = TranslatableString.ResString(R.string.Button_Close),
+                        icon = R.drawable.ic_close,
+                        onClick = { navController.popBackStack() }
+                    )
+                )
             )
-        ),
+        },
         bottomBar = {
             ButtonsGroupWithShade {
                 Column(Modifier.padding(horizontal = 24.dp)) {
                     ButtonPrimaryYellow(
                         modifier = Modifier.fillMaxWidth(),
                         title = stringResource(R.string.Button_Connect),
-                        onClick = {
-                            navController.authorizedAction {
-                                viewModel.connect()
-                                onResult.invoke(true)
-                            }
-                        },
+                        onClick = viewModel::connect,
                         enabled = uiState.connectEnabled
                     )
                     VSpacer(16.dp)
                     ButtonPrimaryDefault(
                         modifier = Modifier.fillMaxWidth(),
                         title = stringResource(R.string.Button_Cancel),
-                        onClick = {
-                            viewModel.reject()
-                            onResult.invoke(false)
-                        }
+                        onClick = viewModel::reject
                     )
                 }
             }
         }
     ) {
-        Column {
+        Column(modifier = Modifier.padding(it)) {
             Row(
                 modifier = Modifier.padding(
                     top = 12.dp,
@@ -136,10 +132,10 @@ fun TonConnectNewScreen(
 
             var showSortTypeSelectorDialog by remember { mutableStateOf(false) }
             if (showSortTypeSelectorDialog) {
-                MenuGroup(
+                SelectorDialogCompose(
                     title = stringResource(R.string.TonConnect_ChooseWallet),
                     items = uiState.accounts.map { account ->
-                        MenuItemX(
+                        SelectorItem(
                             title = account.name,
                             selected = account == uiState.account,
                             item = account,
@@ -162,8 +158,7 @@ fun TonConnectNewScreen(
                     add {
                         DropDownCell(
                             stringResource(R.string.TonConnect_Wallet),
-                            uiState.account?.name
-                                ?: stringResource(R.string.TonConnect_ChooseWallet),
+                            uiState.account?.name ?: stringResource(R.string.TonConnect_ChooseWallet),
                             enabled = true,
                             onSelect = {
                                 showSortTypeSelectorDialog = true
@@ -173,13 +168,13 @@ fun TonConnectNewScreen(
                 }
             )
 
-            VSpacer(12.dp)
+            Spacer(Modifier.height(12.dp))
 
-            if (uiState.error != null) {
+            val error = uiState.error
+            if (error != null) {
                 TextImportantError(
                     modifier = Modifier.padding(horizontal = 16.dp),
-                    text = uiState.error.message?.nullIfBlank()
-                        ?: uiState.error.javaClass.simpleName
+                    text = error.message?.nullIfBlank() ?: error.javaClass.simpleName
                 )
             } else {
                 TextImportantWarning(
@@ -188,7 +183,7 @@ fun TonConnectNewScreen(
                 )
             }
 
-            VSpacer(24.dp)
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

@@ -7,8 +7,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tencent.mmkv.MMKV
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.managers.EvmSyncSourceManager
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.managers.EvmSyncSourceManager
+import io.horizontalsystems.walletkit.core.managers.KEY_TRANSACTION_SOURCE
+import io.horizontalsystems.walletkit.core.managers.saveTransactionSourceForAllChains
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -31,7 +33,7 @@ class EvmTransactionViewModel : ViewModel() {
         /** 当前是否使用 Chainstack 作为交易数据源（全局开关） */
         fun isChainstackSelected(): Boolean {
             return MMKV.defaultMMKV()?.decodeInt(
-                EvmSyncSourceManager.KEY_TRANSACTION_SOURCE, ID_ETHERSCAN
+                KEY_TRANSACTION_SOURCE, ID_ETHERSCAN
             ) == ID_CHAINSTACK
         }
     }

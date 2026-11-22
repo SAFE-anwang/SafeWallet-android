@@ -1,13 +1,14 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.fragment.app.viewModels
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
-import io.horizontalsystems.bankwallet.core.getInput
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.getInput
 import io.horizontalsystems.marketkit.models.BlockchainType
 
 class SafeFourNodeFragment: BaseComposeFragment() {

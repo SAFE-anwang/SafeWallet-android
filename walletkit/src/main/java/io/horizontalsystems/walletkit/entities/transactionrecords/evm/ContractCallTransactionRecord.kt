@@ -1,0 +1,31 @@
+package io.horizontalsystems.walletkit.entities.transactionrecords.evm
+
+import io.horizontalsystems.walletkit.entities.TransactionValue
+import io.horizontalsystems.walletkit.modules.transactions.TransactionSource
+import io.horizontalsystems.marketkit.models.Token
+
+class ContractCallTransactionRecord(
+    transaction: EvmTransactionInfo,
+    baseToken: Token,
+    source: TransactionSource,
+    val contractAddress: String,
+    val method: String?,
+    val incomingEvents: List<TransferEvent>,
+    val outgoingEvents: List<TransferEvent>,
+    /** Calldata for NFT action detection on SAFE4 SRC721 contract calls. */
+    val callInput: ByteArray?,
+    protected: Boolean
+) : EvmTransactionRecord(transaction, baseToken, source, protected) {
+
+    override val mainValue: TransactionValue?
+        get() {
+            val (incomingValues, outgoingValues) = combined(incomingEvents, outgoingEvents)
+
+            return when {
+                (incomingValues.isEmpty() && outgoingValues.size == 1) -> outgoingValues.first()
+                (incomingValues.size == 1 && outgoingValues.isEmpty()) -> incomingValues.first()
+                else -> null
+            }
+        }
+
+}

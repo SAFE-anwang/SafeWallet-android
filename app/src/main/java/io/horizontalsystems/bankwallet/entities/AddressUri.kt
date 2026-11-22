@@ -1,8 +1,8 @@
 package io.horizontalsystems.bankwallet.entities
 
-import io.horizontalsystems.bankwallet.core.factories.uriScheme
-import io.horizontalsystems.bankwallet.core.managers.EvmBlockchainManager
-import io.horizontalsystems.bankwallet.core.supported
+import io.horizontalsystems.walletkit.core.factories.uriScheme
+import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
+import io.horizontalsystems.walletkit.core.supported
 import io.horizontalsystems.marketkit.models.BlockchainType
 import java.math.BigDecimal
 

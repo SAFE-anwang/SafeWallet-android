@@ -2,23 +2,24 @@ package io.horizontalsystems.bankwallet.modules.safe4.linelocksafe
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.HSCaution
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.core.isNative
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.HSCaution
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.core.isNative
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.amount.AmountValidator
-import io.horizontalsystems.bankwallet.modules.amount.SendAmountService
-import io.horizontalsystems.bankwallet.modules.balance.token.TokenTransactionsService
+import io.horizontalsystems.bankwallet.entities.toWalletKit
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.amount.AmountValidator
+import io.horizontalsystems.walletkit.modules.amount.SendAmountService
+import io.horizontalsystems.walletkit.modules.balance.token.TokenTransactionsService
 import io.horizontalsystems.bankwallet.modules.safe4.linelocksafe.lockinfo.LineLockInfoViewModel
-import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmAddressService
-import io.horizontalsystems.bankwallet.modules.transactions.NftMetadataService
-import io.horizontalsystems.bankwallet.modules.transactions.TransactionRecordRepository
-import io.horizontalsystems.bankwallet.modules.transactions.TransactionSyncStateRepository
-import io.horizontalsystems.bankwallet.modules.transactions.TransactionViewItemFactory
-import io.horizontalsystems.bankwallet.modules.transactions.TransactionsRateRepository
-import io.horizontalsystems.bankwallet.modules.xrate.XRateService
+import io.horizontalsystems.walletkit.modules.send.evm.SendEvmAddressService
+import io.horizontalsystems.walletkit.modules.transactions.NftMetadataService
+import io.horizontalsystems.walletkit.modules.transactions.TransactionRecordRepository
+import io.horizontalsystems.walletkit.modules.transactions.TransactionSyncStateRepository
+import io.horizontalsystems.walletkit.modules.transactions.TransactionViewItemFactory
+import io.horizontalsystems.walletkit.modules.transactions.TransactionsRateRepository
+import io.horizontalsystems.walletkit.modules.xrate.XRateService
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import java.math.BigDecimal
 import java.math.RoundingMode
@@ -41,7 +42,7 @@ object LineLockSafeModule {
             )
             val xRateService = XRateService(App.marketKit, App.currencyManager.baseCurrency)
             val addressService = SendEvmAddressService()
-            addressService.setAddress(Address(adapter.evmKitWrapper.evmKit.receiveAddress.hex))
+            addressService.setAddress(Address(adapter.evmKitWrapper.evmKit.receiveAddress.hex).toWalletKit())
             val rpcBlockchainSafe4 = adapter.evmKitWrapper.evmKit.blockchain as RpcBlockchainSafe4
 
             return LineLockSendSafeViewModel(

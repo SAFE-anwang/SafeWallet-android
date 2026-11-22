@@ -1,5 +1,7 @@
 package io.horizontalsystems.bankwallet.ui.extensions
 
+import io.horizontalsystems.walletkit.ui.compose.components.*
+
 import android.content.Context
 import android.os.Bundle
 import android.view.*

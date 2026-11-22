@@ -1,9 +1,10 @@
 package io.horizontalsystems.bankwallet.modules.nftv2.src721
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.util.Log
 import com.anwang.src721.SRC721
 import com.anwang.src721.SRC721Burnable
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.bankwallet.modules.safe4.Safe4Module.getSafeChain
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.marketkit.models.BlockchainType

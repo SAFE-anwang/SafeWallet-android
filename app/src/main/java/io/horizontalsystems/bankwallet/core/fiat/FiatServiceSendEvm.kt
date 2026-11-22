@@ -1,13 +1,13 @@
 package io.horizontalsystems.bankwallet.core.fiat
 
-import io.horizontalsystems.bankwallet.core.Clearable
+import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.bankwallet.core.fiat.AmountTypeSwitchServiceSendEvm.AmountType
-import io.horizontalsystems.bankwallet.core.isCustom
-import io.horizontalsystems.bankwallet.core.managers.CurrencyManager
-import io.horizontalsystems.bankwallet.core.managers.MarketKitWrapper
-import io.horizontalsystems.bankwallet.core.subscribeIO
-import io.horizontalsystems.bankwallet.entities.CoinValue
-import io.horizontalsystems.bankwallet.entities.CurrencyValue
+import io.horizontalsystems.walletkit.core.isCustom
+import io.horizontalsystems.walletkit.core.managers.CurrencyManager
+import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
+import io.horizontalsystems.walletkit.core.subscribeIO
+import io.horizontalsystems.walletkit.entities.CoinValue
+import io.horizontalsystems.walletkit.entities.CurrencyValue
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.marketkit.MarketKit
 import io.horizontalsystems.marketkit.models.CoinPrice
@@ -103,8 +103,8 @@ class FiatServiceSendEvm(
     private fun sync() {
         val coin = coin
         if (coin != null) {
-            val coinAmountInfo = SendModule.AmountInfo.CoinValueInfo(CoinValue(token = coin, coinAmount))
-            val currencyAmountInfo = currencyAmount?.let { SendModule.AmountInfo.CurrencyValueInfo(CurrencyValue(currency, it)) }
+            val coinAmountInfo = io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo.CoinValueInfo(CoinValue(token = coin, coinAmount))
+            val currencyAmountInfo = currencyAmount?.let { io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo.CurrencyValueInfo(CurrencyValue(currency, it)) }
 
             when (switchService.amountType) {
                 AmountType.Coin -> {
@@ -118,7 +118,7 @@ class FiatServiceSendEvm(
             }
         } else {
             primaryInfo = PrimaryInfo.Amount(coinAmount)
-            secondaryAmountInfo = SendModule.AmountInfo.CurrencyValueInfo(CurrencyValue(currency, BigDecimal.ZERO))
+            secondaryAmountInfo = io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo.CurrencyValueInfo(CurrencyValue(currency, BigDecimal.ZERO))
         }
         inputsUpdatedSubject.onNext(Unit)
     }

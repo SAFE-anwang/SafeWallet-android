@@ -2,8 +2,8 @@ package io.horizontalsystems.bankwallet.modules.address
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.utils.AddressUriParser
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.utils.AddressUriParser
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bitcoincash.MainNetBitcoinCash
 import io.horizontalsystems.bitcoinkit.MainNet
@@ -60,13 +60,10 @@ object AddressInputModule {
                 BlockchainType.BitcoinCash,
                 BlockchainType.ECash,
                 BlockchainType.Litecoin,
-                BlockchainType.Dogecoin,
                 BlockchainType.Dash,
-                BlockchainType.Safe,
                 BlockchainType.Zcash -> {
-                    addressParserChain.addHandler(AddressHandlerPure(tokenQuery.blockchainType))
+                    addressParserChain.addHandler(AddressHandlerPure(blockchainType))
                 }
-                BlockchainType.SafeFour,
                 BlockchainType.Ethereum,
                 BlockchainType.BinanceSmartChain,
                 BlockchainType.Polygon,
@@ -97,13 +94,25 @@ object AddressInputModule {
                 BlockchainType.Zano -> {
                     addressParserChain.addHandler(AddressHandlerZano())
                 }
+                BlockchainType.Dogecoin -> {
+                    addressParserChain.addHandler(AddressHandlerPure(blockchainType))
+                }
+                BlockchainType.Arc,
+                BlockchainType.Mayachain,
+                BlockchainType.Near,
+                BlockchainType.RobinhoodChain,
+                BlockchainType.Safe,
+                BlockchainType.SafeFour -> {
+                    addressParserChain.addHandler(AddressHandlerEvm(blockchainType))
+                }
+                BlockchainType.Thorchain,
+                BlockchainType.Xrp -> Unit
                 is BlockchainType.Unsupported -> Unit
             }
 
             val addressUriParser = AddressUriParser(blockchainType, tokenQuery.tokenType)
             val addressViewModel = AddressViewModel(
                 blockchainType,
-                App.contactsRepository,
                 addressUriParser,
                 addressParserChain,
                 initial

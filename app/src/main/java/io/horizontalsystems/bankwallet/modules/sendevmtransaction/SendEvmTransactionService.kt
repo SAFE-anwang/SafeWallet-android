@@ -3,13 +3,15 @@ package io.horizontalsystems.bankwallet.modules.sendevmtransaction
 import android.util.Log
 import com.anwang.utils.ContractUtil
 import com.example.pancakeswap.contract.v3.NonfungiblePositionManagerV3
-import io.horizontalsystems.bankwallet.core.*
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
-import io.horizontalsystems.bankwallet.core.managers.EvmLabelManager
-import io.horizontalsystems.bankwallet.entities.DataState
+import io.horizontalsystems.walletkit.core.*
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.core.managers.EvmLabelManager
+import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmSettingsService
-import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Connect
+import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmSettingsService
+import io.horizontalsystems.bankwallet.modules.send.evm.settings.nonce
+import io.horizontalsystems.walletkit.core.managers.sendSingle
+import io.horizontalsystems.walletkit.modules.swap.liquidity.util.Connect
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Constants
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.TransactionContractSend
 import io.horizontalsystems.ethereumkit.core.hexStringToByteArray
@@ -107,6 +109,7 @@ class SendEvmTransactionService(
     private fun sync(settingsState: DataState<SendEvmSettingsService.Transaction>) {
         when (settingsState) {
             is DataState.Error -> {
+                if (settingsState.error.isCoroutineCancellation()) return
                 state = State.NotReady(errors = listOf(settingsState.error))
                 syncTxDataState()
             }
@@ -144,8 +147,10 @@ class SendEvmTransactionService(
                     sendState = SendState.Sent(it.hexStringToByteArray())
                     logger.info("success $it")
                 }, { error ->
-                    sendState = SendState.Failed(error)
-                    logger.warning("failed", error)
+                    if (!error.isCoroutineCancellation()) {
+                        sendState = SendState.Failed(error)
+                        logger.warning("failed", error)
+                    }
                 })
                 .let { disposable.add(it) }
             return
@@ -156,8 +161,10 @@ class SendEvmTransactionService(
                     sendState = SendState.Sent(it.hexStringToByteArray())
                     logger.info("line lock success $it")
                 }, { error ->
-                    sendState = SendState.Failed(error)
-                    logger.warning("failed", error)
+                    if (!error.isCoroutineCancellation()) {
+                        sendState = SendState.Failed(error)
+                        logger.warning("failed", error)
+                    }
                 })
                 .let { disposable.add(it) }
             return
@@ -168,8 +175,10 @@ class SendEvmTransactionService(
                     sendState = SendState.Sent(it.hexStringToByteArray())
                     logger.info("src20 lock success $it")
                 }, { error ->
-                    sendState = SendState.Failed(error)
-                    logger.warning("src20 lock failed", error)
+                    if (!error.isCoroutineCancellation()) {
+                        sendState = SendState.Failed(error)
+                        logger.warning("src20 lock failed", error)
+                    }
                 })
                 .let { disposable.add(it) }
             return
@@ -186,8 +195,10 @@ class SendEvmTransactionService(
                 sendState = SendState.Sent(fullTransaction.transaction.hash)
                 logger.info("success")
             }, { error ->
-                sendState = SendState.Failed(error)
-                logger.warning("failed", error)
+                if (!error.isCoroutineCancellation()) {
+                    sendState = SendState.Failed(error)
+                    logger.warning("failed", error)
+                }
             })
             .let { disposable.add(it) }
     }
@@ -243,9 +254,11 @@ class SendEvmTransactionService(
                     logger.info("success")
                 }
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    sendState = SendState.Failed(e)
-                    logger.warning("failed", e)
+                if (!e.isCoroutineCancellation()) {
+                    withContext(Dispatchers.Main) {
+                        sendState = SendState.Failed(e)
+                        logger.warning("failed", e)
+                    }
                 }
             }
         }
@@ -388,9 +401,11 @@ class SendEvmTransactionService(
 
                 }
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    sendState = SendState.Failed(e)
-                    logger.warning("failed", e)
+                if (!e.isCoroutineCancellation()) {
+                    withContext(Dispatchers.Main) {
+                        sendState = SendState.Failed(e)
+                        logger.warning("failed", e)
+                    }
                 }
             }
         }

@@ -2,12 +2,11 @@ package io.horizontalsystems.bankwallet.modules.receive
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.UsedAddress
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.UsedAddress
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.receive.ui.MoreAddressInfo
-import io.horizontalsystems.bankwallet.modules.receive.viewmodels.ReceiveAddressViewModel
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.receive.viewmodels.ReceiveAddressViewModel
 import java.math.BigDecimal
 
 object ReceiveModule {
@@ -18,12 +17,7 @@ object ReceiveModule {
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            val evmKitManager = try {
-                App.evmBlockchainManager.getEvmKitManager(wallet.token.blockchainType)
-            } catch (e: Exception) {
-                null
-            }
-            return ReceiveAddressViewModel(wallet, App.adapterManager, isTransparentAddress, evmKitManager) as T
+            return ReceiveAddressViewModel(wallet, App.adapterManager, isTransparentAddress) as T
         }
     }
 
@@ -44,7 +38,6 @@ object ReceiveModule {
         abstract val watchAccount: Boolean
         abstract val amount: BigDecimal?
         abstract val amountString: String?
-        abstract val showMoreButton: Boolean
     }
 
     data class UiState(
@@ -61,12 +54,11 @@ object ReceiveModule {
         override val amount: BigDecimal?,
         override val amountString: String?,
         override val alertText: AlertText?,
-        override val showMoreButton: Boolean,
-        val moreAddress: List<MoreAddressInfo> = listOf()
     ) : AbstractUiState()
 
     sealed class AlertText {
         class Critical(val content: String) : AlertText()
     }
-    class NoReceiverAdapter : Error("No Receiver Adapter")
+
+    class NoReceiverAdapter : Exception()
 }

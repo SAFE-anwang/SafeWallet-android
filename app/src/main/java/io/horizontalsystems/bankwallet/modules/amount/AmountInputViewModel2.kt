@@ -4,10 +4,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.entities.CurrencyValue
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.entities.CurrencyValue
 import java.math.BigDecimal
 import java.math.RoundingMode
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
 
 class AmountInputViewModel2(
     private val coinCode: String,
@@ -76,9 +77,7 @@ class AmountInputViewModel2(
     }
 
     private fun calculateCoinAmount() {
-        // 币价为 0（如未上架、无市场价的币种）时无法换算，保持 coinAmount 为空，
-        // 避免 BigDecimal.divide 抛出 Division by zero
-        coinAmount = rate?.takeIf { it.value.signum() > 0 }?.let { rate ->
+        coinAmount = rate?.let { rate ->
             currencyAmount?.divide(rate.value, coinDecimal, RoundingMode.CEILING)
                 ?.stripTrailingZeros()
         }

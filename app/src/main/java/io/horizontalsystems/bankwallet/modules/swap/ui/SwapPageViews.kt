@@ -37,28 +37,28 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.slideFromBottom
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.slideFromBottom
 import io.horizontalsystems.bankwallet.modules.evmfee.FeeSettingsInfoDialog
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule.SwapActionState
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule.SwapButtons
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule.SwapButtons2
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.allowance.LiquidityAllowanceViewModel
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.BadgeOrangeGradient
-import io.horizontalsystems.bankwallet.ui.compose.components.BoxTyler44
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimary
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryDefaults
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonSecondary
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonSecondaryCircle
-import io.horizontalsystems.bankwallet.ui.compose.components.HSCircularProgressIndicator
-import io.horizontalsystems.bankwallet.ui.compose.components.SecondaryButtonDefaults
-import io.horizontalsystems.bankwallet.ui.compose.components.TextImportantError
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_leah
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_lucian
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.BadgeOrangeGradient
+import io.horizontalsystems.walletkit.ui.compose.components.BoxTyler44
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimary
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryDefaults
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondary
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondaryCircle
+import io.horizontalsystems.walletkit.ui.compose.components.HSCircularProgressIndicator
+import io.horizontalsystems.walletkit.ui.compose.components.SecondaryButtonDefaults
+import io.horizontalsystems.walletkit.ui.compose.components.TextImportantError
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_lucian
 
 @Composable
 fun SwapError(modifier: Modifier = Modifier, text: String) {

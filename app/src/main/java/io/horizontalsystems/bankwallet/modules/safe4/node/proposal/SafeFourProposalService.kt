@@ -1,8 +1,9 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.proposal
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.modules.safe4.node.proposal.ProposalRecordInfo
 import io.horizontalsystems.bankwallet.modules.safe4.SafeFourProvider
 import io.horizontalsystems.bankwallet.modules.safe4.node.withdraw.WithdrawService
 import io.horizontalsystems.bankwallet.modules.safe4.node.withdraw.WithdrawService.Companion

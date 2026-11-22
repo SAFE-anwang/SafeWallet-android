@@ -11,14 +11,14 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
-import io.horizontalsystems.bankwallet.core.App
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bankwallet.modules.address.HSAddressInput
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.bankwallet.modules.send.submodules.SendSubmoduleFragment
 import io.horizontalsystems.bankwallet.modules.send.submodules.address.SendAddressModule
 import io.horizontalsystems.bankwallet.modules.swap.settings.RecipientAddressViewModel
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.marketkit.models.Token
 
@@ -49,7 +49,6 @@ class InputAddressFragment(
                         tokenQuery = token.tokenQuery,
                         coinCode = token.coin.code,
                         error = viewModel.error,
-                        navController = findNavController()
                     ) {
                         viewModel.setAddress(it)
                     }

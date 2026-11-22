@@ -3,11 +3,11 @@ package io.horizontalsystems.bankwallet.modules.sendevm
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.Caution
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.convertedError
-import io.horizontalsystems.bankwallet.core.providers.Translator
-import io.horizontalsystems.bankwallet.core.subscribeIO
+import io.horizontalsystems.walletkit.core.Caution
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.convertedError
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.core.subscribeIO
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
 import io.horizontalsystems.core.SingleLiveEvent

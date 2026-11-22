@@ -2,6 +2,7 @@ package io.horizontalsystems.bankwallet.modules.amount
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
 
 object AmountInputModule {
 

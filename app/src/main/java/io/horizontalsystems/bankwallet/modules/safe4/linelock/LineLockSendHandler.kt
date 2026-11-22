@@ -2,10 +2,11 @@ package io.horizontalsystems.bankwallet.modules.safe4.linelock
 
 import android.widget.Toast
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.AppLogger
-import io.horizontalsystems.bankwallet.core.providers.Translator
-import io.horizontalsystems.bankwallet.modules.amount.AmountInputType
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
+import io.horizontalsystems.bankwallet.entities.toWalletKit
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.bankwallet.modules.send.submodules.address.SendAddressModule
 import io.horizontalsystems.bankwallet.modules.send.submodules.amount.SendAmountModule
@@ -106,7 +107,7 @@ class LineLockSendHandler(
                 SendModule.SendConfirmationAmountViewItem(
                     amountModule!!.getLockedCoinValue(lockedValue),
                     amountModule!!.getLockedCurrencyValue(lockedValue),
-                    addressModule!!.validAddress(),
+                    addressModule!!.validAddress().toWalletKit(),
                     true
                 )
             )

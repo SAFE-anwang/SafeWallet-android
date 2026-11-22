@@ -4,9 +4,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import io.horizontalsystems.bankwallet.core.IAddressParser
-import io.horizontalsystems.bankwallet.core.utils.AddressUriResult
-import io.horizontalsystems.bankwallet.ui.compose.components.TextPreprocessor
+import io.horizontalsystems.walletkit.core.IAddressParser
+import io.horizontalsystems.walletkit.core.utils.AddressUriResult
+import io.horizontalsystems.walletkit.ui.compose.components.TextPreprocessor
 import java.math.BigDecimal
 import java.util.UUID
 
@@ -23,7 +23,14 @@ class AddressParserViewModel(private val parser: IAddressParser, prefilledAmount
             val addressData = parser.parse(text)
             val amount = (addressData as? AddressUriResult.Uri)?.addressUri?.amount
             if (amount != null) {
-                amountUnique = AmountUnique(amount)
+                val parsedAmount = when (amount) {
+                    is io.horizontalsystems.walletkit.entities.AddressUri.Amount.Decimals -> amount.value
+                    is io.horizontalsystems.walletkit.entities.AddressUri.Amount.Points -> amount.value
+                    else -> null
+                }
+                if (parsedAmount != null) {
+                    amountUnique = AmountUnique(parsedAmount)
+                }
                 processed = addressData.addressUri.address
             }
         }

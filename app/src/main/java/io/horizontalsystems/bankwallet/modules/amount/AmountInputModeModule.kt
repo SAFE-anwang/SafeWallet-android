@@ -2,9 +2,8 @@ package io.horizontalsystems.bankwallet.modules.amount
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.modules.xrate.XRateService
-
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.modules.xrate.XRateService
 object AmountInputModeModule {
 
     class Factory(private val coinUid: String) : ViewModelProvider.Factory {

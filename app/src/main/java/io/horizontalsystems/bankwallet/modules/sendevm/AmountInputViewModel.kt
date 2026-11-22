@@ -2,11 +2,10 @@ package io.horizontalsystems.bankwallet.modules.sendevm
 
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import io.horizontalsystems.bankwallet.core.Clearable
+import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.bankwallet.core.fiat.AmountTypeSwitchServiceSendEvm
 import io.horizontalsystems.bankwallet.core.fiat.FiatServiceSendEvm
-import io.horizontalsystems.bankwallet.core.subscribeIO
-import io.horizontalsystems.bankwallet.modules.send.SendModule.AmountInfo
+import io.horizontalsystems.walletkit.core.subscribeIO
 import io.horizontalsystems.bankwallet.ui.extensions.AmountInputView
 import io.horizontalsystems.marketkit.models.Token
 import io.reactivex.Flowable
@@ -15,6 +14,9 @@ import java.lang.Integer.min
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.*
+import io.horizontalsystems.walletkit.modules.send.SendModule
+import io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo.CoinValueInfo
+import io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo.CurrencyValueInfo
 
 interface IAmountInputService {
     val amount: BigDecimal
@@ -90,7 +92,7 @@ class AmountInputViewModel(
     private fun getPrefix(primaryInfo: FiatServiceSendEvm.PrimaryInfo): String? =
             if (primaryInfo is FiatServiceSendEvm.PrimaryInfo.Info) {
                 primaryInfo.amountInfo?.let {
-                    if (it is AmountInfo.CurrencyValueInfo) {
+                    if (it is CurrencyValueInfo) {
                         it.currencyValue.currency.symbol
                     } else null
                 }
@@ -127,7 +129,7 @@ class AmountInputViewModel(
         var type = AmountTypeSwitchServiceSendEvm.AmountType.Coin
         if (primaryInfo is FiatServiceSendEvm.PrimaryInfo.Info) {
             primaryInfo.amountInfo?.let {
-                if (it is AmountInfo.CurrencyValueInfo) {
+                if (it is CurrencyValueInfo) {
                     type = AmountTypeSwitchServiceSendEvm.AmountType.Currency
                 }
             }

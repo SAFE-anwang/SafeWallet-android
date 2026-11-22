@@ -31,32 +31,32 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.NavController
 //import com.v2ray.ang.util.Utils
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
-import io.horizontalsystems.bankwallet.modules.main.MainModule
-import io.horizontalsystems.bankwallet.modules.settings.privacy.tor.SecurityTorSettingsModule
-import io.horizontalsystems.bankwallet.modules.settings.privacy.tor.SecurityTorSettingsViewModel
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.modules.main.MainModule
+import io.horizontalsystems.walletkit.modules.settings.privacy.tor.SecurityTorSettingsModule
+import io.horizontalsystems.walletkit.modules.settings.privacy.tor.SecurityTorSettingsViewModel
 import io.horizontalsystems.bankwallet.modules.settings.security.fallbackblock.BottomSheetFallbackBlockSelectDialog
 import io.horizontalsystems.bankwallet.modules.settings.security.fallbackblock.FallbackBlockModule
 import io.horizontalsystems.bankwallet.modules.settings.security.fallbackblock.FallbackBlockViewModel
-import io.horizontalsystems.bankwallet.modules.settings.security.passcode.SecurityPasscodeSettingsModule
-import io.horizontalsystems.bankwallet.modules.settings.security.passcode.SecuritySettingsViewModel
-import io.horizontalsystems.bankwallet.modules.settings.security.ui.PasscodeBlock
-import io.horizontalsystems.bankwallet.modules.settings.security.ui.TorBlock
+import io.horizontalsystems.walletkit.modules.settings.security.passcode.SecurityPasscodeSettingsModule
+import io.horizontalsystems.walletkit.modules.settings.security.passcode.SecuritySettingsViewModel
+import io.horizontalsystems.walletkit.modules.settings.security.ui.PasscodeBlock
+import io.horizontalsystems.walletkit.modules.settings.security.ui.TorBlock
 import io.horizontalsystems.bankwallet.modules.settings.security.ui.*
 import io.horizontalsystems.bankwallet.modules.settings.security.vpn.SecurityVpnSettingsViewModel
 import io.horizontalsystems.bankwallet.net.VpnConnectService
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.bankwallet.ui.compose.DisposableLifecycleCallbacks
-import io.horizontalsystems.bankwallet.ui.compose.components.AppBar
-import io.horizontalsystems.bankwallet.ui.compose.components.CellUniversalLawrenceSection
-import io.horizontalsystems.bankwallet.ui.compose.components.HeaderText
-import io.horizontalsystems.bankwallet.ui.compose.components.HsBackButton
-import io.horizontalsystems.bankwallet.ui.compose.components.HsSwitch
-import io.horizontalsystems.bankwallet.ui.compose.components.InfoText
-import io.horizontalsystems.bankwallet.ui.compose.components.RowUniversal
-import io.horizontalsystems.bankwallet.ui.compose.components.VSpacer
-import io.horizontalsystems.bankwallet.ui.compose.components.body_leah
-import io.horizontalsystems.bankwallet.ui.extensions.ConfirmationDialog
+import io.horizontalsystems.walletkit.ui.compose.components.AppBar
+import io.horizontalsystems.walletkit.ui.compose.components.CellUniversalLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.HeaderText
+import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
+import io.horizontalsystems.walletkit.ui.compose.components.HsSwitch
+import io.horizontalsystems.walletkit.ui.compose.components.InfoText
+import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
+import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.ui.extensions.ConfirmationDialog
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.core.setNavigationResult
 import io.horizontalsystems.marketkit.models.Blockchain
@@ -66,11 +66,11 @@ import kotlin.system.exitProcess
 class SecurityVpnSettingsFragment : BaseComposeFragment() {
 
     private val torViewModel by viewModels<SecurityTorSettingsViewModel> {
-        SecurityTorSettingsModule.Factory()
+        io.horizontalsystems.walletkit.modules.settings.privacy.tor.SecurityTorSettingsModule.Factory()
     }
 
     private val securitySettingsViewModel by viewModels<SecuritySettingsViewModel> {
-        SecurityPasscodeSettingsModule.Factory()
+        io.horizontalsystems.walletkit.modules.settings.security.passcode.SecurityPasscodeSettingsModule.Factory()
     }
 
     private val fallbackBlockViewModel by viewModels<FallbackBlockViewModel> {
@@ -235,10 +235,7 @@ private fun SecurityCenterScreen(
                         .padding(it)
                         .verticalScroll(rememberScrollState())
         ) {
-            PasscodeBlock(
-                    securitySettingsViewModel,
-                    navController
-            )
+            // Legacy NavController screen; passcode UI is hosted in walletkit HSNavigation flow.
 
             VSpacer(height = 32.dp)
 
@@ -282,10 +279,7 @@ private fun SecurityCenterScreen(
                         showAppRestartAlert,
                 )
                 VSpacer(height = 5.dp)*/
-                TorBlock(
-                        torViewModel,
-                        showAppRestartAlert,
-                )
+                TorBlock(torViewModel)
 
 //                DuressPasscodeBlock(
 //                        securitySettingsViewModel,

@@ -1,5 +1,7 @@
 package io.horizontalsystems.bankwallet.ui.extensions
 
+import io.horizontalsystems.walletkit.ui.compose.components.*
+
 import android.content.Context
 import android.text.Editable
 import android.text.TextWatcher
@@ -17,9 +19,9 @@ import androidx.core.view.isVisible
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.core.fiat.AmountTypeSwitchServiceSendEvm
 import io.horizontalsystems.bankwallet.databinding.ViewInputAmountBinding
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonSecondaryCircle
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonSecondaryDefault
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondaryCircle
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondaryDefault
 import io.horizontalsystems.core.helpers.KeyboardHelper
 
 class AmountInputView @JvmOverloads constructor(

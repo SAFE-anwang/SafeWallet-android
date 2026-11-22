@@ -1,19 +1,16 @@
 package io.horizontalsystems.bankwallet.modules.availablebalance
 
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.entities.CurrencyValue
-import io.horizontalsystems.bankwallet.modules.amount.AmountInputType
-import io.horizontalsystems.bankwallet.ui.compose.components.HSCircularProgressIndicator
-import io.horizontalsystems.bankwallet.ui.compose.components.caption_grey
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import java.math.BigDecimal
 
 @Composable
@@ -23,38 +20,23 @@ fun AvailableBalance(
     fiatDecimal: Int,
     availableBalance: BigDecimal?,
     amountInputType: AmountInputType,
-    rate: CurrencyValue?
+    rate: BigDecimal?,
 ) {
-    val viewModel = viewModel<AvailableBalanceViewModel>(
-        factory = AvailableBalanceModule.Factory(
-            coinCode,
-            coinDecimal,
-            fiatDecimal
-        )
-    )
-    val formatted = viewModel.formatted
-
-    LaunchedEffect(availableBalance, amountInputType, rate) {
-        viewModel.availableBalance = availableBalance
-        viewModel.amountInputType = amountInputType
-        viewModel.xRate = rate
-        viewModel.refreshFormatted()
-    }
-
-
-    Row(
-        modifier = Modifier.padding(horizontal = 32.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        caption_grey(
-            text = stringResource(R.string.Send_DialogAvailableBalance),
-            modifier = Modifier.weight(1f)
-        )
-
-        if (formatted != null) {
-            caption_grey(text = formatted)
-        } else {
-            HSCircularProgressIndicator()
+    val balanceText = availableBalance?.let {
+        when (amountInputType) {
+            AmountInputType.COIN -> App.numberFormatter.formatCoinFull(it, coinCode, coinDecimal)
+            AmountInputType.CURRENCY -> rate?.let { r ->
+                App.numberFormatter.formatFiatFull(it.multiply(r), App.currencyManager.baseCurrency.symbol)
+            } ?: App.numberFormatter.formatCoinFull(it, coinCode, coinDecimal)
         }
-    }
+    } ?: "---"
+
+    Text(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        text = stringResource(R.string.Send_Available, balanceText),
+        style = ComposeAppTheme.typography.caption,
+        color = ComposeAppTheme.colors.grey,
+    )
 }

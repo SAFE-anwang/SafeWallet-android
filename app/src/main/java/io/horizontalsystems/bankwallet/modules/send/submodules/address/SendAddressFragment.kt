@@ -15,7 +15,7 @@ import io.horizontalsystems.bankwallet.modules.address.HSAddressInput
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.bankwallet.modules.send.submodules.SendSubmoduleFragment
 import io.horizontalsystems.bankwallet.modules.swap.settings.RecipientAddressViewModel
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.marketkit.models.Token
 
 class SendAddressFragment(
@@ -43,7 +43,6 @@ class SendAddressFragment(
                         modifier = Modifier.padding(top = 12.dp),
                         tokenQuery = token.tokenQuery,
                         coinCode = token.coin.code,
-                        navController= findNavController(),
                         error = viewModel.error
                     ) {
                         viewModel.setAddress(it)

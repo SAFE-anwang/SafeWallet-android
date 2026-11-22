@@ -1,6 +1,6 @@
 package io.horizontalsystems.bankwallet.modules.coin.tweets
 
-import io.horizontalsystems.bankwallet.core.managers.APIClient
+import io.horizontalsystems.walletkit.core.managers.APIClient
 import io.reactivex.Single
 import retrofit2.http.GET
 import retrofit2.http.Header
@@ -52,7 +52,7 @@ class TweetsProvider(private val bearerToken: String?) {
     class UserNotFound : Exception()
 
     private val baseUrl = "https://api.x.com/2/"
-    private val service = APIClient.retrofit(baseUrl, 60, true).create(TwitterAPI::class.java)
+    private val service = APIClient.retrofit(baseUrl, 60).create(TwitterAPI::class.java)
 
     companion object {
         private const val USER_FIELDS =

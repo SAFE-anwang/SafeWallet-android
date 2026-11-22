@@ -1,15 +1,19 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.bankwallet.entities.toWalletKit
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeInfo
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeMemberInfo
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeIncentivePlan
 
 /**
  * 在APP启动时获取超级节点信息并缓存到数据库
@@ -247,9 +251,9 @@ object SuperNodeCacheManager {
 				enode = info.enode,
 				description = info.description,
 				isOfficial = info.isOfficial,
-				state = if (info.state.toInt() == 2) NodeStatus.Exception else NodeStatus.Online,
+				state = if (info.state.toInt() == 2) io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Exception else io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Online,
 				founders = info.founders.map {
-					NodeMemberInfo(it.lockID.toLong(), io.horizontalsystems.bankwallet.entities.Address(it.addr.value), it.amount, it.unlockHeight.toLong())
+					NodeMemberInfo(it.lockID.toLong(), io.horizontalsystems.bankwallet.entities.Address(it.addr.value).toWalletKit(), it.amount, it.unlockHeight.toLong())
 				},
 				incentivePlan = NodeIncentivePlan(info.incentivePlan.creator.toInt(), info.incentivePlan.partner.toInt(), info.incentivePlan.voter.toInt()),
 				lastRewardHeight = info.lastRewardHeight.toLong(),
@@ -299,9 +303,9 @@ object SuperNodeCacheManager {
 				enode = info.enode,
 				description = info.description,
 				isOfficial = info.isOfficial,
-				state = if (info.state.toInt() == 2) NodeStatus.Exception else NodeStatus.Online,
+				state = if (info.state.toInt() == 2) io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Exception else io.horizontalsystems.walletkit.modules.safe4.node.NodeStatus.Online,
 				founders = info.founders.map {
-					NodeMemberInfo(it.lockID.toLong(), io.horizontalsystems.bankwallet.entities.Address(it.addr.value), it.amount, it.unlockHeight.toLong())
+					NodeMemberInfo(it.lockID.toLong(), io.horizontalsystems.bankwallet.entities.Address(it.addr.value).toWalletKit(), it.amount, it.unlockHeight.toLong())
 				},
 				incentivePlan = NodeIncentivePlan(info.incentivePlan.creator.toInt(), info.incentivePlan.partner.toInt(), info.incentivePlan.voter.toInt()),
 				lastRewardHeight = info.lastRewardHeight.toLong(),

@@ -1,423 +1,68 @@
 package io.horizontalsystems.bankwallet.modules.send
 
+import io.horizontalsystems.hodler.LockTimeInterval
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.HSCaution
+import io.horizontalsystems.walletkit.entities.Address
+import io.horizontalsystems.walletkit.entities.CoinValue
+import io.horizontalsystems.walletkit.entities.CurrencyValue
+import io.horizontalsystems.bankwallet.modules.send.submodules.address.SendAddressModule
+import io.horizontalsystems.bankwallet.modules.send.submodules.amount.SendAmountModule
+import io.horizontalsystems.bankwallet.modules.send.submodules.fee.SendFeeModule
+import io.horizontalsystems.bankwallet.modules.send.submodules.hodler.SendHodlerModule
+import io.horizontalsystems.bankwallet.modules.send.submodules.memo.SendMemoModule
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.core.ISendSafeAdapter
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.*
-import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.entities.CoinValue
-import io.horizontalsystems.bankwallet.entities.CurrencyValue
-import io.horizontalsystems.bankwallet.entities.transactionrecords.TransactionRecord
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.linelock.LineLockSendHandler
 import io.horizontalsystems.bankwallet.modules.safe4.linelock.LineLockSendInteractor
 import io.horizontalsystems.bankwallet.modules.safe4.safe2wsafe.SendSafeConvertHandler
 import io.horizontalsystems.bankwallet.modules.safe4.safe2wsafe.SendSafeConvertInteractor
 import io.horizontalsystems.bankwallet.modules.send.safe.SendSafeHandler
 import io.horizontalsystems.bankwallet.modules.send.safe.SendSafeInteractor
-import io.horizontalsystems.bankwallet.modules.send.submodules.address.SendAddressModule
-import io.horizontalsystems.bankwallet.modules.send.submodules.amount.SendAmountModule
-import io.horizontalsystems.bankwallet.modules.send.submodules.fee.CustomPriorityUnit
-import io.horizontalsystems.bankwallet.modules.send.submodules.fee.SendFeeModule
-import io.horizontalsystems.bankwallet.modules.send.submodules.hodler.SendHodlerModule
-import io.horizontalsystems.bankwallet.modules.send.submodules.memo.SendMemoModule
-import io.horizontalsystems.bitcoincore.core.IPluginData
-import io.horizontalsystems.hodler.LockTimeInterval
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
 import io.reactivex.Single
 import java.math.BigDecimal
 
+private fun createSendPresenter(sendHandler: SendModule.ISendHandler): SendPresenter {
+    val interactor = SendInteractor()
+    val router = SendRouter()
+    val view = SendView()
+    val presenter = SendPresenter(interactor, router)
+
+    presenter.view = view
+    presenter.handler = sendHandler
+    sendHandler.delegate = presenter
+    interactor.delegate = presenter
+
+    if (sendHandler is SendAmountModule.IAmountModuleDelegate) {
+        presenter.amountModuleDelegate = sendHandler
+    }
+    if (sendHandler is SendAddressModule.IAddressModuleDelegate) {
+        presenter.addressModuleDelegate = sendHandler
+    }
+    if (sendHandler is SendFeeModule.IFeeModuleDelegate) {
+        presenter.feeModuleDelegate = sendHandler
+    }
+    if (sendHandler is SendHodlerModule.IHodlerModuleDelegate) {
+        presenter.hodlerModuleDelegate = sendHandler
+    }
+
+    return presenter
+}
+
+/**
+ * Safe legacy send flow contracts and amount helpers.
+ *
+ * Shared amount types also exist on [io.horizontalsystems.walletkit.modules.send.SendModule] for
+ * walletkit send/EVM code; app Safe send UI uses this module for [Input] and [ISendHandler].
+ */
 object SendModule {
 
-    data class AmountData(val primary: AmountInfo.CoinValueInfo, val secondary: AmountInfo.CurrencyValueInfo?)
-
-    sealed class AmountInfo {
-        abstract val approximate: Boolean
-
-        data class CoinValueInfo(val coinValue: CoinValue, override val approximate: Boolean = false) : AmountInfo()
-        data class CurrencyValueInfo(val currencyValue: CurrencyValue, override val approximate: Boolean = false) : AmountInfo()
-
-        val value: BigDecimal
-            get() = when (this) {
-                is CoinValueInfo -> coinValue.value
-                is CurrencyValueInfo -> currencyValue.value
-            }
-
-        val decimal: Int
-            get() = when (this) {
-                is CoinValueInfo -> coinValue.decimal
-                is CurrencyValueInfo -> currencyValue.currency.decimal
-            }
-
-        fun getFormatted(): String {
-            val prefix = if (approximate) "~" else ""
-            return when (this) {
-                is CoinValueInfo -> prefix + coinValue.getFormatted()
-                is CurrencyValueInfo -> App.numberFormatter.formatFiatFull(
-                    currencyValue.value, currencyValue.currency.symbol
-                )
-            }
-        }
-
-        fun getFormattedPlain(): String {
-            val prefix = if (approximate) "~" else ""
-            return when (this) {
-                is CoinValueInfo -> {
-                    prefix + App.numberFormatter.formatCoinFull(value, coinValue.coin.code, coinValue.decimal)
-                }
-
-                is CurrencyValueInfo -> {
-                    App.numberFormatter.formatFiatShort(currencyValue.value, currencyValue.currency.symbol, 4)
-                }
-            }
-        }
-
-    }
-
-
-    class Factory(private val wallet: Wallet) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-
-            val view = SendView()
-            val interactor: ISendInteractor = SendInteractor()
-            val router = SendRouter()
-            val presenter = SendPresenter(interactor, router)
-
-            val handler: ISendHandler = when (val adapter = App.adapterManager.getAdapterForWallet<ISendSafeAdapter>(wallet)) {
-                /*is ISendBitcoinAdapter -> {
-                    val bitcoinInteractor = SendBitcoinInteractor(adapter, App.localStorage)
-                    val handler = SendBitcoinHandler(bitcoinInteractor, wallet.coinType)
-
-                    bitcoinInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-                    presenter.hodlerModuleDelegate = handler
-                    presenter.customPriorityUnit = CustomPriorityUnit.Satoshi
-
-                    handler
-                }
-                is ISendDashAdapter -> {
-                    val dashInteractor = SendDashInteractor(adapter)
-                    val handler = SendDashHandler(dashInteractor)
-
-                    dashInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    handler
-                }*/
-                is ISendSafeAdapter -> {
-                    val safeInteractor = SendSafeInteractor(adapter)
-                    val handler = SendSafeHandler(safeInteractor)
-
-                    safeInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    presenter.hodlerModuleDelegate = handler
-
-                    handler
-                }
-                /*is ISendBinanceAdapter -> {
-                    val binanceInteractor = SendBinanceInteractor(adapter)
-                    val handler = SendBinanceHandler(binanceInteractor)
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    handler
-                }
-                is ISendZcashAdapter -> {
-                    val zcashInteractor = SendZcashInteractor(adapter)
-                    val handler = SendZcashHandler(zcashInteractor)
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    handler
-                }*/
-                else -> {
-                    throw Exception("No adapter found!")
-                }
-            }
-
-            presenter.view = view
-            presenter.handler = handler
-
-            view.delegate = presenter
-            handler.delegate = presenter
-            interactor.delegate = presenter
-
-            return presenter as T
-        }
-    }
-
-    class Factory2(
-        private val safeAdapter: ISendSafeAdapter,
-        private val handler: SendSafeHandler,
-        private val safeInteractor: SendSafeInteractor
-        ) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-
-            val view = SendView()
-            val interactor: ISendInteractor = SendInteractor()
-            val router = SendRouter()
-            val presenter = SendPresenter(interactor, router)
-
-            val handler: ISendHandler = when (safeAdapter) {
-                /*is ISendBitcoinAdapter -> {
-                    val bitcoinInteractor = SendBitcoinInteractor(adapter, App.localStorage)
-                    val handler = SendBitcoinHandler(bitcoinInteractor, wallet.coinType)
-
-                    bitcoinInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-                    presenter.hodlerModuleDelegate = handler
-                    presenter.customPriorityUnit = CustomPriorityUnit.Satoshi
-
-                    handler
-                }
-                is ISendDashAdapter -> {
-                    val dashInteractor = SendDashInteractor(adapter)
-                    val handler = SendDashHandler(dashInteractor)
-
-                    dashInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    handler
-                }*/
-                is ISendSafeAdapter -> {
-//                    val safeInteractor = SendSafeInteractor(adapter)
-//                    val handler = SendSafeHandler(safeInteractor)
-
-                    safeInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    presenter.hodlerModuleDelegate = handler
-
-                    handler
-                }
-                /*is ISendBinanceAdapter -> {
-                    val binanceInteractor = SendBinanceInteractor(adapter)
-                    val handler = SendBinanceHandler(binanceInteractor)
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    handler
-                }
-                is ISendZcashAdapter -> {
-                    val zcashInteractor = SendZcashInteractor(adapter)
-                    val handler = SendZcashHandler(zcashInteractor)
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    handler
-                }*/
-                else -> {
-                    throw Exception("No adapter found!")
-                }
-            }
-
-            presenter.view = view
-            presenter.handler = handler
-
-            view.delegate = presenter
-            handler.delegate = presenter
-            interactor.delegate = presenter
-
-            return presenter as T
-        }
-    }
-
-    class SafeConvertFactory(private val wallet: Wallet, private val ethAdapter: ISendEthereumAdapter) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-
-            val view = SendView()
-            val interactor: ISendInteractor = SendInteractor()
-            val router = SendRouter()
-            val presenter = SendPresenter(interactor, router)
-
-            val handler: ISendHandler = when (val adapter = App.adapterManager.getAdapterForWallet<ISendSafeAdapter>(wallet)) {
-                is ISendSafeAdapter -> {
-                    val safeInteractor = SendSafeConvertInteractor(adapter)
-                    val handler = SendSafeConvertHandler(safeInteractor, ethAdapter)
-
-                    safeInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    presenter.hodlerModuleDelegate = handler
-
-                    handler
-                }
-                else -> {
-                    throw Exception("No adapter found!")
-                }
-            }
-
-            presenter.view = view
-            presenter.handler = handler
-
-            view.delegate = presenter
-            handler.delegate = presenter
-            interactor.delegate = presenter
-
-            return presenter as T
-        }
-    }
-
-
-    class SafeConvertFactory2(
-        private val safeAdapter: ISendSafeAdapter,
-        private val handler: SendSafeConvertHandler,
-        private val safeInteractor: SendSafeConvertInteractor) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-
-            val view = SendView()
-            val interactor: ISendInteractor = SendInteractor()
-            val router = SendRouter()
-            val presenter = SendPresenter(interactor, router)
-
-            val handler: ISendHandler = when (safeAdapter) {
-                is ISendSafeAdapter -> {
-//                    val safeInteractor = SendSafeConvertInteractor(safeAdapter)
-//                    val handler = SendSafeConvertHandler(safeInteractor, ethAdapter)
-
-                    safeInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    presenter.hodlerModuleDelegate = handler
-
-                    handler
-                }
-                else -> {
-                    throw Exception("No adapter found!")
-                }
-            }
-
-            presenter.view = view
-            presenter.handler = handler
-
-            view.delegate = presenter
-            handler.delegate = presenter
-            interactor.delegate = presenter
-
-            return presenter as T
-        }
-    }
-
-
-    class LineLockFactory(private val wallet: Wallet) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-
-            val view = SendView()
-            val interactor: ISendInteractor = SendInteractor()
-            val router = SendRouter()
-            val presenter = SendPresenter(interactor, router)
-
-            val handler: ISendHandler = when (val adapter = App.adapterManager.getAdapterForWallet<ISendSafeAdapter>(wallet)) {
-                is ISendSafeAdapter -> {
-                    val safeInteractor = LineLockSendInteractor(adapter)
-                    val handler = LineLockSendHandler(safeInteractor)
-
-                    safeInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    presenter.hodlerModuleDelegate = handler
-
-                    handler
-                }
-                else -> {
-                    throw Exception("No adapter found!")
-                }
-            }
-
-            presenter.view = view
-            presenter.handler = handler
-
-            view.delegate = presenter
-            handler.delegate = presenter
-            interactor.delegate = presenter
-
-            return presenter as T
-        }
-    }
-
-
-    class LineLockFactory2(
-        private val safeAdapter: ISendSafeAdapter,
-        private val handler: LineLockSendHandler,
-        private val safeInteractor: LineLockSendInteractor
-    ) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-
-            val view = SendView()
-            val interactor: ISendInteractor = SendInteractor()
-            val router = SendRouter()
-            val presenter = SendPresenter(interactor, router)
-
-            val handler: ISendHandler = when (safeAdapter) {
-                is ISendSafeAdapter -> {
-                    safeInteractor.delegate = handler
-
-                    presenter.amountModuleDelegate = handler
-                    presenter.addressModuleDelegate = handler
-                    presenter.feeModuleDelegate = handler
-
-                    presenter.hodlerModuleDelegate = handler
-
-                    handler
-                }
-                else -> {
-                    throw Exception("No adapter found!")
-                }
-            }
-
-            presenter.view = view
-            presenter.handler = handler
-
-            view.delegate = presenter
-            handler.delegate = presenter
-            interactor.delegate = presenter
-
-            return presenter as T
-        }
-    }
-
+    typealias AmountData = io.horizontalsystems.walletkit.modules.send.SendModule.AmountData
+    typealias AmountInfo = io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo
 
     interface IRouter {
         fun closeWithSuccess()
@@ -449,7 +94,6 @@ object SendModule {
         fun send(sendSingle: Single<Unit>, logger: AppLogger)
         fun clear()
     }
-
 
     interface ISendInteractorDelegate {
         fun sync()
@@ -489,14 +133,6 @@ object SendModule {
         object Hodler : Input()
     }
 
-    /*enum class InputType {
-        COIN, CURRENCY;
-
-        fun reversed(): InputType {
-            return if (this == COIN) CURRENCY else COIN
-        }
-    }*/
-
     abstract class SendConfirmationViewItem
 
     data class SendConfirmationAmountViewItem(
@@ -521,13 +157,12 @@ object SendModule {
 
     data class SendConfirmationLockTimeViewItem(val lockTimeInterval: LockTimeInterval) : SendConfirmationViewItem()
 
-
     interface ISendSafeInteractor {
         fun fetchAvailableBalance(address: String?)
         fun fetchMinimumAmount(address: String?): BigDecimal?
         fun fetchFee(amount: BigDecimal, address: String?)
         fun validate(address: String)
-        fun send(amount: BigDecimal, address: String, logger: AppLogger, lockTimeInterval: LockTimeInterval ?, reverseHex: String ?): Single<Unit>
+        fun send(amount: BigDecimal, address: String, logger: AppLogger, lockTimeInterval: LockTimeInterval?, reverseHex: String?): Single<Unit>
         fun clear()
     }
 
@@ -536,46 +171,67 @@ object SendModule {
         fun didFetchFee(fee: BigDecimal)
     }
 
+    class Factory(private val wallet: Wallet) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            val safeAdapter = App.adapterManager.getAdapterForWallet<ISendSafeAdapter>(wallet) as ISendSafeAdapter
+            val safeInteractor = SendSafeInteractor(safeAdapter)
+            val sendHandler = SendSafeHandler(safeInteractor)
+            return createSendPresenter(sendHandler) as T
+        }
+    }
+
+    class Factory2(
+        @Suppress("UNUSED_PARAMETER") safeAdapter: ISendSafeAdapter,
+        private val sendHandler: ISendHandler,
+        @Suppress("UNUSED_PARAMETER") safeInteractor: ISendSafeInteractor,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            createSendPresenter(sendHandler) as T
+    }
+
+    class SafeConvertFactory2(
+        @Suppress("UNUSED_PARAMETER") safeAdapter: ISendSafeAdapter,
+        private val sendHandler: ISendHandler,
+        @Suppress("UNUSED_PARAMETER") safeInteractor: ISendSafeInteractor,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            createSendPresenter(sendHandler) as T
+    }
+
+    class LineLockFactory2(
+        @Suppress("UNUSED_PARAMETER") safeAdapter: ISendSafeAdapter,
+        private val sendHandler: ISendHandler,
+        @Suppress("UNUSED_PARAMETER") safeInteractor: ISendSafeInteractor,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            createSendPresenter(sendHandler) as T
+    }
+
+    class LineLockFactory(private val wallet: Wallet) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            val safeAdapter = App.adapterManager.getAdapterForWallet<ISendSafeAdapter>(wallet) as ISendSafeAdapter
+            val safeInteractor = LineLockSendInteractor(safeAdapter)
+            val sendHandler = LineLockSendHandler(safeInteractor)
+            return createSendPresenter(sendHandler) as T
+        }
+    }
+
+    class SafeConvertFactory(
+        private val safeWallet: Wallet,
+        private val ethAdapter: ISendEthereumAdapter,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            val safeAdapter = App.adapterManager.getAdapterForWallet<ISendSafeAdapter>(safeWallet) as ISendSafeAdapter
+            val wsafeAdapter = ethAdapter
+            val safeInteractor = SendSafeConvertInteractor(safeAdapter)
+            val sendHandler = SendSafeConvertHandler(safeInteractor, wsafeAdapter)
+            return createSendPresenter(sendHandler) as T
+        }
+    }
 }
-
-
-sealed class SendResult {
-    object Sending : SendResult()
-    class Sent(val transactionRecord: TransactionRecord? = null, val txHash: String? = null) : SendResult()
-    class Failed(val caution: HSCaution) : SendResult()
-}
-
-object SendErrorFetchFeeRateFailed : HSCaution(
-    TranslatableString.ResString(R.string.Send_Error_FetchFeeRateFailed),
-    Type.Error,
-    TranslatableString.ResString(R.string.Send_Error_FetchFeeRateFailed_Description)
-)
-
-object SendWarningRiskOfGettingStuck : HSCaution(
-    TranslatableString.ResString(R.string.Send_Warning_LowFee),
-    Type.Warning,
-    TranslatableString.ResString(R.string.Send_Warning_LowFee_Description)
-)
-
-object SendErrorLowFee : HSCaution(
-    TranslatableString.ResString(R.string.Send_Error_LowFee),
-    Type.Error,
-    TranslatableString.ResString(R.string.Send_Error_LowFee_Description)
-)
-
-class SendErrorInsufficientBalance(coinCode: Any) : HSCaution(
-    TranslatableString.ResString(R.string.Swap_ErrorInsufficientBalance),
-    Type.Error,
-    TranslatableString.ResString(
-        R.string.EthereumTransaction_Error_InsufficientBalanceForFee,
-        coinCode
-    )
-)
-
-class SendErrorMinimumSendAmount(amount: Any) : HSCaution(
-    TranslatableString.ResString(R.string.Send_Error_MinimumAmount, amount)
-)
-
-class SendErrorMaximumSendAmount(amount: Any): HSCaution(
-    TranslatableString.ResString(R.string.Send_Error_MaximumAmount, amount)
-)

@@ -3,11 +3,15 @@ package io.horizontalsystems.bankwallet.modules.evmfee
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinService
+import io.horizontalsystems.walletkit.core.ethereum.EvmCoinService
 import io.horizontalsystems.bankwallet.entities.DataState
+import io.horizontalsystems.bankwallet.entities.toBankWallet
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.modules.fee.FeeItem
+import io.horizontalsystems.walletkit.modules.fee.FeeItem
 import kotlinx.coroutines.launch
+import io.horizontalsystems.walletkit.modules.evmfee.EvmFeeService
+import io.horizontalsystems.walletkit.modules.evmfee.IEvmGasPriceService
+import io.horizontalsystems.walletkit.modules.evmfee.Transaction
 
 class EvmFeeCellViewModel(
     val feeService: EvmFeeService,
@@ -21,7 +25,7 @@ class EvmFeeCellViewModel(
     init {
         viewModelScope.launch {
             feeService.transactionStatusFlow.collect {
-                syncTransactionStatus(it)
+                syncTransactionStatus(it.toBankWallet())
             }
         }
         feeService.start()

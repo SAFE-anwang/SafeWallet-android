@@ -5,7 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
 
 class Eip20ApproveTransactionSettingsFragment : BaseComposeFragment() {
     @Composable
@@ -25,5 +25,5 @@ fun Eip20ApproveTransactionSettingsScreen(navController: NavController) {
 
     val sendTransactionService = viewModel.sendTransactionService
 
-    sendTransactionService.GetSettingsContent(navController)
+    // EVM settings are shown via walletkit HSNavigation; legacy NavController route has no-op.
 }

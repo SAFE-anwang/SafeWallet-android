@@ -1,8 +1,8 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.proposal.info
 
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
-import io.horizontalsystems.bankwallet.core.storage.ProposalStateStorage
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.core.storage.ProposalStateStorage
 import io.horizontalsystems.bankwallet.modules.safe4.SafeFourProvider
 import io.horizontalsystems.bankwallet.modules.safe4.node.vote.SafeFourVoteRecordService
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4

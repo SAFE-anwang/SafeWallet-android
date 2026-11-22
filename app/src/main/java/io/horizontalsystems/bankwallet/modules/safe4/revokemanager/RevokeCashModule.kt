@@ -1,12 +1,14 @@
 package io.horizontalsystems.bankwallet.modules.safe4.revokemanager
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.entities.Account
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.entities.Account
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.EvmKitWrapperHoldingViewModel
 import io.horizontalsystems.ethereumkit.models.Chain
+import io.horizontalsystems.bankwallet.core.managers.getChain
 import io.horizontalsystems.marketkit.models.BlockchainType
 
 object RevokeCashModule {

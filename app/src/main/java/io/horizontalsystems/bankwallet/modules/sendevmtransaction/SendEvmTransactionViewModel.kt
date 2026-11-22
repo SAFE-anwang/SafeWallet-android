@@ -4,17 +4,18 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.*
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItem
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItemFactory
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinServiceFactory
-import io.horizontalsystems.bankwallet.core.providers.Translator
-import io.horizontalsystems.bankwallet.core.stats.StatSection
-import io.horizontalsystems.bankwallet.modules.contacts.ContactsRepository
-import io.horizontalsystems.bankwallet.modules.contacts.model.Contact
+import io.horizontalsystems.walletkit.core.*
+import io.horizontalsystems.walletkit.core.ethereum.CautionViewItem
+import io.horizontalsystems.walletkit.core.ethereum.CautionViewItemFactory
+import io.horizontalsystems.walletkit.core.ethereum.EvmCoinServiceFactory
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.core.stats.StatSection
+import io.horizontalsystems.walletkit.modules.contacts.ContactsRepository
+import io.horizontalsystems.walletkit.modules.contacts.model.Contact
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData.AdditionalInfo
+import io.horizontalsystems.bankwallet.modules.send.evm.EvmPriceImpactLevel
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
 import io.horizontalsystems.core.toHexString
 import io.horizontalsystems.erc20kit.decorations.ApproveEip20Decoration
@@ -43,6 +44,10 @@ import org.web3j.crypto.Credentials
 import org.web3j.protocol.Web3j
 import org.web3j.protocol.core.DefaultBlockParameterName
 import org.web3j.utils.Convert
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.AmountValues
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.SectionViewItem
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.ValueType
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.ViewItem
 import java.math.BigDecimal
 import java.math.BigInteger
 
@@ -99,7 +104,7 @@ class SendEvmTransactionViewModel(
     private fun sync(state: SendEvmTransactionService.State) {
         when (state) {
             is SendEvmTransactionService.State.Ready -> {
-                val sendEnabled = service.txDataState.additionalInfo?.uniswapInfo?.priceImpact?.level != SwapMainModule.PriceImpactLevel.Forbidden
+                val sendEnabled = service.txDataState.additionalInfo?.uniswapInfo?.priceImpact?.level != EvmPriceImpactLevel.Forbidden
                 sendEnabledLiveData.postValue(sendEnabled)
                 cautionsLiveData.postValue(cautionViewItemFactory.cautionViewItems(state.warnings, errors = listOf()))
             }
@@ -148,9 +153,11 @@ class SendEvmTransactionViewModel(
                 sendingLiveData.postValue(Unit)
             }
             is SendEvmTransactionService.SendState.Sent -> sendSuccessLiveData.postValue(sendState.transactionHash)
-            is SendEvmTransactionService.SendState.Failed -> sendFailedLiveData.postValue(
-                convertError(sendState.error)
-            )
+            is SendEvmTransactionService.SendState.Failed -> if (sendState.error.isCoroutineCancellation()) {
+                Unit
+            } else {
+                sendFailedLiveData.postValue(convertError(sendState.error))
+            }
         }
 
     private fun getViewItems(
@@ -859,7 +866,6 @@ class SendEvmTransactionViewModel(
             amountData.primary.getFormatted(),
             valueType,
             token,
-            isSafe
         )
 
     private fun getEstimatedSwapAmount(amountData: SendModule.AmountData) = AmountValues(

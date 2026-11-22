@@ -6,8 +6,9 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cash.z.ecc.android.sdk.ext.onFirstWith
-import io.horizontalsystems.bankwallet.core.ILocalStorage
-import io.horizontalsystems.bankwallet.modules.xrate.XRateService
+import io.horizontalsystems.walletkit.core.ILocalStorage
+import io.horizontalsystems.walletkit.modules.xrate.XRateService
+import io.horizontalsystems.walletkit.modules.amount.AmountInputType
 
 class AmountInputModeViewModel(
     private val localStorage: ILocalStorage,
@@ -15,25 +16,25 @@ class AmountInputModeViewModel(
     private val coinUid: String
 ) : ViewModel() {
 
-    private var hasValidRate: Boolean = xRateService.getCoinPrice(coinUid)?.expired == false
+    private var hasXRate = xRateService.getRate(coinUid) != null
 
     var inputType by mutableStateOf(
         when {
-            hasValidRate -> localStorage.amountInputType ?: AmountInputType.COIN
+            hasXRate -> localStorage.amountInputType ?: AmountInputType.COIN
             else -> AmountInputType.COIN
         }
     )
         private set
 
     init {
-        xRateService.getCoinPriceFlow(coinUid)
-            .onFirstWith(viewModelScope) { coinPrice ->
-                hasValidRate = coinPrice.expired == false
+        xRateService.getRateFlow(coinUid)
+            .onFirstWith(viewModelScope) {
+                hasXRate = true
             }
     }
 
     fun onToggleInputType() {
-        if (!hasValidRate) return
+        if (!hasXRate) return
 
         inputType = inputType.reversed()
         localStorage.amountInputType = inputType

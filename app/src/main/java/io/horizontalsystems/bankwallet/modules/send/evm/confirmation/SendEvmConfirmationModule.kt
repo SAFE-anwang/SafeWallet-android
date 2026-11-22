@@ -3,21 +3,21 @@ package io.horizontalsystems.bankwallet.modules.send.evm.confirmation
 import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItemFactory
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinServiceFactory
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
-import io.horizontalsystems.bankwallet.modules.evmfee.EvmCommonGasDataService
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ethereum.CautionViewItemFactory
+import io.horizontalsystems.walletkit.core.ethereum.EvmCoinServiceFactory
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.modules.evmfee.EvmCommonGasDataService
 import io.horizontalsystems.bankwallet.modules.evmfee.EvmFeeCellViewModel
-import io.horizontalsystems.bankwallet.modules.evmfee.EvmFeeService
-import io.horizontalsystems.bankwallet.modules.evmfee.IEvmGasPriceService
-import io.horizontalsystems.bankwallet.modules.evmfee.eip1559.Eip1559GasPriceService
-import io.horizontalsystems.bankwallet.modules.evmfee.legacy.LegacyGasPriceService
+import io.horizontalsystems.walletkit.modules.evmfee.EvmFeeService
+import io.horizontalsystems.walletkit.modules.evmfee.IEvmGasPriceService
+import io.horizontalsystems.walletkit.modules.evmfee.eip1559.Eip1559GasPriceService
+import io.horizontalsystems.walletkit.modules.evmfee.legacy.LegacyGasPriceService
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmModule
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmNonceService
+import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmNonceService
 import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmNonceViewModel
-import io.horizontalsystems.bankwallet.modules.send.evm.settings.SendEvmSettingsService
+import io.horizontalsystems.walletkit.modules.send.evm.settings.SendEvmSettingsService
 import io.horizontalsystems.bankwallet.modules.sendevmtransaction.SendEvmTransactionService
 import io.horizontalsystems.bankwallet.modules.sendevmtransaction.SendEvmTransactionViewModel
 import io.horizontalsystems.ethereumkit.core.LegacyGasPriceProvider
@@ -26,8 +26,9 @@ import io.horizontalsystems.ethereumkit.models.Address
 import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.ethereumkit.models.TransactionData
 import io.horizontalsystems.marketkit.models.BlockchainType
-import io.reactivex.Flowable
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 
 object SendEvmConfirmationModule {
 
@@ -56,7 +57,7 @@ object SendEvmConfirmationModule {
             val evmKit = evmKitWrapper.evmKit
             if (evmKit.chain.isEIP1559Supported) {
                 val gasPriceProvider = Eip1559GasPriceProvider(evmKit)
-                Eip1559GasPriceService(gasPriceProvider, Flowable.empty())
+                Eip1559GasPriceService(gasPriceProvider, emptyFlow())
             } else {
                 val gasPriceProvider = LegacyGasPriceProvider(evmKit)
                 LegacyGasPriceService(gasPriceProvider)
@@ -111,7 +112,7 @@ object SendEvmConfirmationModule {
     @Parcelize
     data class Input(
         val transactionDataParcelable: SendEvmModule.TransactionDataParcelable,
-        val additionalInfo: SendEvmData.AdditionalInfo?,
+        val additionalInfo: @RawValue SendEvmData.AdditionalInfo?,
         val sendNavId: Int,
         val sendEntryPointDestId: Int
     ) : Parcelable {

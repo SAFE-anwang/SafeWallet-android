@@ -1,14 +1,15 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.proposal
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.os.Parcelable
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.core.storage.ProposalStateStorage
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.core.storage.ProposalStateStorage
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.create.SafeFourCreateProposalConfirmationViewModel
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.create.SafeFourCreateProposalViewModel
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.info.ProposalInfoViewItem
@@ -18,6 +19,7 @@ import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.info.SafeFour
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 import java.math.BigInteger
 
 class SafeFourProposalModule {
@@ -122,7 +124,7 @@ class SafeFourProposalModule {
 
     @Parcelize
     data class CreateProposalInput(
-            val wallet: Wallet,
+            val wallet: @RawValue Wallet,
             val data: CreateProposalData
     ): Parcelable {
 
@@ -130,7 +132,7 @@ class SafeFourProposalModule {
 
     @Parcelize
     data class Input(
-            val wallet: Wallet
+            val wallet: @RawValue Wallet
     ): Parcelable {
 
     }
@@ -138,7 +140,7 @@ class SafeFourProposalModule {
 
     @Parcelize
     data class InfoInput(
-            val wallet: Wallet,
+            val wallet: @RawValue Wallet,
             val proposalInfo: ProposalInfo?,
     ): Parcelable {
 

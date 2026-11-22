@@ -21,3 +21,15 @@ sealed class DataState<out T> {
             else -> null
         }
 }
+
+fun <T> io.horizontalsystems.walletkit.entities.DataState<T>.toBankWallet(): DataState<T> = when (this) {
+    is io.horizontalsystems.walletkit.entities.DataState.Success -> DataState.Success(data)
+    is io.horizontalsystems.walletkit.entities.DataState.Error -> DataState.Error(error)
+    io.horizontalsystems.walletkit.entities.DataState.Loading -> DataState.Loading
+}
+
+fun <T> DataState<T>.toWalletKit(): io.horizontalsystems.walletkit.entities.DataState<T> = when (this) {
+    is DataState.Success -> io.horizontalsystems.walletkit.entities.DataState.Success(data)
+    is DataState.Error -> io.horizontalsystems.walletkit.entities.DataState.Error(error)
+    DataState.Loading -> io.horizontalsystems.walletkit.entities.DataState.Loading
+}

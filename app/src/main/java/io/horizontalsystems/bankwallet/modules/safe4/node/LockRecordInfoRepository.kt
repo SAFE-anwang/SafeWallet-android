@@ -1,8 +1,9 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.storage.LockRecordDao
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.storage.LockRecordDao
+import io.horizontalsystems.walletkit.modules.safe4.node.LockRecordInfo
 
 class LockRecordInfoRepository(
     private val lockRecordDao: LockRecordDao

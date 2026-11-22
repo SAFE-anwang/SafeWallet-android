@@ -1,0 +1,248 @@
+package io.horizontalsystems.walletkit.modules.walletconnect.request
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import io.horizontalsystems.walletkit.core.managers.EvmKitManagerRegistry
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.IAccountManager
+import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.core.toHexString
+import io.horizontalsystems.walletkit.modules.walletconnect.WCUtils
+import io.horizontalsystems.walletkit.modules.walletconnect.WCDelegate
+import io.horizontalsystems.walletkit.modules.walletconnect.WCManager
+import io.horizontalsystems.walletkit.modules.walletconnect.WCSessionManager
+import io.horizontalsystems.dapp.core.HSDAppRequest
+import io.horizontalsystems.dapp.core.HSDAppVerification
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.suspendCoroutine
+
+private const val TAG = "WCRequestEvmViewModel"
+
+private const val PERSONAL_SIGN_METHOD = "personal_sign"
+private const val TYPED_DATA_METHOD = "eth_signTypedData"
+private const val TYPED_DATA_METHOD_V4 = "eth_signTypedData_v4"
+private const val SEND_TRANSACTION_METHOD = "eth_sendTransaction"
+private const val SIGN_TRANSACTION_METHOD = "eth_signTransaction"
+
+class WCRequestEvmViewModel(
+    private val accountManager: IAccountManager,
+    private val evmBlockchainManager: EvmBlockchainManager,
+    private val wcManager: WCManager,
+) : ViewModel() {
+
+    private val sessionRequestEvent = WCDelegate.sessionRequestEvent
+    private val dappRequestEvent = WCDelegate.dappRequestEvent
+
+    val blockchainType = dappRequestEvent?.blockchainType
+        ?: WCUtils.getBlockchainType(sessionRequestEvent?.chainId)
+    private val chainData = sessionRequestEvent?.let {
+        WCUtils.getChainData(it.chainId)
+    }
+    private val chainName = dappRequestEvent?.chainName ?: chainData?.name
+    private val chainAddress = chainData?.address
+
+    private val evmKitWrapper: EvmKitWrapper? = getEthereumKitWrapper()
+
+    /**
+     * 构造阶段解析请求数据，异常一律降级为 [SessionRequestUI.Initial]（页面显示错误态）。
+     * Long/safewallet3: 避免 getParam 抛异常导致「打开请求页即崩溃」。
+     */
+    var sessionRequestUi: SessionRequestUI = runCatching { generateSessionRequestUI() }
+        .getOrElse { e ->
+            Log.e(TAG, "generateSessionRequestUI failed", e)
+            SessionRequestUI.Initial
+        }
+
+    private fun clearSessionRequest() {
+        sessionRequestUi = SessionRequestUI.Initial
+    }
+
+    private fun generateSessionRequestUI(): SessionRequestUI {
+        // Handle DApp bridge request (in-app browser)
+        dappRequestEvent?.let { dapp ->
+            if (evmKitWrapper == null) {
+                clearSessionRequest()
+                return SessionRequestUI.Initial
+            }
+            return SessionRequestUI.Content(
+                peerUI = PeerUI(
+                    peerName = dapp.peerName,
+                    peerIcon = dapp.peerIcon,
+                    peerUri = dapp.peerUrl,
+                    peerDescription = "",
+                ),
+                topic = WCDelegate.DAPP_BRIDGE_TOPIC,
+                requestId = dapp.id,
+                param = getParam(dapp.method, dapp.params),
+                method = dapp.method,
+                chainName = chainName,
+                chainAddress = chainAddress,
+                walletName = accountManager.activeAccount?.name ?: ""
+            )
+        }
+
+        return sessionRequestEvent?.let { sessionRequest ->
+            if (evmKitWrapper == null) {
+                clearSessionRequest()
+                return@let SessionRequestUI.Initial
+            }
+
+            SessionRequestUI.Content(
+                peerUI = PeerUI(
+                    peerName = sessionRequest.peerMetaData?.name ?: "",
+                    peerIcon = sessionRequest.peerMetaData?.icons?.firstOrNull() ?: "",
+                    peerUri = sessionRequest.peerMetaData?.url ?: "",
+                    peerDescription = sessionRequest.peerMetaData?.description ?: "",
+                ),
+                topic = sessionRequest.topic,
+                requestId = sessionRequest.requestId,
+                param = getParam(sessionRequest),
+                method = sessionRequest.method,
+                chainName = chainName,
+                chainAddress = chainAddress,
+                typedData = getTypedData(sessionRequest),
+                sessionChainId = chainData?.id,
+                verification = sessionRequest.verification,
+                walletName = accountManager.activeAccount?.name ?: ""
+            )
+        } ?: SessionRequestUI.Initial
+    }
+
+    // Parsed for display only. The signer keeps receiving the untouched request payload, so what
+    // is signed never depends on whether this succeeds.
+    private fun getTypedData(sessionRequest: HSDAppRequest): Eip712TypedData? =
+        when (sessionRequest.method) {
+            TYPED_DATA_METHOD, TYPED_DATA_METHOD_V4 -> Eip712Parser.parse(getParam(sessionRequest))
+            else -> null
+        }
+
+    private fun getParam(method: String, paramsJson: String): String = when (method) {
+        PERSONAL_SIGN_METHOD ->
+            runCatching { WCEvmRequestParams.personalSignMessage(paramsJson) }
+                .getOrElse { fallbackParam(method, paramsJson) }
+        TYPED_DATA_METHOD, TYPED_DATA_METHOD_V4, SEND_TRANSACTION_METHOD, SIGN_TRANSACTION_METHOD ->
+            runCatching { WCEvmRequestParams.jsonObjectParam(paramsJson) }
+                .getOrElse { fallbackParam(method, paramsJson) }
+        else -> paramsJson
+    }
+
+    private fun getParam(sessionRequest: HSDAppRequest) =
+        getParam(sessionRequest.method, sessionRequest.params)
+
+    private fun fallbackParam(method: String, paramsJson: String): String {
+        Log.w(TAG, "invalid params for $method, fallback to raw: $paramsJson")
+        return paramsJson
+    }
+
+    private fun getEthereumKitWrapper(): EvmKitWrapper? {
+        val blockchainType = blockchainType ?: return null
+        val account = accountManager.activeAccount ?: return null
+        val evmKitManager = EvmKitManagerRegistry.getEvmKitManager(blockchainType)
+
+        return evmKitManager.getEvmKitWrapper(account, blockchainType)
+    }
+
+    suspend fun allow() {
+        val evmKit = evmKitWrapper ?: throw WCSessionManager.RequestDataError.NoSuitableEvmKit
+        val signer = evmKit.signer ?: throw WCSessionManager.RequestDataError.NoSigner
+        return suspendCoroutine { continuation ->
+            val sessionRequest = sessionRequestUi as? SessionRequestUI.Content
+            if (sessionRequest != null) {
+                val result = when (sessionRequest.method) {
+                    PERSONAL_SIGN_METHOD -> {
+                        signer.signByteArray(message = sessionRequest.param.toByteArray())
+                    }
+
+                    TYPED_DATA_METHOD, TYPED_DATA_METHOD_V4 -> {
+                        signer.signTypedData(rawJsonMessage = sessionRequest.param)
+                    }
+
+                    else -> throw Exception("Unsupported method: ${sessionRequest.method}")
+                }
+
+                WCDelegate.discardActiveSessionRequest(sessionRequest.requestId)
+                WCDelegate.respondPendingRequest(
+                    sessionRequest.requestId,
+                    sessionRequest.topic,
+                    result.toHexString(),
+                    onSuccessResult = {
+                        continuation.resume(Unit)
+                        clearSessionRequest()
+                    },
+                    onErrorResult = {
+                        continuation.resumeWithException(it)
+                        clearSessionRequest()
+                    }
+                )
+            }
+        }
+    }
+
+    fun reject() {
+        val sessionRequest = sessionRequestUi as? SessionRequestUI.Content ?: return
+        WCDelegate.discardActiveSessionRequest(sessionRequest.requestId)
+        WCDelegate.rejectRequest(sessionRequest.topic, sessionRequest.requestId)
+        clearSessionRequest()
+    }
+
+    class Factory : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            return WCRequestEvmViewModel(
+                App.accountManager,
+                App.evmBlockchainManager,
+                App.wcManager
+            ) as T
+        }
+    }
+}
+
+sealed class SessionRequestUI {
+    object Initial : SessionRequestUI()
+
+    data class Content(
+        val peerUI: PeerUI,
+        val topic: String,
+        val requestId: Long,
+        val param: String,
+        val method: String,
+        val chainName: String?,
+        val chainAddress: String?,
+        val typedData: Eip712TypedData? = null,
+        val sessionChainId: Int? = null,
+        val verification: HSDAppVerification? = null,
+        val walletName: String,
+    ) : SessionRequestUI() {
+
+        /**
+         * True when the payload is bound to a different chain than the session it arrived on. The
+         * signature would then be valid somewhere the user did not think they were acting.
+         */
+        val chainIdMismatch: Boolean
+            get() {
+                val payloadChainId = typedData?.chainId ?: return false
+                val sessionId = sessionChainId ?: return false
+                return payloadChainId != sessionId.toLong()
+            }
+    }
+}
+
+data class WCChainData(
+    val id: Int,
+    val name: String,
+    val address: String?
+)
+
+data class PeerUI(
+    val peerIcon: String,
+    val peerName: String,
+    val peerUri: String,
+    val peerDescription: String,
+) {
+    companion object {
+        val Empty = PeerUI("", "", "", "")
+    }
+}

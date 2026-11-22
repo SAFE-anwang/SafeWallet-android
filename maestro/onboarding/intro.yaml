@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+---
+# Huawei: package MAIN/LAUNCHER resolve fails for activity-alias after pm clear.
+# clearState then tap the launcher icon as a reliable start.
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "SafeWallet Dev"
+    commands:
+      - tapOn: "SafeWallet Dev"
+- extendedWaitUntil:
+    visible: "继续"
+    timeout: 25000
+- assertVisible: "继续"
+- tapOn: "继续"
+- tapOn: "继续"
+- tapOn: "继续"
+- extendedWaitUntil:
+    visible: "市场"
+    timeout: 15000
+- assertVisible: "市场"
+- assertNotVisible: "资产解绑"
+- launchApp
+- runFlow:
+    when:
+      visible: "SafeWallet Dev"
+    commands:
+      - tapOn: "SafeWallet Dev"
+- extendedWaitUntil:
+    visible: "市场"
+    timeout: 15000
+- assertVisible: "市场"
+- assertNotVisible: "资产解绑"

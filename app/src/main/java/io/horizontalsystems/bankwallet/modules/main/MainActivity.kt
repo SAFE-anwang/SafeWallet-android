@@ -3,62 +3,45 @@ package io.horizontalsystems.bankwallet.modules.main
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.app.AlertDialog
-import android.app.Dialog
 import android.graphics.Color
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.DialogInterface
-import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.net.VpnService
-import android.os.Build
 import android.os.Bundle
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.widget.Toast
 import android.os.Handler
 import android.util.Log
-import android.view.View
-import android.view.View.OnClickListener
-import android.widget.ImageView
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.flowWithLifecycle
-import androidx.lifecycle.lifecycleScope
-import androidx.navigation.NavController
-import androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
-import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.fragment.NavHostFragment
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.gson.Gson
 import com.tencent.mmkv.MMKV
-//import com.v2ray.ang.AppConfig
-//import com.v2ray.ang.util.Utils
 import com.xuexiang.xupdate.XUpdate
 import com.xuexiang.xupdate.entity.UpdateEntity
 import com.xuexiang.xupdate.entity.UpdateError.ERROR.CHECK_NO_NEW_VERSION
 import com.xuexiang.xupdate.listener.IUpdateParseCallback
 import com.xuexiang.xupdate.proxy.IUpdateParser
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseActivity
 import io.horizontalsystems.bankwallet.core.KeystoreAuthLogger
-import io.horizontalsystems.bankwallet.core.slideFromBottom
-import io.horizontalsystems.bankwallet.core.slideFromBottomForResult
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseActivity
+import io.horizontalsystems.walletkit.core.slideFromBottom
+import io.horizontalsystems.walletkit.core.slideFromBottomForResult
+import io.horizontalsystems.walletkit.hideKeyboard
+import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.keystore.KeyStoreActivity
+import io.horizontalsystems.walletkit.modules.main.MainActivityViewModel
+import io.horizontalsystems.walletkit.modules.main.MainModule
+import io.horizontalsystems.walletkit.modules.main.MainScreenValidationError
+import io.horizontalsystems.walletkit.modules.pin.ui.PinUnlock
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.bankwallet.modules.intro.IntroActivity
-import io.horizontalsystems.bankwallet.modules.keystore.KeyStoreActivity
-import io.horizontalsystems.bankwallet.modules.pin.ui.PinUnlock
 import io.horizontalsystems.bankwallet.modules.tonconnect.TonConnectNewFragment
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.core.helpers.HudHelper
-import io.horizontalsystems.core.hideKeyboard
 import io.horizontalsystems.dapp.core.HSDAppEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -66,15 +49,15 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import io.horizontalsystems.bankwallet.entities.UpgradeVersion
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.Safe4Module
 import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordManager
+import io.horizontalsystems.bankwallet.modules.safe4.safeprice.SRC20InfoService
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SRCLockManager
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SyncSafe4Tokens
-import io.horizontalsystems.bankwallet.modules.safe4.src20.SyncSafe4TokensService
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
-import io.horizontalsystems.bankwallet.net.SafeNetWork
-import io.horizontalsystems.bankwallet.net.VpnConnectService
+import io.horizontalsystems.marketkit.models.CoinPrice
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
+import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.withContext
 
@@ -86,12 +69,6 @@ class MainActivity : BaseActivity() {
     private val viewModel by viewModels<MainActivityViewModel> {
         MainActivityViewModel.Factory()
     }
-
-    /*private val requestVpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == RESULT_OK) {
-                VpnConnectService.startVpn(this)
-            }
-        }*/
 
     private var showPinLockScreen by mutableStateOf(false)
 
@@ -120,6 +97,10 @@ class MainActivity : BaseActivity() {
         }
         setContentView(R.layout.activity_main)
 
+        // Align with safewallet2 MainActivityViewModel.updateSRC20Price():
+        // SRC20 prices come from Safe4 /list/market/prices (not HS MarketKit)
+        updateSRC20Price()
+
         pinLockComposeView = findViewById(R.id.pinLockComposeView)
 
         val navHost =
@@ -132,7 +113,7 @@ class MainActivity : BaseActivity() {
         }
 
         viewModel.navigateToMainLiveData.observe(this) {
-            if (it) {
+            if (it != null) {
                 navController.popBackStack(navController.graph.startDestinationId, false)
                 viewModel.onNavigatedToMain()
             }
@@ -170,57 +151,16 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        viewModel.tcSendRequest.observe(this) { request ->
-            if (request != null) {
-                navController.slideFromBottom(R.id.tcSendRequestFragment)
-            }
-        }
-
-        viewModel.tcDappRequest.observe(this) { request ->
-            if (request != null) {
-                navController.slideFromBottomForResult<TonConnectNewFragment.Result>(
-                    R.id.tcNewFragment,
-                    request.dAppRequest
-                ) { result ->
-                    if (request.closeAppOnResult) {
-                        if (result.approved) {
-                            //Need delay to get connected before closing activity
-                            closeAfterDelay()
-                        } else {
-                            finish()
-                        }
-                    }
-                }
-                viewModel.onTcDappRequestHandled()
-            }
-        }
-
         viewModel.setIntent(intent)
 
         pinLockComposeView.setContent {
             ComposeAppTheme {
-                PinUnlock(
-                    showPinLockScreen = showPinLockScreen,
-                    onSuccess = {
-                        showPinLockScreen = false
-                    }
-                )
+                PinUnlock(isLocked = showPinLockScreen)
             }
         }
 
         observeLockState()
 
-       /* val filter = IntentFilter()
-        filter.addAction(AppConfig.BROADCAST_ACTION_ACTIVITY)
-        filter.addAction("com.anwang.safe.connect")
-        filter.addAction("com.anwang.safe.reconnect")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(mMsgReceiver, filter, RECEIVER_NOT_EXPORTED)
-        }else {
-            registerReceiver(mMsgReceiver, filter)
-        }
-
-        startVpn()*/
         startUpgradeVersion()
         App.accountManager.activeAccount
         Thread(
@@ -235,12 +175,6 @@ class MainActivity : BaseActivity() {
             },
             10000
         )
-        /*Handler(mainLooper).postDelayed(
-            Runnable {
-                SyncSafe4Tokens.getTokens()
-            },
-            40000
-        )*/
         viewModel.viewModelScope.launch {
             LockRecordManager.newProposalRecordState.collectLatest {
                 if (it && MMKV.defaultMMKV()?.decodeBool("not_hint_new_proposal", false) == false) {
@@ -319,9 +253,8 @@ class MainActivity : BaseActivity() {
         KeyStoreActivity.startForUserAuthentication(this)
         finish()
     } catch (e: MainScreenValidationError.Welcome) {
-        KeystoreAuthLogger.info("MainAct", "validate() → Welcome | redirect to IntroActivity")
-        IntroActivity.start(this)
-        finish()
+        // Intro is hosted inside MainFragment → Nav3(EntryPage); do not leave MainActivity.
+        KeystoreAuthLogger.info("MainAct", "validate() → Welcome | staying on MainFragment/Nav3 intro")
     } catch (e: MainScreenValidationError.KeystoreRuntimeException) {
         KeystoreAuthLogger.error("MainAct", "validate() → KeystoreRuntimeException | showing Toast & finishing")
         Toast.makeText(this, R.string.Alert_KeystoreAuthFailedDescription, Toast.LENGTH_LONG).show()
@@ -335,69 +268,9 @@ class MainActivity : BaseActivity() {
     })*/
     }
 
-    /*private fun startVpn() {
-        if (!getSharedPreferences("vpnSetting", Context.MODE_PRIVATE).getBoolean(
-                "vpnOpen",
-                false
-            )
-        ) {
-            return
-        }
-        val intent = VpnService.prepare(this)
-        if (intent == null) {
-            VpnConnectService.startVpn(this)
-        } else {
-            requestVpnPermission.launch(intent)
-        }
-    }
-
-    private val mMsgReceiver = object : BroadcastReceiver() {
-        override fun onReceive(ctx: Context?, intent: Intent?) {
-            if (intent?.action == "com.anwang.safe.connect") {
-                Log.e("VpnConnectService", "connect node broadcast")
-                VpnConnectService.connectVpn(this@MainActivity)
-                return
-            }
-            if (intent?.action == "com.anwang.safe.reconnect") {
-                Log.e("VpnConnectService", "re connect node broadcast")
-                VpnConnectService.reConnectVpn(this@MainActivity)
-                return
-            }
-            when (intent?.getIntExtra("key", 0)) {
-                AppConfig.MSG_STATE_RUNNING -> {
-
-                    Log.e("VpnConnectService", "connect running")
-                }
-                AppConfig.MSG_STATE_NOT_RUNNING -> {
-                    Log.e("VpnConnectService", "connect not running")
-                    VpnConnectService.connecting = false
-                }
-                AppConfig.MSG_STATE_START_SUCCESS -> {
-                    Log.e("VpnConnectService", "connect success-")
-                    VpnConnectService.connecting = false
-                    // 测试是否能范围外网
-                    VpnConnectService.lookCheckVpnConnection(this@MainActivity)
-                    // 检查chain.anwang.com 是否可连接
-                    SafeNetWork.testAnWangConnect()
-                }
-                AppConfig.MSG_STATE_START_FAILURE -> {
-                    Log.e("VpnConnectService", "connect failure")
-                }
-                AppConfig.MSG_STATE_STOP_SUCCESS -> {
-                    Log.e("VpnConnectService", "stop success")
-                    VpnConnectService.startLoopCheckConnection = false
-                    VpnConnectService.connecting = false
-                }
-            }
-        }
-    }*/
-
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
-//        unregisterReceiver(mMsgReceiver)
-//        Utils.stopVService(this)
-//        VpnConnectService.startLoopCheckConnection = false
         LockRecordManager.exit()
     }
 
@@ -458,5 +331,81 @@ class MainActivity : BaseActivity() {
         }
         return 0
     }
-}
 
+    /**
+     * Port of safewallet2 MainActivityViewModel.updateSRC20Price().
+     * Pulls SRC20 quotes from Safe4 market API and injects into MarketKit
+     * as custom-safe4-coin|eip20:{address} — separate from HS coin prices.
+     */
+    private fun updateSRC20Price() {
+        scope.launch(Dispatchers.IO) {
+            try {
+                val currencyCode = App.currencyManager.baseCurrency.code
+                // Native safe4-coin via MarketKit Safe API (safe-anwang) — same feed as BEP20/ERC20 SAFE
+                try {
+                    App.marketKit.refreshCoinPrices(currencyCode)
+                    seedSafe4FromSafeCoin(currencyCode)
+                } catch (e: Exception) {
+                    Log.e("MainActivity", "refreshCoinPrices failed", e)
+                }
+
+                val service = SRC20InfoService()
+                service.itemsObservable
+                    .subscribeOn(Schedulers.io())
+                    .subscribe({ list ->
+                        val now = System.currentTimeMillis() / 1000
+                        val prices = mutableListOf<CoinPrice>()
+                        list.forEach { item ->
+                            val price = item.price.toBigDecimalOrNull() ?: return@forEach
+                            val change = item.change.toBigDecimalOrNull() ?: java.math.BigDecimal.ZERO
+                            val addr = item.address.lowercase()
+                            prices.add(
+                                CoinPrice(
+                                    "custom-safe4-coin|eip20:$addr",
+                                    currencyCode,
+                                    price,
+                                    change,
+                                    change,
+                                    now
+                                )
+                            )
+                            // WSAFE / native wrapper — also feed native safe4-coin
+                            if (addr == "0x0000000000000000000000000000000000001101") {
+                                prices.add(
+                                    CoinPrice("safe4-coin", currencyCode, price, change, change, now)
+                                )
+                                prices.add(
+                                    CoinPrice("safe-coin", currencyCode, price, change, change, now)
+                                )
+                            }
+                        }
+                        if (prices.isNotEmpty()) {
+                            App.marketKit.saveCoinPrice(prices)
+                        }
+                        // Ensure native Safe4 row has a price even when WSAFE is absent from SRC20 list
+                        seedSafe4FromSafeCoin(currencyCode)
+                    }, { e ->
+                        Log.e("MainActivity", "updateSRC20Price failed", e)
+                    })
+                service.getPrice()
+            } catch (e: Exception) {
+                Log.e("MainActivity", "updateSRC20Price error", e)
+            }
+        }
+    }
+
+    /** Persist safe-coin spot as safe4-coin so the native Safe4 row is not N/A. */
+    private fun seedSafe4FromSafeCoin(currencyCode: String) {
+        try {
+            val safe = App.marketKit.coinPrice("safe-coin", currencyCode) ?: return
+            val now = System.currentTimeMillis() / 1000
+            App.marketKit.saveCoinPrice(
+                listOf(
+                    safe.copy(coinUid = "safe4-coin", currencyCode = currencyCode, timestamp = now)
+                )
+            )
+        } catch (e: Exception) {
+            Log.e("MainActivity", "seedSafe4FromSafeCoin failed", e)
+        }
+    }
+}

@@ -17,11 +17,11 @@ import androidx.navigation.NavController
 import coil.decode.ImageSource
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.modules.settings.security.fallbackblock.FallbackBlockViewModel
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.CellMultilineLawrenceSection
-import io.horizontalsystems.bankwallet.ui.compose.components.InfoText
-import io.horizontalsystems.bankwallet.ui.compose.components.body_leah
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.CellMultilineLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.InfoText
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 import io.horizontalsystems.marketkit.models.Blockchain
 
 @Composable
@@ -50,7 +50,7 @@ private fun BlockchainSettingCell(
 
         Image(
             modifier = Modifier.padding(horizontal = 16.dp),
-            painter = io.horizontalsystems.bankwallet.modules.market.ImageSource.Local(R.drawable.ic_safe_20).painter(),
+            painter = io.horizontalsystems.walletkit.modules.market.ImageSource.Local(R.drawable.ic_safe_20).painter(),
             contentDescription = null,
         )
         Column(modifier = Modifier.weight(1f)) {

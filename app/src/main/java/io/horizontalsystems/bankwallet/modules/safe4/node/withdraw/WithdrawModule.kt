@@ -3,9 +3,9 @@ package io.horizontalsystems.bankwallet.modules.safe4.node.withdraw
 import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.adapters.BaseEvmAdapter
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.adapters.BaseEvmAdapter
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordInfoRepository
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeType
 import io.horizontalsystems.bankwallet.modules.safe4.node.SafeFourNodeService
@@ -16,11 +16,12 @@ import io.horizontalsystems.bankwallet.modules.safe4.node.withdraw.proposal.With
 import io.horizontalsystems.bankwallet.modules.safe4.node.withdraw.vote.WithdrawVoteViewModel
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 import java.math.BigInteger
 
 object WithdrawModule {
 
-	class Factory(val isSuperNode: Boolean, val wallet: Wallet) : ViewModelProvider.Factory {
+	class Factory(val isSuperNode: Boolean, val wallet: @RawValue Wallet) : ViewModelProvider.Factory {
 
 		val adapterEvm = (App.adapterManager.getAdapterForWallet(wallet) as? BaseEvmAdapter) ?: throw IllegalArgumentException("SendEthereumAdapter is null")
 		@Suppress("UNCHECKED_CAST")
@@ -124,7 +125,7 @@ object WithdrawModule {
 	@Parcelize
 	data class Input(
 		val isSuperNode: Boolean,
-		val wallet: Wallet
+		val wallet: @RawValue Wallet
 	) : Parcelable {
 	}
 

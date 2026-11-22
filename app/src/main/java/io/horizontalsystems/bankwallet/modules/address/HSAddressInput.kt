@@ -5,12 +5,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.ui.compose.components.FormsInputAddress
-import io.horizontalsystems.bankwallet.ui.compose.components.TextPreprocessor
-import io.horizontalsystems.bankwallet.ui.compose.components.TextPreprocessorImpl
+import io.horizontalsystems.bankwallet.entities.toWalletKitAddressState
+import io.horizontalsystems.walletkit.ui.compose.components.FormsInputAddress
+import io.horizontalsystems.walletkit.ui.compose.components.TextPreprocessor
+import io.horizontalsystems.walletkit.ui.compose.components.TextPreprocessorImpl
 import io.horizontalsystems.marketkit.models.TokenQuery
 
 @Composable
@@ -19,10 +19,8 @@ fun HSAddressInput(
     initial: Address? = null,
     tokenQuery: TokenQuery,
     coinCode: String,
-    hint: String? = null,
     error: Throwable? = null,
     textPreprocessor: TextPreprocessor = TextPreprocessorImpl,
-    navController: NavController? = null,
     onError: ((Throwable?) -> Unit)? = null,
     onValueChange: ((Address?) -> Unit)? = null,
 ) {
@@ -34,10 +32,8 @@ fun HSAddressInput(
     HSAddressInput(
         modifier = modifier,
         viewModel = viewModel,
-        hint = hint,
         error = error,
         textPreprocessor = textPreprocessor,
-        navController = navController,
         onError = onError,
         onValueChange = onValueChange
     )
@@ -47,10 +43,8 @@ fun HSAddressInput(
 fun HSAddressInput(
     modifier: Modifier = Modifier,
     viewModel: AddressViewModel,
-    hint: String? = null,
     error: Throwable? = null,
     textPreprocessor: TextPreprocessor = TextPreprocessorImpl,
-    navController: NavController? = null,
     onError: ((Throwable?) -> Unit)? = null,
     onValueChange: ((Address?) -> Unit)? = null,
 ) {
@@ -69,12 +63,9 @@ fun HSAddressInput(
     FormsInputAddress(
         modifier = modifier,
         value = viewModel.value,
-        hint = hint ?: stringResource(id = R.string.Send_Hint_Address),
-        state = viewModel.inputState,
+        hint = stringResource(id = R.string.Send_Hint_Address),
+        state = viewModel.inputState?.toWalletKitAddressState(),
         textPreprocessor = textPreprocessor,
-        navController = navController,
-        chooseContactEnable = viewModel.hasContacts(),
-        blockchainType = viewModel.blockchainType,
     ) {
         viewModel.parseText(it)
     }

@@ -4,7 +4,7 @@ import android.util.Log
 import androidx.compose.runtime.MutableState
 import androidx.lifecycle.viewModelScope
 import com.github.mikephil.charting.data.CandleEntry
-import io.horizontalsystems.bankwallet.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenType
 import io.reactivex.schedulers.Schedulers

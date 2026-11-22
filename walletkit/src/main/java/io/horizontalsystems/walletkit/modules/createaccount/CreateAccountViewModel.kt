@@ -1,0 +1,174 @@
+package io.horizontalsystems.walletkit.modules.createaccount
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+
+import io.horizontalsystems.hdwalletkit.Language
+import io.horizontalsystems.hdwalletkit.WordList
+import io.horizontalsystems.walletkit.core.IAccountFactory
+import io.horizontalsystems.walletkit.core.IAccountManager
+import io.horizontalsystems.walletkit.core.managers.PassphraseValidator
+import io.horizontalsystems.walletkit.core.managers.WalletActivator
+import io.horizontalsystems.walletkit.core.managers.WordsManager
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.entities.Account
+import io.horizontalsystems.walletkit.entities.AccountOrigin
+import io.horizontalsystems.walletkit.entities.AccountType
+import io.horizontalsystems.walletkit.entities.DataState
+import io.horizontalsystems.walletkit.entities.normalizeNFKD
+import io.horizontalsystems.walletkit.modules.createaccount.CreateAccountModule.Kind.Mnemonic12
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.marketkit.models.TokenQuery
+import io.horizontalsystems.marketkit.models.TokenType
+
+class CreateAccountViewModel(
+    private val accountFactory: IAccountFactory,
+    private val wordsManager: WordsManager,
+    private val accountManager: IAccountManager,
+    private val walletActivator: WalletActivator,
+    private val passphraseValidator: PassphraseValidator,
+) : ViewModel() {
+
+    private var passphrase = ""
+    private var passphraseConfirmation = ""
+
+    val mnemonicKinds = CreateAccountModule.Kind.values().toList()
+    val mnemonicLanguages = Language.values().toList()
+
+    private var language = Language.English
+
+    val defaultAccountName = accountFactory.getNextAccountName()
+    var accountName by mutableStateOf(accountManager.getRandomWalletName())
+        private set
+
+    var selectedKind: CreateAccountModule.Kind = Mnemonic12
+        private set
+
+    var passphraseEnabled by mutableStateOf(false)
+        private set
+
+    var passphraseConfirmState by mutableStateOf<DataState.Error?>(null)
+        private set
+
+    var passphraseState by mutableStateOf<DataState.Error?>(null)
+        private set
+
+    var success by mutableStateOf<AccountType?>(null)
+        private set
+
+    var createdAccount by mutableStateOf<Account?>(null)
+        private set
+    var languageType by mutableStateOf(Language.English)
+        private set
+
+    fun createAccount() {
+        if (passphraseEnabled && passphraseIsInvalid()) {
+            return
+        }
+
+        val accountType = mnemonicAccountType(selectedKind.wordsCount)
+        val account = accountFactory.account(
+            accountName.ifBlank { defaultAccountName },
+            accountType,
+            AccountOrigin.Created,
+            false,
+            false,
+                false,
+            false
+        )
+
+        accountManager.save(account)
+        activateDefaultWallets(account)
+        success = accountType
+        createdAccount = account
+    }
+
+    fun onChangeAccountName(name: String) {
+        accountName = name
+    }
+
+    fun generateRandomAccountName() {
+        accountName = accountManager.getRandomWalletName()
+    }
+
+    fun onChangePassphrase(v: String) {
+        if (passphraseValidator.containsValidCharacters(v)) {
+            passphraseState = null
+            passphrase = v
+        } else {
+            passphraseState = DataState.Error(
+                Exception(
+                    Translator.getString(R.string.CreateWallet_Error_PassphraseForbiddenSymbols)
+                )
+            )
+        }
+    }
+
+    fun onChangePassphraseConfirmation(v: String) {
+        passphraseConfirmState = null
+        passphraseConfirmation = v
+    }
+
+    fun setMnemonicKind(kind: CreateAccountModule.Kind) {
+        selectedKind = kind
+    }
+
+    fun setAdvancedOptionsEnabled(enabled: Boolean) {
+        passphraseEnabled = enabled
+        if (!enabled) {
+            selectedKind = Mnemonic12
+            passphrase = ""
+            passphraseConfirmation = ""
+            passphraseState = null
+            passphraseConfirmState = null
+        }
+    }
+
+    fun onSuccessMessageShown() {
+        success = null
+    }
+
+    private fun passphraseIsInvalid(): Boolean {
+        if (passphraseState is DataState.Error) {
+            return true
+        }
+        if (passphrase.isNotBlank() && passphrase != passphraseConfirmation) {
+            passphraseConfirmState = DataState.Error(
+                Exception(
+                    Translator.getString(R.string.CreateWallet_Error_InvalidConfirmation)
+                )
+            )
+            return true
+        }
+        return false
+    }
+
+    private fun activateDefaultWallets(account: Account) {
+        val tokenQueries = listOfNotNull(
+            TokenQuery(BlockchainType.SafeFour, TokenType.Native),
+            TokenQuery(BlockchainType.Ethereum, TokenType.Native),
+            TokenQuery(BlockchainType.BinanceSmartChain, TokenType.Native),
+            TokenQuery(BlockchainType.Ethereum, TokenType.Eip20("0xdac17f958d2ee523a2206206994597c13d831ec7")),//USDT(erc20)
+            TokenQuery(BlockchainType.BinanceSmartChain, TokenType.Eip20("0x55d398326f99059ff775485246999027b3197955")),//USDT(BEP20)
+            TokenQuery(BlockchainType.BinanceSmartChain, TokenType.Eip20("0x4d7fa587ec8e50bd0e9cd837cb4da796f47218a1")),//SAFE(erc20)
+            TokenQuery(BlockchainType.Ethereum, TokenType.Eip20("0xee9c1ea4dcf0aaf4ff2d78b6ff83aa69797b65eb")),//SAFE(erc20)
+        )
+        walletActivator.activateWallets(account, tokenQueries)
+    }
+
+    private fun mnemonicAccountType(wordCount: Int): AccountType {
+        // A new account can be created only using an English wordlist and limited chars in the passphrase.
+        // Despite it, we add text normalizing.
+        // It is to avoid potential issues if we allow non-English wordlists on account creation.
+        val words = wordsManager.generateWords(wordCount, language).map { it.normalizeNFKD() }
+        return AccountType.Mnemonic(words, passphrase.normalizeNFKD())
+    }
+
+    fun setMnemonicLanguage(language: Language) {
+        this.language = language
+        languageType = language
+    }
+}

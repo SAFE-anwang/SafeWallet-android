@@ -1,11 +1,9 @@
 package io.horizontalsystems.bankwallet.modules.address
 
-import com.anwang.safewallet.safekit.MainNetSafe
-import io.horizontalsystems.bankwallet.core.supported
+import io.horizontalsystems.walletkit.core.supported
 import io.horizontalsystems.bitcoincash.MainNetBitcoinCash
 import io.horizontalsystems.bitcoinkit.MainNet
 import io.horizontalsystems.dashkit.MainNetDash
-import io.horizontalsystems.dogecoinkit.MainNetDogecoin
 import io.horizontalsystems.ecash.MainNetECash
 import io.horizontalsystems.litecoinkit.MainNetLitecoin
 import io.horizontalsystems.marketkit.models.BlockchainType
@@ -43,19 +41,8 @@ class AddressHandlerFactory(
                 addressHandlers.add(AddressHandlerBech32(network, blockchainType))
             }
 
-            BlockchainType.Dogecoin -> {
-                val network = MainNetDogecoin()
-                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
-                addressHandlers.add(AddressHandlerBech32(network, blockchainType))
-            }
-
             BlockchainType.Dash -> {
                 val network = MainNetDash()
-                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
-            }
-
-            BlockchainType.Safe -> {
-                val network = MainNetSafe()
                 addressHandlers.add(AddressHandlerBase58(network, blockchainType))
             }
 
@@ -63,7 +50,6 @@ class AddressHandlerFactory(
                 addressHandlers.add(AddressHandlerZcash())
             }
 
-            BlockchainType.SafeFour,
             BlockchainType.Ethereum,
             BlockchainType.BinanceSmartChain,
             BlockchainType.Polygon,
@@ -101,6 +87,23 @@ class AddressHandlerFactory(
                 addressHandlers.add(AddressHandlerZano())
             }
 
+            BlockchainType.Dogecoin -> {
+                addressHandlers.add(AddressHandlerPure(blockchainType))
+            }
+
+            BlockchainType.Arc,
+            BlockchainType.Mayachain,
+            BlockchainType.Near,
+            BlockchainType.RobinhoodChain,
+            BlockchainType.Safe,
+            BlockchainType.SafeFour -> {
+                addressHandlers.add(AddressHandlerEvm(blockchainType))
+            }
+
+            BlockchainType.Thorchain,
+            BlockchainType.Xrp -> {
+            }
+
             is BlockchainType.Unsupported -> {
             }
         }
@@ -111,7 +114,6 @@ class AddressHandlerFactory(
         val udnHandler = AddressHandlerUdn(TokenQuery(blockchainType, TokenType.Native), null, udnApiKey)
         val domainAddressHandlers = mutableListOf<IAddressHandler>(udnHandler)
         when (blockchainType) {
-            BlockchainType.SafeFour,
             BlockchainType.Ethereum,
             BlockchainType.BinanceSmartChain,
             BlockchainType.Polygon,

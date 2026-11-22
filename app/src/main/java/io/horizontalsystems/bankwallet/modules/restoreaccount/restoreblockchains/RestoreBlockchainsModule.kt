@@ -2,19 +2,33 @@ package io.horizontalsystems.bankwallet.modules.restoreaccount.restoreblockchain
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.stats.StatPage
-import io.horizontalsystems.bankwallet.entities.AccountType
-import io.horizontalsystems.bankwallet.modules.enablecoin.blockchaintokens.BlockchainTokensService
-import io.horizontalsystems.bankwallet.modules.enablecoin.blockchaintokens.BlockchainTokensViewModel
-import io.horizontalsystems.bankwallet.modules.enablecoin.restoresettings.RestoreSettingsService
-import io.horizontalsystems.bankwallet.modules.enablecoin.restoresettings.RestoreSettingsViewModel
-import io.horizontalsystems.bankwallet.modules.market.ImageSource
-import io.horizontalsystems.marketkit.models.Blockchain
-import io.horizontalsystems.marketkit.models.Token
-import io.horizontalsystems.bankwallet.modules.restore.restoreotherwallet.privatekey.PrivateKeyImportViewModel
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.stats.StatPage
+import io.horizontalsystems.walletkit.entities.AccountType
+import io.horizontalsystems.walletkit.modules.enablecoin.blockchaintokens.BlockchainTokensService
+import io.horizontalsystems.walletkit.modules.enablecoin.blockchaintokens.BlockchainTokensViewModel
+import io.horizontalsystems.walletkit.modules.enablecoin.restoresettings.RestoreSettingsService
+import io.horizontalsystems.walletkit.modules.enablecoin.restoresettings.RestoreSettingsViewModel
+import io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains.RestoreBlockchainsViewModel
 
 object RestoreBlockchainsModule {
+
+    class Factory2(
+        private val accountType: AccountType?,
+    ) : ViewModelProvider.Factory {
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            if (modelClass.isAssignableFrom(
+                    io.horizontalsystems.bankwallet.modules.restore.restoreotherwallet.privatekey.PrivateKeyImportViewModel::class.java
+                )
+            ) {
+                return io.horizontalsystems.bankwallet.modules.restore.restoreotherwallet.privatekey.PrivateKeyImportViewModel(
+                    App.accountFactory,
+                ) as T
+            }
+            throw IllegalArgumentException()
+        }
+    }
 
     class Factory(
         private val accountName: String,
@@ -22,19 +36,22 @@ object RestoreBlockchainsModule {
         private val manualBackup: Boolean,
         private val fileBackup: Boolean,
         private val statPage: StatPage,
-        private val isAnBaoWallet: Boolean = false,
-        private val isSafe3Wallet: Boolean = false,
     ) : ViewModelProvider.Factory {
 
         private val restoreSettingsService by lazy {
-            RestoreSettingsService(App.restoreSettingsManager, App.zcashBirthdayProvider, App.moneroBirthdayProvider)
+            RestoreSettingsService(App.restoreSettingsManager)
         }
         private val blockchainTokensService by lazy {
             BlockchainTokensService()
         }
 
+        private val isAnBaoWallet =
+            (accountType as? AccountType.Mnemonic)?.isAnBaoWallet ?: false
+        private val isSafe3Wallet =
+            (accountType as? AccountType.Mnemonic)?.isSafe3Wallet ?: false
+
         private val restoreSelectCoinsService by lazy {
-            RestoreBlockchainsService(
+            io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains.RestoreBlockchainsService(
                 accountName,
                 accountType,
                 manualBackup,
@@ -74,53 +91,4 @@ object RestoreBlockchainsModule {
             }
         }
     }
-
-
-    class Factory2(
-        private val accountType: AccountType?
-    ) : ViewModelProvider.Factory {
-
-        private val restoreSettingsService by lazy {
-            RestoreSettingsService(App.restoreSettingsManager, App.zcashBirthdayProvider, App.moneroBirthdayProvider)
-        }
-        private val blockchainTokensService by lazy {
-            BlockchainTokensService()
-        }
-
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return when (modelClass) {
-                RestoreSettingsViewModel::class.java -> {
-                    RestoreSettingsViewModel(
-                        restoreSettingsService,
-                        listOf(restoreSettingsService)
-                    ) as T
-                }
-                PrivateKeyImportViewModel::class.java -> {
-                    PrivateKeyImportViewModel(
-                        App.accountFactory
-                    ) as T
-                }
-                BlockchainTokensViewModel::class.java -> {
-                    BlockchainTokensViewModel(blockchainTokensService) as T
-                }
-                else -> throw IllegalArgumentException()
-            }
-        }
-    }
-
-    class InternalItem(val blockchain: Blockchain, val token: Token)
 }
-
-data class CoinViewItem<T>(
-    val item: T,
-    val imageSource: ImageSource,
-    val title: String,
-    val subtitle: String,
-    val enabled: Boolean,
-    val hasSettings: Boolean = false,
-    val hasInfo: Boolean = false,
-    val label: String? = null,
-    val bridge: String? = null,
-    val isSafe4Deploy: Boolean = false
-)

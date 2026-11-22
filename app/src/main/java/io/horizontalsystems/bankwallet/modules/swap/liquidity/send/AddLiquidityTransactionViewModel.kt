@@ -5,29 +5,36 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import android.util.Log
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.*
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItem
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItemFactory
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinServiceFactory
-import io.horizontalsystems.bankwallet.core.managers.CurrencyManager
-import io.horizontalsystems.bankwallet.core.managers.EvmKitWrapper
-import io.horizontalsystems.bankwallet.core.managers.MarketKitWrapper
-import io.horizontalsystems.bankwallet.core.providers.Translator
-import io.horizontalsystems.bankwallet.core.stats.StatSection
-import io.horizontalsystems.bankwallet.entities.CoinValue
-import io.horizontalsystems.bankwallet.entities.CurrencyValue
+import io.horizontalsystems.walletkit.core.*
+import io.horizontalsystems.walletkit.core.ethereum.CautionViewItem
+import io.horizontalsystems.walletkit.core.ethereum.CautionViewItemFactory
+import io.horizontalsystems.walletkit.core.ethereum.EvmCoinServiceFactory
+import io.horizontalsystems.walletkit.core.managers.CurrencyManager
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
+import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.core.stats.StatSection
+import io.horizontalsystems.walletkit.entities.CoinValue
+import io.horizontalsystems.walletkit.entities.CurrencyValue
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.balance.BalanceAdapterRepository
-import io.horizontalsystems.bankwallet.modules.balance.BalanceCache
-import io.horizontalsystems.bankwallet.modules.contacts.ContactsRepository
-import io.horizontalsystems.bankwallet.modules.contacts.model.Contact
-import io.horizontalsystems.bankwallet.modules.fee.FeeItem
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.balance.BalanceAdapterRepository
+import io.horizontalsystems.walletkit.modules.balance.BalanceCache
+import io.horizontalsystems.walletkit.modules.contacts.ContactsRepository
+import io.horizontalsystems.walletkit.modules.contacts.model.Contact
+import io.horizontalsystems.walletkit.modules.fee.FeeItem
 import io.horizontalsystems.bankwallet.modules.send.SendModule
+import io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo.CoinValueInfo
+import io.horizontalsystems.walletkit.modules.send.SendModule.AmountInfo.CurrencyValueInfo
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
-import io.horizontalsystems.bankwallet.modules.sendevmtransaction.*
-import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule.PriceImpactLevel
-import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Connect
+import io.horizontalsystems.bankwallet.modules.sendevmtransaction.ISendEvmTransactionService
+import io.horizontalsystems.bankwallet.modules.sendevmtransaction.SendEvmTransactionService
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.AmountValues
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.SectionViewItem
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.ValueType
+import io.horizontalsystems.walletkit.modules.sendevmtransaction.ViewItem
+import io.horizontalsystems.bankwallet.modules.send.evm.EvmPriceImpactLevel
+import io.horizontalsystems.walletkit.modules.swap.liquidity.util.Connect
 import io.horizontalsystems.erc20kit.decorations.ApproveEip20Decoration
 import io.horizontalsystems.erc20kit.decorations.OutgoingEip20Decoration
 import io.horizontalsystems.ethereumkit.decorations.OutgoingDecoration
@@ -158,7 +165,7 @@ class AddLiquidityTransactionViewModel(
     private fun sync(state: SendEvmTransactionService.State) {
         /*when (state) {
             is SendEvmTransactionService.State.Ready -> {
-                val sendEnabled = service.txDataState.additionalInfo?.uniswapInfo?.priceImpact?.level != PriceImpactLevel.Forbidden
+                val sendEnabled = service.txDataState.additionalInfo?.uniswapInfo?.priceImpact?.level != EvmPriceImpactLevel.Forbidden
                 sendEnabledLiveData.postValue(sendEnabled)
                 cautionsLiveData.postValue(cautionViewItemFactory.cautionViewItems(state.warnings, errors = listOf()))
             }
@@ -205,9 +212,11 @@ class AddLiquidityTransactionViewModel(
                 sendingLiveData.postValue(Unit)
             }
             is SendEvmTransactionService.SendState.Sent -> sendSuccessLiveData.postValue(sendState.transactionHash)
-            is SendEvmTransactionService.SendState.Failed -> sendFailedLiveData.postValue(
-                convertError(sendState.error)
-            )
+            is SendEvmTransactionService.SendState.Failed -> if (sendState.error.isCoroutineCancellation()) {
+                Unit
+            } else {
+                sendFailedLiveData.postValue(convertError(sendState.error))
+            }
         }
 
     private fun getViewItems(
@@ -387,9 +396,9 @@ class AddLiquidityTransactionViewModel(
         }
         uniswapInfo?.priceImpact?.let {
             val type = when (it.level) {
-                PriceImpactLevel.Normal -> ValueType.Warning
-                PriceImpactLevel.Warning,
-                PriceImpactLevel.Forbidden -> ValueType.Forbidden
+                EvmPriceImpactLevel.Normal -> ValueType.Warning
+                EvmPriceImpactLevel.Warning,
+                EvmPriceImpactLevel.Forbidden -> ValueType.Forbidden
                 else -> ValueType.Regular
             }
 
@@ -947,9 +956,9 @@ class AddLiquidityTransactionViewModel(
         val decimalValue = BigDecimal(value, chainToken.decimals)
         val coinValue = CoinValue(chainToken, decimalValue)
 
-        val primaryAmountInfo = SendModule.AmountInfo.CoinValueInfo(coinValue, approximate)
+        val primaryAmountInfo = CoinValueInfo(coinValue, approximate)
         val secondaryAmountInfo = rate?.let {
-            SendModule.AmountInfo.CurrencyValueInfo(CurrencyValue(it.currency, it.value * decimalValue), approximate)
+            CurrencyValueInfo(CurrencyValue(it.currency, it.value * decimalValue), approximate)
         }
 
         return SendModule.AmountData(primaryAmountInfo, secondaryAmountInfo)

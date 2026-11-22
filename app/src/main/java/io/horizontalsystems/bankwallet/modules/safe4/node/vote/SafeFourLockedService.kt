@@ -1,8 +1,8 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.vote
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordInfo
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.modules.safe4.node.LockRecordInfo
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.ProposalInfo
 import io.horizontalsystems.bankwallet.modules.safe4.node.proposal.SafeFourProposalService

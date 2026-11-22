@@ -1,5 +1,7 @@
 package io.horizontalsystems.bankwallet.ui.compose
 
+import io.horizontalsystems.walletkit.ui.compose.components.*
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue

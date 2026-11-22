@@ -2,32 +2,34 @@ package io.horizontalsystems.bankwallet.core.providers
 
 import io.horizontalsystems.bankwallet.BuildConfig
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.ILocalStorage
-import io.horizontalsystems.bankwallet.core.order
-import io.horizontalsystems.bankwallet.entities.Currency
 import io.horizontalsystems.bankwallet.net.ApiKeyUtil
+import io.horizontalsystems.walletkit.core.ILocalStorage
+import io.horizontalsystems.walletkit.core.order
+import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
+import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.entities.Currency
 import java.util.*
 import io.horizontalsystems.marketkit.models.BlockchainType
 import java.math.BigDecimal
 
-class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
+class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppConfigProvider {
 
 
-    val appId by lazy { localStorage.appId }
-    val appVersion by lazy { BuildConfig.VERSION_NAME }
-    val appBuild by lazy { BuildConfig.VERSION_CODE }
-    val companyWebPageLink by lazy { Translator.getString(R.string.companyWebPageLink) }
-    val appWebPageLink by lazy { Translator.getString(R.string.appWebPageLink) }
-    val analyticsLink by lazy { Translator.getString(R.string.analyticsLink) }
-    val appGithubLink by lazy { Translator.getString(R.string.appGithubLink) }
-    val appTwitterLink by lazy { Translator.getString(R.string.appTwitterLink) }
-    val appTelegramLink by lazy { Translator.getString(R.string.appTelegramLink) }
-    val reportEmail by lazy { Translator.getString(R.string.reportEmail) }
-    val releaseNotesUrl by lazy { Translator.getString(R.string.releaseNotesUrl) }
-    val mempoolSpaceUrl: String = "https://mempool.space"
-    val blockCypherUrl: String = "https://api.blockcypher.com"
-    val walletConnectUrl = "relay.walletconnect.com"
-    val walletConnectProjectId by lazy {
+    override val appId by lazy { localStorage.appId }
+    override val appVersion by lazy { BuildConfig.VERSION_NAME }
+    override val appBuild by lazy { BuildConfig.VERSION_CODE }
+    override val companyWebPageLink by lazy { Translator.getString(R.string.companyWebPageLink) }
+    override val appWebPageLink by lazy { Translator.getString(R.string.appWebPageLink) }
+    override val analyticsLink by lazy { Translator.getString(R.string.analyticsLink) }
+    override val appGithubLink by lazy { Translator.getString(R.string.appGithubLink) }
+    override val appTwitterLink by lazy { Translator.getString(R.string.appTwitterLink) }
+    override val appTelegramLink by lazy { Translator.getString(R.string.appTelegramLink) }
+    override val reportEmail by lazy { Translator.getString(R.string.reportEmail) }
+    override val releaseNotesUrl by lazy { Translator.getString(R.string.releaseNotesUrl) }
+    override val mempoolSpaceUrl: String = "https://mempool.space"
+    override val blockCypherUrl: String = "https://api.blockcypher.com"
+    override val walletConnectUrl = "relay.walletconnect.com"
+    override val walletConnectProjectId by lazy {
         ApiKeyUtil.getApiKey("walletConnectV2")?.let {
             val index = Random().nextInt(it.size)
             return@lazy it.get(index)
@@ -37,13 +39,20 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
             else -> Translator.getString(R.string.walletConnectV2Key1)
         }
     }
-    val walletConnectAppMetaDataName by lazy { Translator.getString(R.string.walletConnectAppMetaDataName) }
-    val walletConnectAppMetaDataUrl by lazy { Translator.getString(R.string.walletConnectAppMetaDataUrl) }
-    val walletConnectAppMetaDataIcon by lazy { Translator.getString(R.string.walletConnectAppMetaDataIcon) }
+    override val walletConnectAppMetaDataName by lazy { Translator.getString(R.string.walletConnectAppMetaDataName) }
+    override val walletConnectAppMetaDataUrl by lazy { Translator.getString(R.string.walletConnectAppMetaDataUrl) }
+    override val walletConnectAppMetaDataIcon by lazy { Translator.getString(R.string.walletConnectAppMetaDataIcon) }
     val accountsBackupFileSalt by lazy { Translator.getString(R.string.accountsBackupFileSalt) }
-    val simplexSupportChat = "https://smp11.simplex.im/g#yTrDh716RZCNYsdPSDrqMMlHnqZlW4XJGnFTugBrsAI"
-    val nymVpnLink = "https://nymtechnologies.pxf.io/N9vnr1"
-    val telegramSupportChat = "https://t.me/m/1TNZ9JE4MTNi"
+    override val simplexSupportChat = "https://smp11.simplex.im/g#yTrDh716RZCNYsdPSDrqMMlHnqZlW4XJGnFTugBrsAI"
+    override val nymVpnLink = "https://nymtechnologies.pxf.io/N9vnr1"
+    override val telegramSupportChat = "https://t.me/m/1TNZ9JE4MTNi"
+    override val labsSimplexSwapBotLink = "https://unstoppable.money/simplex"
+    override val labsTelegramSwapBotLink = "https://unstoppable.money/telegram"
+    override val labsSignalSwapBotLink = "https://unstoppable.money/signal"
+    override val labsSwapWebLink = "https://swap.unstoppable.money"
+
+    override val blockscoutApiKey = BuildConfig.BLOCKSCOUT_KEY.split(",")
+    override val alchemyApiKey = BuildConfig.ALCHEMY_API_KEY.split(",")
 
     val safeBlockExplorer = "https://chain.anwang.com"
     val safeAcrossChainExplorer = "https://anwang.com/assetgate.html"
@@ -62,7 +71,12 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
     val safe4EthContract = "https://etherscan.io/token/0x96f59C9D155d598d4f895F07dd6991cCB5FA7DC7"
     val safe4BSCContract = "https://bscscan.com/token/0x3a5557AD6FA16699dD56fd0E418C70c83e42240a"
     val safe4MaticContract = "https://polygonscan.com/address/0xe0D3ff9b473976855B2242a1A022aC66f980Ce50"
-    val safe4UsdtContract = "https://safe4.anwang.com/address/0x9C1246a4BB3c57303587e594a82632c3171662C9"
+    val safe4UsdtContract: String
+        get() {
+            val host = if (localStorage.isSafe4TestNet) "https://safe4testnet.anwang.com" else "https://safe4.anwang.com"
+            val address = io.horizontalsystems.marketkit.SafeExtend.currentSafe4UsdtAddress
+            return "$host/address/$address"
+        }
 
     private val testSafe4Api = "https://safe4testnet.anwang.com/api/"
     private val mainSafe4Api = "https://safe4.anwang.com/api/"
@@ -70,10 +84,10 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
     val safe4Api: String
         get() = if (localStorage.isSafe4TestNet) testSafe4Api else mainSafe4Api
 
-    val blocksDecodedEthereumRpc by lazy {
+    override val blocksDecodedEthereumRpc by lazy {
         ApiKeyUtil.getEthRpcEndpoint() ?: Translator.getString(R.string.blocksDecodedEthereumRpc)
     }
-    val twitterBearerToken by lazy {
+    override val twitterBearerToken by lazy {
         ApiKeyUtil.getApiKey("twitterBearerToken")?.let {
             val index = Random().nextInt(it.size)
             return@lazy it.get(index)
@@ -89,7 +103,7 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
         return@lazy null
     }
 
-    val infuraProjectId by lazy {
+    override val infuraProjectId by lazy {
         infuraApiKey?.split("#")?.get(0) ?: when(index) {
             0 -> Translator.getString(R.string.infuraProjectId)
 //            1 -> infuraProjectId2
@@ -126,8 +140,8 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
         return@lazy null
     }
 
-    val etherscanApiKey by lazy {
-        if (cacheEtherscanApiKey != null) {
+    override val etherscanApiKey: List<String> by lazy {
+        val key = if (cacheEtherscanApiKey != null) {
             cacheEtherscanApiKey!!
         } else {
             val index = Random().nextInt(2)
@@ -136,6 +150,7 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
                 else -> Translator.getString(R.string.etherscanKey1)
             }
         }
+        listOf(key)
     }
 
     val cacheBscscanApiKey by lazy {
@@ -146,8 +161,8 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
         return@lazy null
     }
 
-    val bscscanApiKey by lazy {
-        if (cacheBscscanApiKey != null) {
+    override val bscscanApiKey: List<String> by lazy {
+        val key = if (cacheBscscanApiKey != null) {
             cacheBscscanApiKey!!
         } else {
             val index = Random().nextInt(6)
@@ -160,6 +175,7 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
                 else -> Translator.getString(R.string.bscscanKey6)
             }
         }
+        listOf(key)
     }
 
 
@@ -218,31 +234,31 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
     val otherScanApiKey by lazy {
         Translator.getString(R.string.otherScanKey).split(",")
     }
-    val guidesUrl by lazy {
+    override val guidesUrl by lazy {
         Translator.getString(R.string.guidesUrl)
     }
-    val eduUrl by lazy {
+    override val eduUrl by lazy {
         Translator.getString(R.string.eduUrl)
     }
-    val faqUrl by lazy {
+    override val faqUrl by lazy {
         Translator.getString(R.string.faqUrl)
     }
-    val coinsJsonUrl by lazy {
+    override val coinsJsonUrl by lazy {
         Translator.getString(R.string.coinsJsonUrl)
     }
-    val providerCoinsJsonUrl by lazy {
+    override val providerCoinsJsonUrl by lazy {
         Translator.getString(R.string.providerCoinsJsonUrl)
     }
 
-    val marketApiBaseUrl by lazy {
+    override val marketApiBaseUrl by lazy {
         Translator.getString(R.string.marketApiBaseUrl)
     }
 
-    val marketApiKey by lazy {
+    override val marketApiKey by lazy {
         Translator.getString(R.string.marketApiKey)
     }
 
-    val openSeaApiKey by lazy {
+    override val openSeaApiKey by lazy {
         Translator.getString(R.string.openSeaApiKey)
     }
 
@@ -262,11 +278,11 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
         Translator.getString(R.string.solscanApiKey)
     }
 
-    val trongridApiKeys: List<String> by lazy {
+    override val trongridApiKeys: List<String> by lazy {
         Translator.getString(R.string.trongridApiKeys).split(",")
     }
 
-    val udnApiKey by lazy {
+    override val udnApiKey by lazy {
         Translator.getString(R.string.udnApiKey)
     }
 
@@ -283,6 +299,8 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
         projectKey
     }
 
+    override val thorchainApiKey: String = BuildConfig.THORCHAIN_API_KEY
+
     val safeSwapv2Safe4Factory by lazy {
         Translator.getString(R.string.safeswapv2safe4factory)
     }
@@ -295,15 +313,15 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
         Translator.getString(R.string.safeswapv2safe4router)
     }
 
-    val appLinksHost by lazy {
+    override val appLinksHost by lazy {
         Translator.getString(R.string.appLinksHost)
     }
 
-    val fiatDecimal: Int = 2
-    val feeRateAdjustForCurrencies: List<String> = listOf("USD", "EUR")
+    override val fiatDecimal: Int = 2
+    override val feeRateAdjustForCurrencies: List<String> = listOf("USD", "EUR")
     val maxDecimal: Int = 8
 
-    val currencies: List<Currency> = listOf(
+    override val currencies: List<Currency> = listOf(
         Currency("AUD", "A$", 2, R.drawable.icon_32_flag_australia),
         Currency("ARS", "$", 2, R.drawable.icon_32_flag_argentine),
         Currency("BRL", "R$", 2, R.drawable.icon_32_flag_brazil),
@@ -325,7 +343,7 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
         Currency("ZAR", "R", 2, R.drawable.icon_32_flag_south_africa),
     )
 
-    val donateAddresses: Map<BlockchainType, String> by lazy {
+    override val donateAddresses: Map<BlockchainType, String> by lazy {
         if (BuildConfig.FDROID_BUILD) {
             mapOf(
                 BlockchainType.Bitcoin to "bc1qy3ekl877sll3pzw9ramknx0wgyxfhzlccv940y",
@@ -341,6 +359,8 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
                 BlockchainType.Optimism to "0x2174BFA51C4c5ADa3035f3a9ccEb5DbeE32EE162",
                 BlockchainType.Base to "0x2174BFA51C4c5ADa3035f3a9ccEb5DbeE32EE162",
                 BlockchainType.ZkSync to "0x2174BFA51C4c5ADa3035f3a9ccEb5DbeE32EE162",
+                BlockchainType.RobinhoodChain to "0x2174BFA51C4c5ADa3035f3a9ccEb5DbeE32EE162",
+                BlockchainType.Arc to "0x2174BFA51C4c5ADa3035f3a9ccEb5DbeE32EE162",
                 BlockchainType.ArbitrumOne to "0x2174BFA51C4c5ADa3035f3a9ccEb5DbeE32EE162",
                 BlockchainType.Solana to "EKQVqxaXVJf1QaVUeNynKkJC7rT4abMnWtg5TtqY2S5F",
                 BlockchainType.Gnosis to "0x2174BFA51C4c5ADa3035f3a9ccEb5DbeE32EE162",
@@ -364,6 +384,8 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
                 BlockchainType.Optimism to "0x731352dcF66014156B1560B832B56069e7b38ab1",
                 BlockchainType.Base to "0x731352dcF66014156B1560B832B56069e7b38ab1",
                 BlockchainType.ZkSync to "0x731352dcF66014156B1560B832B56069e7b38ab1",
+                BlockchainType.RobinhoodChain to "0x731352dcF66014156B1560B832B56069e7b38ab1",
+                BlockchainType.Arc to "0x731352dcF66014156B1560B832B56069e7b38ab1",
                 BlockchainType.ArbitrumOne to "0x731352dcF66014156B1560B832B56069e7b38ab1",
                 BlockchainType.Solana to "ELFQmFXqdS6C1zVqZifs7WAmLKovdEPbWSnqomhZoK3B",
                 BlockchainType.Gnosis to "0x731352dcF66014156B1560B832B56069e7b38ab1",
@@ -376,9 +398,11 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
     }
 
     // coinCode -> risk threshold (used for dust detection scoring)
-    // spam = risk/10 (auto-spam), risk = config value (+3 points), danger = risk*5 (+2 points)
-    val spamCoinValueLimits: Map<String, BigDecimal> = mapOf(
+    // spam = risk/10 (auto-spam, except spamCoinsWithoutMicroDust), risk = config value (+3 points), danger = risk*5 (+2 points)
+    override val spamCoinValueLimits: Map<String, BigDecimal> = mapOf(
         "XLM" to BigDecimal("0.1"),
+        // XRPL dust spam is sent in single drops; anything under 0.0001 XRP (limit / 10) is auto-spam
+        "XRP" to BigDecimal("0.001"),
         "USDT" to BigDecimal("1"),
         "USDC" to BigDecimal("1"),
         "USDD" to BigDecimal("1"),
@@ -390,36 +414,47 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) {
         "ETH" to BigDecimal("0.0005"),
         "POL" to BigDecimal("1"),
         "BNB" to BigDecimal("0.0002"),
-        "SOL" to BigDecimal("0.000001"),
+        "SOL" to BigDecimal("0.0001"),
+        "NEAR" to BigDecimal("0.01"),
     )
 
-    val chainalysisBaseUrl by lazy {
+    // Cent-sized stablecoin transfers are common test sends, so their micro dust is not
+    // auto-spam: it scores as ordinary dust and needs address or time correlation.
+    override val spamCoinsWithoutMicroDust: Set<String> = setOf(
+        "USDT", "USDC", "USDD", "DAI", "BUSD", "EURS", "BSC-USD",
+    )
+
+    override val chainalysisBaseUrl by lazy {
         Translator.getString(R.string.chainalysisBaseUrl)
     }
 
-    val chainalysisApiKey by lazy {
+    override val chainalysisApiKey by lazy {
         Translator.getString(R.string.chainalysisApiKey)
     }
 
-    val hashDitBaseUrl by lazy {
+    override val hashDitBaseUrl by lazy {
         Translator.getString(R.string.hashDitBaseUrl)
     }
 
-    val hashDitApiKey by lazy {
+    override val hashDitApiKey by lazy {
         Translator.getString(R.string.hashDitApiKey)
     }
 
-    val uswapApiBaseUrl by lazy {
+    override val uswapApiBaseUrl by lazy {
         Translator.getString(R.string.uswapApiBaseUrl)
     }
 
-    val uswapApiKey by lazy {
-        Translator.getString(R.string.uswapApiKey)
+    override val uswapApiKey by lazy {
+        BuildConfig.USWAP_API_KEY
     }
 
-    val oneInchPartnerFeeAddress by lazy {
-        Translator.getString(R.string.oneInchPartnerFeeAddress)
-    }
+    override val fastNearApiKey = BuildConfig.FASTNEAR_API_KEY.ifBlank { null }
 
-    val safeTwitterUser = "safeanwang"
+    override val tonApiKey = BuildConfig.TONAPI_KEY
+
+
+
+    override val fdroidBuild: Boolean = BuildConfig.FDROID_BUILD
+
+    override val safeTwitterUser = "safeanwang"
 }

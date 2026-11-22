@@ -1,7 +1,7 @@
 package io.horizontalsystems.bankwallet.modules.send.safe
 
-import io.horizontalsystems.bankwallet.core.AppLogger
-import io.horizontalsystems.bankwallet.core.ISendSafeAdapter
+import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.ISendSafeAdapter
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.hodler.LockTimeInterval
 import io.reactivex.Single

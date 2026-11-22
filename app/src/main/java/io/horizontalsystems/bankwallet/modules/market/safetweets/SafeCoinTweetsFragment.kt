@@ -17,18 +17,18 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.modules.coin.overview.ui.Loading
+import io.horizontalsystems.walletkit.modules.coin.overview.ui.Loading
 import io.horizontalsystems.bankwallet.modules.coin.tweets.CoinTweetsModule
 import io.horizontalsystems.bankwallet.modules.coin.tweets.CoinTweetsViewModel
 import io.horizontalsystems.bankwallet.modules.coin.tweets.TweetViewItem
 import io.horizontalsystems.bankwallet.modules.coin.tweets.TweetsProvider
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.HSSwipeRefresh
-import io.horizontalsystems.bankwallet.ui.compose.components.ButtonSecondaryDefault
-import io.horizontalsystems.bankwallet.ui.compose.components.CellTweet
-import io.horizontalsystems.bankwallet.ui.compose.components.ListEmptyView
-import io.horizontalsystems.bankwallet.ui.compose.components.ListErrorView
-import io.horizontalsystems.bankwallet.ui.helpers.LinkHelper
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.HSSwipeRefresh
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondaryDefault
+import io.horizontalsystems.walletkit.ui.compose.components.CellTweet
+import io.horizontalsystems.walletkit.ui.compose.components.ListEmptyView
+import io.horizontalsystems.walletkit.ui.compose.components.ListErrorView
+import io.horizontalsystems.walletkit.ui.helpers.LinkHelper
 
 
 @OptIn(ExperimentalFoundationApi::class)

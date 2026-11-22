@@ -1,15 +1,14 @@
 package io.horizontalsystems.bankwallet.modules.send.submodules.fee
 
-import io.horizontalsystems.bankwallet.core.FeeRatePriority
-import io.horizontalsystems.bankwallet.core.IFeeRateProvider
-import io.horizontalsystems.bankwallet.core.isCustom
-import io.horizontalsystems.bankwallet.core.managers.MarketKitWrapper
-import io.horizontalsystems.bankwallet.entities.Currency
+import io.horizontalsystems.walletkit.core.FeeRatePriority
+import io.horizontalsystems.walletkit.core.IFeeRateProvider
+import io.horizontalsystems.walletkit.core.isCustom
+import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
+import io.horizontalsystems.walletkit.entities.Currency
 import io.horizontalsystems.marketkit.models.Token
-import io.reactivex.disposables.CompositeDisposable
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -22,25 +21,26 @@ class SendFeeInteractor(
     : SendFeeModule.IInteractor {
 
     var delegate: SendFeeModule.IInteractorDelegate? = null
-    private val disposables = CompositeDisposable()
+    private var rateJob: Job? = null
 
     init {
         if (!platformCoin.isCustom) {
-            marketKit.coinPriceObservable("xrate-service", platformCoin.coin.uid, baseCurrency.code)
-                .subscribeOn(Schedulers.io())
-                .observeOn(Schedulers.io())
-                .subscribe { marketInfo ->
-                    delegate?.didUpdateExchangeRate(marketInfo.value)
-                }
-                .let {
-                    disposables.add(it)
-                }
+            rateJob = GlobalScope.launch(Dispatchers.IO) {
+                marketKit.coinPriceObservable("xrate-service", platformCoin.coin.uid, baseCurrency.code)
+                    .collect { marketInfo ->
+                        delegate?.didUpdateExchangeRate(marketInfo.value)
+                    }
+            }
         }
     }
 
-    override val feeRatePriorityList: List<FeeRatePriority> = feeRateProvider?.feeRatePriorityList ?: listOf()
+    override val feeRatePriorityList: List<FeeRatePriority> =
+        when (feeRateProvider) {
+            null -> listOf()
+            else -> listOf(FeeRatePriority.LOW, FeeRatePriority.RECOMMENDED, FeeRatePriority.HIGH)
+        }
 
-    override val defaultFeeRatePriority: FeeRatePriority? = feeRateProvider?.defaultFeeRatePriority
+    override val defaultFeeRatePriority: FeeRatePriority? = FeeRatePriority.RECOMMENDED
 
     override fun getRate(coinUid: String): BigDecimal? {
         return marketKit.coinPrice(coinUid, baseCurrency.code)?.value
@@ -65,6 +65,6 @@ class SendFeeInteractor(
     }
 
     override fun onClear() {
-        disposables.dispose()
+        rateJob?.cancel()
     }
 }

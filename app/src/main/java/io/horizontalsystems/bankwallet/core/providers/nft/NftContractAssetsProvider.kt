@@ -1,9 +1,10 @@
 package io.horizontalsystems.bankwallet.core.providers.nft
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.managers.APIClient
-import io.horizontalsystems.bankwallet.core.managers.EvmBlockchainManager
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.managers.APIClient
+import io.horizontalsystems.walletkit.core.managers.EvmBlockchainManager
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.ethereumkit.contracts.ContractMethodHelper
 import io.horizontalsystems.ethereumkit.models.Address

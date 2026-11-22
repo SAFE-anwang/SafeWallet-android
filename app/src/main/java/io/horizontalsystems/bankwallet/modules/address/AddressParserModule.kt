@@ -2,7 +2,7 @@ package io.horizontalsystems.bankwallet.modules.address
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import io.horizontalsystems.bankwallet.core.utils.AddressUriParser
+import io.horizontalsystems.walletkit.core.utils.AddressUriParser
 import io.horizontalsystems.marketkit.models.Token
 import java.math.BigDecimal
 

@@ -11,35 +11,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.requireInput
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.InfoTextBody
-import io.horizontalsystems.bankwallet.ui.extensions.BaseComposableBottomSheetFragment
-import io.horizontalsystems.bankwallet.ui.extensions.BottomSheetHeader
-import io.horizontalsystems.core.findNavController
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.InfoTextBody
+import io.horizontalsystems.walletkit.ui.extensions.BaseComposableBottomSheetFragment
+import io.horizontalsystems.walletkit.ui.extensions.BottomSheetHeader
 import kotlinx.parcelize.Parcelize
 
 class FeeSettingsInfoDialog : BaseComposableBottomSheetFragment() {
 
+    private val input: Input by lazy {
+        requireArguments().getParcelable(INPUT_KEY)!!
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
-        savedInstanceState: Bundle?
+        savedInstanceState: Bundle?,
     ): View {
         return ComposeView(requireContext()).apply {
-            setViewCompositionStrategy(
-                ViewCompositionStrategy.DisposeOnLifecycleDestroyed(viewLifecycleOwner)
-            )
             setContent {
-                val navController = findNavController()
-                val input = navController.requireInput<Input>()
-
                 ComposeAppTheme {
-                    FeeSettingsInfoScreen(input.title, input.text) { dismiss() }
+                    FeeSettingsInfoScreen(input.title, input.text) { close() }
                 }
             }
         }
@@ -47,6 +42,15 @@ class FeeSettingsInfoDialog : BaseComposableBottomSheetFragment() {
 
     @Parcelize
     data class Input(val title: String, val text: String) : Parcelable
+
+    companion object {
+        private const val INPUT_KEY = "input"
+
+        fun newInstance(input: Input): FeeSettingsInfoDialog =
+            FeeSettingsInfoDialog().apply {
+                arguments = Bundle().apply { putParcelable(INPUT_KEY, input) }
+            }
+    }
 }
 
 @Composable

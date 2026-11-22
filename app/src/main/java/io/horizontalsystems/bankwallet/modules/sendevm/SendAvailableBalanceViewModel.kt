@@ -3,9 +3,9 @@ package io.horizontalsystems.bankwallet.modules.sendevm
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.ethereum.EvmCoinService
-import io.horizontalsystems.bankwallet.entities.CoinValue
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.ethereum.EvmCoinService
+import io.horizontalsystems.walletkit.entities.CoinValue
 import java.math.BigDecimal
 
 interface IAvailableBalanceService {

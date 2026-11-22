@@ -1,19 +1,21 @@
 package io.horizontalsystems.bankwallet.modules.swap
+import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.os.Parcelable
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.Warning
+import io.horizontalsystems.walletkit.core.Warning
 import io.horizontalsystems.bankwallet.entities.Address
-import io.horizontalsystems.bankwallet.entities.CurrencyValue
-import io.horizontalsystems.bankwallet.ui.compose.Select
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.ui.compose.WithTranslatableTitle
+import io.horizontalsystems.walletkit.entities.CurrencyValue
+import io.horizontalsystems.walletkit.ui.compose.Select
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.WithTranslatableTitle
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.flow.Flow
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 import java.math.BigDecimal
 import java.math.BigInteger
 import kotlin.math.absoluteValue
@@ -375,7 +377,7 @@ object SwapMainModule {
     data class CoinBalanceItem(
         val token: Token,
         val balance: BigDecimal?,
-        val fiatBalanceValue: CurrencyValue?,
+        val fiatBalanceValue: @RawValue CurrencyValue?,
     ) : Parcelable
 
     enum class ExactType {

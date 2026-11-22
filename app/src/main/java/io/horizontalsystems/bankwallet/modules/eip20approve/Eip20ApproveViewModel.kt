@@ -3,45 +3,43 @@ package io.horizontalsystems.bankwallet.modules.eip20approve
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.IAdapterManager
-import io.horizontalsystems.bankwallet.core.ViewModelUiState
-import io.horizontalsystems.bankwallet.core.adapters.Eip20Adapter
-import io.horizontalsystems.bankwallet.core.adapters.Trc20Adapter
-import io.horizontalsystems.bankwallet.core.ethereum.CautionViewItem
-import io.horizontalsystems.bankwallet.core.isEvm
-import io.horizontalsystems.bankwallet.core.managers.CurrencyManager
-import io.horizontalsystems.bankwallet.entities.Currency
-import io.horizontalsystems.bankwallet.modules.contacts.ContactsRepository
-import io.horizontalsystems.bankwallet.modules.contacts.model.Contact
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.IAdapterManager
+import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.adapters.Eip20Adapter
+import io.horizontalsystems.walletkit.core.ethereum.CautionViewItem
+import io.horizontalsystems.walletkit.core.managers.CurrencyManager
+import io.horizontalsystems.walletkit.entities.Currency
+import io.horizontalsystems.walletkit.modules.contacts.ContactsRepository
+import io.horizontalsystems.walletkit.modules.contacts.model.Contact
 import io.horizontalsystems.bankwallet.modules.eip20approve.AllowanceMode.OnlyRequired
 import io.horizontalsystems.bankwallet.modules.eip20approve.AllowanceMode.Unlimited
-import io.horizontalsystems.bankwallet.modules.multiswap.FiatService
-import io.horizontalsystems.bankwallet.modules.multiswap.sendtransaction.AbstractSendTransactionService
-import io.horizontalsystems.bankwallet.modules.multiswap.sendtransaction.SendTransactionData
-import io.horizontalsystems.bankwallet.modules.multiswap.sendtransaction.SendTransactionServiceFactory
+import io.horizontalsystems.walletkit.modules.multiswap.FiatService
+import io.horizontalsystems.walletkit.modules.multiswap.sendtransaction.SendTransactionServiceEvm
+import io.horizontalsystems.walletkit.modules.multiswap.sendtransaction.toEvmTransactionData
 import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.ethereumkit.models.Address
-import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
+import io.horizontalsystems.walletkit.core.managers.WalletManager
+import io.horizontalsystems.walletkit.modules.multiswap.sendtransaction.SendTransactionData
 
 class Eip20ApproveViewModel(
     private val token: Token,
     private val requiredAllowance: BigDecimal,
     private val spenderAddress: String,
+    private val walletManager: WalletManager,
     private val adapterManager: IAdapterManager,
-    val sendTransactionService: AbstractSendTransactionService,
+    val sendTransactionService: SendTransactionServiceEvm,
     private val currencyManager: CurrencyManager,
     private val fiatService: FiatService,
     private val contactsRepository: ContactsRepository,
 ) : ViewModelUiState<Eip20ApproveUiState>() {
     private val currency = currencyManager.baseCurrency
-    private var allowanceMode = Unlimited
-    private var initialLoading = true
+    private var allowanceMode = OnlyRequired
     private var sendTransactionState = sendTransactionService.stateFlow.value
     private var fiatAmount: BigDecimal? = null
     private val contact = contactsRepository.getContactsFiltered(
@@ -59,8 +57,7 @@ class Eip20ApproveViewModel(
         fiatAmount = fiatAmount,
         spenderAddress = spenderAddress,
         contact = contact,
-        approveEnabled = sendTransactionState.sendable,
-        initialLoading = initialLoading,
+        approveEnabled = sendTransactionState.sendable
     )
 
     init {
@@ -79,8 +76,6 @@ class Eip20ApproveViewModel(
         viewModelScope.launch {
             sendTransactionService.stateFlow.collect { transactionState ->
                 sendTransactionState = transactionState
-                initialLoading = initialLoading && transactionState.loading
-
                 emitState()
             }
         }
@@ -95,17 +90,11 @@ class Eip20ApproveViewModel(
     }
 
     fun freeze() {
-        viewModelScope.launch {
-            if (token.blockchainType.isEvm) {
-                freezeEvm()
-            } else if (token.blockchainType == BlockchainType.Tron) {
-                freezeTron()
+        val eip20Adapter =
+            walletManager.activeWallets.firstOrNull { it.token == token }?.let { wallet ->
+                adapterManager.getAdapterForWallet(wallet) as? Eip20Adapter
             }
-        }
-    }
 
-    private suspend fun freezeEvm() {
-        val eip20Adapter = adapterManager.getAdapterForToken<Eip20Adapter>(token)
         checkNotNull(eip20Adapter)
 
         val transactionData = when (allowanceMode) {
@@ -117,23 +106,11 @@ class Eip20ApproveViewModel(
             Unlimited -> eip20Adapter.buildApproveUnlimitedTransactionData(Address(spenderAddress))
         }
 
-        sendTransactionService.setSendTransactionData(SendTransactionData.Evm(transactionData, null))
-    }
-
-    private suspend fun freezeTron() {
-        val trc20Adapter = adapterManager.getAdapterForToken<Trc20Adapter>(token)
-        checkNotNull(trc20Adapter)
-
-        val triggerSmartContract = when (allowanceMode) {
-            OnlyRequired -> trc20Adapter.approveTrc20TriggerSmartContract(
-                spenderAddress,
-                requiredAllowance
+        viewModelScope.launch {
+            sendTransactionService.setSendTransactionData(
+                SendTransactionData.Evm(transactionData.toEvmTransactionData(), null)
             )
-
-            Unlimited -> trc20Adapter.approveTrc20TriggerSmartContractUnlim(spenderAddress)
         }
-
-        sendTransactionService.setSendTransactionData(SendTransactionData.Tron.WithContract(triggerSmartContract))
     }
 
     suspend fun approve() = withContext(Dispatchers.Default) {
@@ -147,12 +124,13 @@ class Eip20ApproveViewModel(
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            val sendTransactionService = SendTransactionServiceFactory.create(token)
+            val sendTransactionService = SendTransactionServiceEvm(token.blockchainType)
 
             return Eip20ApproveViewModel(
                 token,
                 requiredAllowance,
                 spenderAddress,
+                App.walletManager,
                 App.adapterManager,
                 sendTransactionService,
                 App.currencyManager,
@@ -174,7 +152,6 @@ data class Eip20ApproveUiState(
     val spenderAddress: String,
     val contact: Contact?,
     val approveEnabled: Boolean,
-    val initialLoading: Boolean,
 )
 
 enum class AllowanceMode {

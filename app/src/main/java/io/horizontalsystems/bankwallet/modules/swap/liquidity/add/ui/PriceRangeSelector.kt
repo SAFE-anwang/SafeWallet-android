@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.add.AddLiquidityModule
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.add.AddLiquidityViewModel
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 
 /**
  * V3 Price Range selector component

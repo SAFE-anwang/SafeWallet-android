@@ -1,11 +1,11 @@
 package io.horizontalsystems.bankwallet.modules.address
 
 import com.unstoppabledomains.resolution.Resolution
-import io.horizontalsystems.bankwallet.core.adapters.zcash.ZcashAddressValidator
+import io.horizontalsystems.walletkit.chain.zcash.ZcashAddressValidator
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bankwallet.entities.BitcoinAddress
 import io.horizontalsystems.bankwallet.entities.MoneroWatchAddress
-import io.horizontalsystems.bankwallet.modules.watchaddress.MoneroUriParser
+import io.horizontalsystems.walletkit.modules.watchaddress.MoneroUriParser
 import io.horizontalsystems.bitcoincore.crypto.Base58
 import io.horizontalsystems.bitcoincore.network.Network
 import io.horizontalsystems.bitcoincore.utils.Base58AddressConverter
@@ -17,9 +17,9 @@ import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.monerokit.MoneroKit
 import io.horizontalsystems.stellarkit.StellarKit
+import io.horizontalsystems.zanokit.ZanoKit
 import io.horizontalsystems.tonkit.core.TonKit
 import io.horizontalsystems.tronkit.account.AddressHandler
-import io.horizontalsystems.zanokit.ZanoKit
 import org.web3j.ens.EnsResolver
 
 interface IAddressHandler {
@@ -65,7 +65,6 @@ class AddressHandlerUdn(
     override val blockchainType = tokenQuery.blockchainType
 
     override fun isSupported(value: String): Boolean {
-        if (!value.contains(".")) return false
         return try {
             cache[value] = Address(resolveAddress(value), value, blockchainType)
             true
@@ -127,10 +126,7 @@ class AddressHandlerUdn(
             BlockchainType.BitcoinCash -> "BCH"
             BlockchainType.ECash -> "XEC"
             BlockchainType.Litecoin -> "LTC"
-            BlockchainType.Dogecoin -> "DOGE"
             BlockchainType.Dash -> "DASH"
-            BlockchainType.SafeFour,
-            BlockchainType.Safe -> "SAFE"
             BlockchainType.Zcash -> "ZEC"
             BlockchainType.Solana -> "SOL"
             BlockchainType.Tron -> "TRX"
@@ -138,6 +134,15 @@ class AddressHandlerUdn(
             BlockchainType.Stellar -> "XLM"
             BlockchainType.Monero -> "XMR"
             BlockchainType.Zano -> "ZANO"
+            BlockchainType.Dogecoin -> "DOGE"
+            BlockchainType.Arc,
+            BlockchainType.Mayachain,
+            BlockchainType.Near,
+            BlockchainType.RobinhoodChain,
+            BlockchainType.Safe,
+            BlockchainType.SafeFour,
+            BlockchainType.Thorchain,
+            BlockchainType.Xrp -> "ETH"
             is BlockchainType.Unsupported -> blockchainType.uid
         }
 
@@ -148,7 +153,6 @@ class AddressHandlerUdn(
             }
 
             is TokenType.Eip20 -> when (tokenQuery.blockchainType) {
-                BlockchainType.SafeFour -> "SAFE"
                 BlockchainType.BinanceSmartChain -> "BEP20"
                 BlockchainType.Polygon -> "MATIC"
                 BlockchainType.Avalanche -> "AVAX"
@@ -267,7 +271,7 @@ class AddressHandlerZcash : IAddressHandler {
     override val blockchainType = BlockchainType.Zcash
 
     override fun isSupported(value: String): Boolean {
-        return ZcashAddressValidator.validate(value)
+        return io.horizontalsystems.walletkit.chain.zcash.AddressHandlerZcash().isSupported(value)
     }
 
     override fun parseAddress(value: String): Address {
@@ -343,7 +347,7 @@ class AddressHandlerMonero : IAddressHandler {
             val viewKey = uriInfo.viewKey
             val height = uriInfo.height
 
-            MoneroWatchAddress(address, viewKey, height)
+            MoneroWatchAddress(address, viewKey!!, height)
         } else {
             Address(hex = value, blockchainType = blockchainType)
         }

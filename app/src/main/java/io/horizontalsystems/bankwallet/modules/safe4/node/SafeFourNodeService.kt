@@ -3,8 +3,8 @@ package io.horizontalsystems.bankwallet.modules.safe4.node
 import com.anwang.types.masternode.MasterNodeInfo
 import com.anwang.types.supernode.SuperNodeInfo
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.Clearable
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.bankwallet.modules.safe4.SafeFourProvider
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.Master_Node_Create_Amount
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory.Super_Node_Create_Amount
@@ -21,6 +21,7 @@ import org.apache.commons.lang3.StringUtils
 import java.math.BigInteger
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import io.horizontalsystems.walletkit.modules.safe4.node.NodeInfo
 
 class SafeFourNodeService(
 		val nodeType: NodeType,

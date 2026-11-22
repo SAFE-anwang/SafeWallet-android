@@ -25,7 +25,7 @@ import io.horizontalsystems.bankwallet.modules.send.SendModule
 import io.horizontalsystems.bankwallet.modules.send.submodules.SendSubmoduleFragment
 import io.horizontalsystems.bankwallet.modules.send.submodules.address.SendAddressModule
 import io.horizontalsystems.bankwallet.modules.swap.settings.RecipientAddressViewModel
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.marketkit.models.Token
 
@@ -63,7 +63,6 @@ class WsafeAddressFragment(
                             modifier = Modifier.padding(top = 12.dp),
                             initial = Address(wsafeAddress),
                             tokenQuery = token.tokenQuery,
-                            navController = findNavController(),
                             coinCode = token.coin.code,
                             error = viewModel.error,
                             onValueChange = {

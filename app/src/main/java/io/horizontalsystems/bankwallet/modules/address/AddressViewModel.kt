@@ -5,13 +5,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import io.horizontalsystems.bankwallet.core.title
-import io.horizontalsystems.bankwallet.core.utils.AddressUriParser
-import io.horizontalsystems.bankwallet.core.utils.AddressUriResult
-import io.horizontalsystems.bankwallet.core.utils.ToncoinUriParser
+import io.horizontalsystems.walletkit.core.title
+import io.horizontalsystems.walletkit.core.utils.AddressUriParser
+import io.horizontalsystems.walletkit.core.utils.AddressUriResult
+import io.horizontalsystems.walletkit.core.utils.ToncoinUriParser
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bankwallet.entities.DataState
-import io.horizontalsystems.bankwallet.modules.contacts.ContactsRepository
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -21,7 +20,6 @@ import kotlinx.coroutines.withContext
 
 class AddressViewModel(
     val blockchainType: BlockchainType,
-    private val contactsRepository: ContactsRepository,
     private val addressUriParser: AddressUriParser,
     private val addressParserChain: AddressParserChain,
     initial: Address?
@@ -40,9 +38,6 @@ class AddressViewModel(
             parseAddress(it)
         }
     }
-
-    fun hasContacts() =
-        contactsRepository.getContactsFiltered(blockchainType).isNotEmpty()
 
     fun parseText(value: String) {
         parseAddressJob?.cancel()

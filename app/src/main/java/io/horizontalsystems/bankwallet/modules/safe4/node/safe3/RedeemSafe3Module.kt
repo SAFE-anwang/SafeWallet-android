@@ -5,15 +5,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.anwang.types.safe3.AvailableSafe3Info
 import com.anwang.types.safe3.LockedSafe3Info
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ISendBitcoinAdapter
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.core.adapters.BitcoinBaseAdapter
-import io.horizontalsystems.bankwallet.entities.Wallet
+import io.horizontalsystems.bankwallet.core.redeemStorage
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ISendBitcoinAdapter
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.core.adapters.BitcoinBaseAdapter
+import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.bankwallet.modules.safe4.node.confirmation.SafeFourConfirmationModule
-import io.horizontalsystems.bankwallet.modules.send.bitcoin.SendBitcoinAddressService
+import io.horizontalsystems.walletkit.modules.send.bitcoin.SendBitcoinAddressService
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
 import java.math.BigInteger
 
 object RedeemSafe3Module {
@@ -38,7 +40,7 @@ object RedeemSafe3Module {
 		}
 	}
 
-	class Factory2(val wallet: Wallet, val safe3Wallet: Wallet) : ViewModelProvider.Factory {
+	class Factory2(val wallet: Wallet, val safe3Wallet: @RawValue Wallet) : ViewModelProvider.Factory {
 
 		val adapter =
 				(App.adapterManager.getAdapterForWallet(safe3Wallet) as? ISendBitcoinAdapter) ?: throw IllegalStateException("SendBitcoinAdapter is null")
@@ -161,14 +163,14 @@ object RedeemSafe3Module {
 
 	@Parcelize
 	data class Input(
-			val wallet: Wallet,
-			val safe3Wallet: Wallet?
+			val wallet: @RawValue Wallet,
+			val safe3Wallet: @RawValue Wallet?
 	) : Parcelable {
 	}
 
 	@Parcelize
 	data class GetTestCoinInput(
-			val safe4Wallet: Wallet? = null
+			val safe4Wallet: @RawValue Wallet? = null
 	) : Parcelable {
 	}
 

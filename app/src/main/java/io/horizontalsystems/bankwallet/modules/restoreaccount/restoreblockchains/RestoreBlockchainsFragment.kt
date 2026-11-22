@@ -29,32 +29,38 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.BaseFragment
-import io.horizontalsystems.bankwallet.core.getInput
-import io.horizontalsystems.bankwallet.core.getInputX
-import io.horizontalsystems.bankwallet.core.slideFromBottom
-import io.horizontalsystems.bankwallet.core.stats.StatPage
-import io.horizontalsystems.bankwallet.entities.AccountType
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.enablecoin.restoresettings.RestoreSettingsViewModel
-import io.horizontalsystems.bankwallet.modules.manageaccounts.ManageAccountsFragment
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseFragment
+import io.horizontalsystems.walletkit.core.getInput
+import io.horizontalsystems.walletkit.core.getInputX
+import io.horizontalsystems.walletkit.core.slideFromBottom
+import io.horizontalsystems.walletkit.core.stats.StatPage
+import io.horizontalsystems.walletkit.entities.AccountType
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.enablecoin.restoresettings.RestoreSettingsViewModel
 import io.horizontalsystems.bankwallet.modules.manageaccounts.ManageAccountsModule
 import io.horizontalsystems.bankwallet.modules.restore.restoreotherwallet.WalletType
-import io.horizontalsystems.bankwallet.modules.sendtokenselect.PrefilledData
-import io.horizontalsystems.bankwallet.modules.theme.ThemeType
-import io.horizontalsystems.bankwallet.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.ui.compose.TranslatableString
-import io.horizontalsystems.bankwallet.ui.compose.components.*
-import io.horizontalsystems.bankwallet.ui.extensions.BottomSheetSelectorMultipleDialog
+import io.horizontalsystems.walletkit.modules.sendtokenselect.PrefilledData
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.*
+import io.horizontalsystems.walletkit.ui.extensions.BottomSheetSelectorMultipleDialog
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.core.getNavigationResult
 import io.horizontalsystems.core.helpers.HudHelper
 import io.horizontalsystems.marketkit.models.Blockchain
 import kotlinx.coroutines.delay
+import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import io.horizontalsystems.hdwalletkit.HDWallet
 import io.horizontalsystems.marketkit.models.BlockchainType
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
+import io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains.RestoreBlockchainsViewModel
+import io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains.CoinViewItem
 
 class RestoreBlockchainsFragment : BaseFragment() {
 
@@ -65,9 +71,7 @@ class RestoreBlockchainsFragment : BaseFragment() {
             input.accountType!!,
             true,
             true,
-            StatPage.RestoreSelect,
-            true,
-            true
+            StatPage.RestoreSelect
         )
     }
 
@@ -109,14 +113,15 @@ class RestoreBlockchainsFragment : BaseFragment() {
             viewItems?.find {
                 it.item.uid == "bitcoin"
             }?.let { blockchain ->
-                viewModel.enable(blockchain.item, purpose)
+                viewModel.enable(blockchain.item)
             }
 
         }
     }
 
     private fun observe() {
-        viewModel.successLiveEvent.observe(viewLifecycleOwner) {
+        lifecycleScope.launch {
+            snapshotFlow { viewModel.restored }.filter { it }.collect {
             val input = findNavController().getInput<Input>()
             val popUpToInclusiveId = input?.popUpToInclusiveId ?: R.id.restoreAccountFragment
 
@@ -125,7 +130,7 @@ class RestoreBlockchainsFragment : BaseFragment() {
                 popUpToInclusiveId,
                 inclusive
             )
-
+            }
         }
     }
 

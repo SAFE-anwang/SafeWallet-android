@@ -1,9 +1,9 @@
 package io.horizontalsystems.bankwallet.modules.restore.restoremnemonic
 
-import io.horizontalsystems.bankwallet.core.Clearable
-import io.horizontalsystems.bankwallet.core.managers.PassphraseValidator
-import io.horizontalsystems.bankwallet.core.managers.WordsManager
-import io.horizontalsystems.bankwallet.entities.AccountType
+import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.managers.PassphraseValidator
+import io.horizontalsystems.walletkit.core.managers.WordsManager
+import io.horizontalsystems.walletkit.entities.AccountType
 import io.reactivex.subjects.BehaviorSubject
 
 class RestoreMnemonicService(

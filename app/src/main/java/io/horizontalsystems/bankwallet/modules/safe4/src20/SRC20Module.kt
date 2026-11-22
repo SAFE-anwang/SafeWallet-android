@@ -4,14 +4,16 @@ import android.os.Parcelable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.bankwallet.core.App
-import io.horizontalsystems.bankwallet.core.ISendEthereumAdapter
-import io.horizontalsystems.bankwallet.core.UnsupportedException
-import io.horizontalsystems.bankwallet.entities.Wallet
-import io.horizontalsystems.bankwallet.modules.safe4.CustomToken
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
+import io.horizontalsystems.walletkit.core.UnsupportedException
+import io.horizontalsystems.walletkit.entities.Wallet
+import io.horizontalsystems.walletkit.modules.safe4.CustomToken
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.TotalSupply
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import kotlinx.parcelize.Parcelize
+import kotlinx.parcelize.RawValue
+import io.horizontalsystems.walletkit.modules.safe4.src20.DeployType
 
 object SRC20Module {
 
@@ -124,13 +126,13 @@ object SRC20Module {
 
     @Parcelize
     data class Input(
-        val wallet: Wallet
+        val wallet: @RawValue Wallet
     ) : Parcelable {
     }
 
     @Parcelize
     data class InputEdit(
-        val wallet: Wallet,
+        val wallet: @RawValue Wallet,
         val customToken: CustomToken
     ) : Parcelable {
     }
@@ -184,21 +186,3 @@ data class MangerItem(
     val canAdditionalIssuance: Boolean = false,
     val canDestroy: Boolean = false,
 )
-
-
-enum class DeployType(val type: Int) {
-    SRC20(0),
-    SRC20Mintable(1),
-    SRC20Burnable(2);
-
-    companion object {
-        fun valueOf(value: Int): DeployType {
-            return when (value) {
-                0 -> SRC20
-                1 -> SRC20Mintable
-                else -> SRC20Burnable
-            }
-        }
-    }
-
-}

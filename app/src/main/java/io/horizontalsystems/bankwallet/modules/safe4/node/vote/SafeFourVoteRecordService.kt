@@ -1,7 +1,7 @@
 package io.horizontalsystems.bankwallet.modules.safe4.node.vote
 
 import android.util.Log
-import io.horizontalsystems.bankwallet.core.Clearable
+import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.bankwallet.modules.safe4.node.SafeFourNodeService
 import io.horizontalsystems.bankwallet.modules.safe4.node.SafeFourNodeService.Companion
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
