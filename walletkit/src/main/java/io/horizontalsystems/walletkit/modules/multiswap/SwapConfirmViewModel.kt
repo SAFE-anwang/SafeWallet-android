@@ -5,6 +5,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.BackgroundManager
 import io.horizontalsystems.walletkit.core.BackgroundManagerState
 import io.horizontalsystems.walletkit.core.ViewModelUiState
@@ -384,6 +385,7 @@ class SwapConfirmViewModel(
                 // in this case we should keep state as loading
                 // temp solution. need find better one
             } catch (t: Throwable) {
+                if (t.isCoroutineCancellation()) return@launch
                 loading = false
                 initialLoading = false
                 error = t

@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.managers.EvmKitManagerRegistry
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
@@ -201,6 +202,7 @@ class SendTransactionServiceEvm(
 
         when (transactionState) {
             is DataState.Error -> {
+                if (transactionState.error.isCoroutineCancellation()) return
                 cautions = cautionViewItemFactory.cautionViewItems(
                     listOf(),
                     listOf(transactionState.error)

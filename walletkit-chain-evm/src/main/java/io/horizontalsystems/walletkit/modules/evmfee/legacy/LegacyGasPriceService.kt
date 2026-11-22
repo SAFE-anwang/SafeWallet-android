@@ -1,6 +1,7 @@
 package io.horizontalsystems.walletkit.modules.evmfee.legacy
 
 import android.util.Log
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.walletkit.modules.evmfee.Bound
 import io.horizontalsystems.walletkit.modules.evmfee.FeeSettingsWarning
@@ -11,7 +12,7 @@ import io.horizontalsystems.ethereumkit.models.GasPrice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import java.math.BigDecimal
 import kotlinx.coroutines.cancel
@@ -31,8 +32,8 @@ class LegacyGasPriceService(
      */
     private val initialGasPrice: Long? = DEFAULT_GAS_PRICE,
 ) : IEvmGasPriceService() {
-    private val coroutineScope = CoroutineScope(Dispatchers.Default)
-    private var setGasPriceJob: Job? = null
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var setGasPriceGeneration = 0
     private var recommendedGasPrice: Long? = null
 
     private val overpricingBound = Bound.Multiplied(BigDecimal(3))
@@ -48,6 +49,7 @@ class LegacyGasPriceService(
     }
 
     override fun clear() {
+        setGasPriceGeneration++
         coroutineScope.cancel()
     }
 
@@ -83,8 +85,8 @@ class LegacyGasPriceService(
     }
 
     private fun setGasPriceInternal(value: Long?) {
-        setGasPriceJob?.cancel()
-        setGasPriceJob = coroutineScope.launch {
+        val generation = ++setGasPriceGeneration
+        coroutineScope.launch {
             try {
                 val recommended = getRecommendedGasPriceSingle()
 
@@ -118,11 +120,14 @@ class LegacyGasPriceService(
                     )
                 }
 
+                if (generation != setGasPriceGeneration) return@launch
                 state = DataState.Success(gasPriceInfo)
                 emitState()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                if (generation != setGasPriceGeneration) return@launch
+                if (e.isCoroutineCancellation()) return@launch
                 Log.w("LegacyGasPriceService", "failed to resolve gas price", e)
                 state = DataState.Error(e)
                 emitState()

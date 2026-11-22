@@ -6,6 +6,7 @@ import io.horizontalsystems.walletkit.core.ethereum.CautionViewItem
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.walletkit.core.address.EvmAddressValidator
+import kotlinx.coroutines.CancellationException
 
 interface ICaution {
     fun toCautionViewItem(): CautionViewItem
@@ -79,6 +80,21 @@ sealed class EvmAddressError : Throwable() {
             return Translator.getString(R.string.SwapSettings_Error_InvalidAddress)
         }
     }
+}
+
+fun Throwable.isCoroutineCancellation(): Boolean {
+    var current: Throwable? = this
+    while (current != null) {
+        if (current is CancellationException) {
+            return true
+        }
+        val message = current.message?.lowercase()
+        if (message != null && (message.contains("was cancelled") || message.contains("standalonecoroutine"))) {
+            return true
+        }
+        current = current.cause
+    }
+    return false
 }
 
 val Throwable.convertedError: Throwable

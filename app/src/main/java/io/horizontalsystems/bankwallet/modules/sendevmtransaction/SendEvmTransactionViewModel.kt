@@ -153,9 +153,11 @@ class SendEvmTransactionViewModel(
                 sendingLiveData.postValue(Unit)
             }
             is SendEvmTransactionService.SendState.Sent -> sendSuccessLiveData.postValue(sendState.transactionHash)
-            is SendEvmTransactionService.SendState.Failed -> sendFailedLiveData.postValue(
-                convertError(sendState.error)
-            )
+            is SendEvmTransactionService.SendState.Failed -> if (sendState.error.isCoroutineCancellation()) {
+                Unit
+            } else {
+                sendFailedLiveData.postValue(convertError(sendState.error))
+            }
         }
 
     private fun getViewItems(

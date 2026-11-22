@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.WatchAccountException
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.badge
@@ -115,8 +116,9 @@ fun SwapConfirmScreen(
 
     val uiState = viewModel.uiState
 
-    if (uiState.error != null) {
-        SwapConfirmError(navigation, viewModel, uiState, uiState.error)
+    val quoteError = uiState.error
+    if (quoteError != null && !quoteError.isCoroutineCancellation()) {
+        SwapConfirmError(navigation, viewModel, uiState, quoteError)
     } else {
         SwapConfirmInternal(navigation, viewModel, uiState, screenContentKey)
     }
@@ -277,6 +279,7 @@ private fun SwapConfirmInternal(
                                 // reason is a passing notice rather than an error sheet.
                                 HudHelper.showErrorMessage(view, t.detail ?: Translator.getString(t.failure.messageRes))
                             } catch (t: Throwable) {
+                                if (t.isCoroutineCancellation()) throw t
                                 val message = when (t) {
                                     is WatchAccountException ->
                                         Translator.getString(R.string.Hud_Text_ChangeWallet)

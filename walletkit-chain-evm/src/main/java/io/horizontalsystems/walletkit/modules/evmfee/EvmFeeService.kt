@@ -2,6 +2,7 @@ package io.horizontalsystems.walletkit.modules.evmfee
 
 import io.horizontalsystems.walletkit.core.EvmError
 import io.horizontalsystems.walletkit.core.convertedError
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.ethereumkit.models.GasPrice
@@ -9,7 +10,7 @@ import io.horizontalsystems.ethereumkit.models.TransactionData
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,8 +27,8 @@ class EvmFeeService(
 
     private var gasLimit: Long? = null
     private var gasPriceInfoState: DataState<GasPriceInfo> = DataState.Loading
-    private val coroutineScope = CoroutineScope(Dispatchers.Default)
-    private var gasPriceInfoJob: Job? = null
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var estimateGeneration = 0
 
     private val evmBalance: BigInteger
         get() = evmKit.accountState?.balance ?: BigInteger.ZERO
@@ -56,6 +57,7 @@ class EvmFeeService(
     }
 
     override fun clear() {
+        estimateGeneration++
         coroutineScope.cancel()
     }
 
@@ -74,17 +76,20 @@ class EvmFeeService(
     }
 
     private fun sync(gasPriceInfo: GasPriceInfo) {
-        gasPriceInfoJob?.cancel()
+        val generation = ++estimateGeneration
         val transactionData = transactionData
 
         if (transactionData != null) {
-            gasPriceInfoJob = coroutineScope.launch {
+            coroutineScope.launch {
                 try {
                     val transaction = feeData(gasPriceInfo, transactionData)
+                    if (generation != estimateGeneration) return@launch
                     sync(transaction)
                 } catch (e: CancellationException) {
-                    // do nothing
+                    throw e
                 } catch (e: Throwable) {
+                    if (generation != estimateGeneration) return@launch
+                    if (e.isCoroutineCancellation()) return@launch
                     _transactionStatusFlow.tryEmit(DataState.Error(e))
                 }
             }

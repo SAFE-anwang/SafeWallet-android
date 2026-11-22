@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.setNavigationResultX
 import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.bankwallet.modules.confirm.ConfirmTransactionScreen
@@ -88,7 +89,9 @@ fun Eip20ApproveConfirmScreen(navController: NavController) {
                             delay(1200)
                             Eip20ApproveConfirmFragment.Result(true)
                         } catch (t: Throwable) {
-                            HudHelper.showErrorMessage(view, t.javaClass.simpleName)
+                            if (!t.isCoroutineCancellation()) {
+                                HudHelper.showErrorMessage(view, t.javaClass.simpleName)
+                            }
                             Eip20ApproveConfirmFragment.Result(false)
                         }
 

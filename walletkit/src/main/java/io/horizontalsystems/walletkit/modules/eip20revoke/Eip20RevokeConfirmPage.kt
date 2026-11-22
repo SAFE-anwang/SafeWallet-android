@@ -13,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.confirm.ConfirmTransactionScreen
 import io.horizontalsystems.walletkit.modules.confirm.ErrorSheet
@@ -88,6 +89,7 @@ fun Eip20RevokeScreen(navigation: HSNavigation, input: Eip20RevokeConfirmPage.In
                             resultEventBus.sendResult(Eip20RevokeConfirmPage.Result(true))
                             navigation.removeLastOrNull()
                         } catch (t: Throwable) {
+                            if (t.isCoroutineCancellation()) return@run
                             navigation.slideFromBottom(ErrorSheet(
                                 ErrorSheet.Input(t.message ?: t.javaClass.simpleName)
                             ))

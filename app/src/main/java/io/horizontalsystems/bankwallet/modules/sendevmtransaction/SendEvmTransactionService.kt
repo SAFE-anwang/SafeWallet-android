@@ -109,6 +109,7 @@ class SendEvmTransactionService(
     private fun sync(settingsState: DataState<SendEvmSettingsService.Transaction>) {
         when (settingsState) {
             is DataState.Error -> {
+                if (settingsState.error.isCoroutineCancellation()) return
                 state = State.NotReady(errors = listOf(settingsState.error))
                 syncTxDataState()
             }
@@ -146,8 +147,10 @@ class SendEvmTransactionService(
                     sendState = SendState.Sent(it.hexStringToByteArray())
                     logger.info("success $it")
                 }, { error ->
-                    sendState = SendState.Failed(error)
-                    logger.warning("failed", error)
+                    if (!error.isCoroutineCancellation()) {
+                        sendState = SendState.Failed(error)
+                        logger.warning("failed", error)
+                    }
                 })
                 .let { disposable.add(it) }
             return
@@ -158,8 +161,10 @@ class SendEvmTransactionService(
                     sendState = SendState.Sent(it.hexStringToByteArray())
                     logger.info("line lock success $it")
                 }, { error ->
-                    sendState = SendState.Failed(error)
-                    logger.warning("failed", error)
+                    if (!error.isCoroutineCancellation()) {
+                        sendState = SendState.Failed(error)
+                        logger.warning("failed", error)
+                    }
                 })
                 .let { disposable.add(it) }
             return
@@ -170,8 +175,10 @@ class SendEvmTransactionService(
                     sendState = SendState.Sent(it.hexStringToByteArray())
                     logger.info("src20 lock success $it")
                 }, { error ->
-                    sendState = SendState.Failed(error)
-                    logger.warning("src20 lock failed", error)
+                    if (!error.isCoroutineCancellation()) {
+                        sendState = SendState.Failed(error)
+                        logger.warning("src20 lock failed", error)
+                    }
                 })
                 .let { disposable.add(it) }
             return
@@ -188,8 +195,10 @@ class SendEvmTransactionService(
                 sendState = SendState.Sent(fullTransaction.transaction.hash)
                 logger.info("success")
             }, { error ->
-                sendState = SendState.Failed(error)
-                logger.warning("failed", error)
+                if (!error.isCoroutineCancellation()) {
+                    sendState = SendState.Failed(error)
+                    logger.warning("failed", error)
+                }
             })
             .let { disposable.add(it) }
     }
@@ -245,9 +254,11 @@ class SendEvmTransactionService(
                     logger.info("success")
                 }
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    sendState = SendState.Failed(e)
-                    logger.warning("failed", e)
+                if (!e.isCoroutineCancellation()) {
+                    withContext(Dispatchers.Main) {
+                        sendState = SendState.Failed(e)
+                        logger.warning("failed", e)
+                    }
                 }
             }
         }
@@ -390,9 +401,11 @@ class SendEvmTransactionService(
 
                 }
             } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    sendState = SendState.Failed(e)
-                    logger.warning("failed", e)
+                if (!e.isCoroutineCancellation()) {
+                    withContext(Dispatchers.Main) {
+                        sendState = SendState.Failed(e)
+                        logger.warning("failed", e)
+                    }
                 }
             }
         }

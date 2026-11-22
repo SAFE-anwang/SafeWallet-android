@@ -1,6 +1,7 @@
 package io.horizontalsystems.walletkit.modules.send.evm.settings
 
 import io.horizontalsystems.walletkit.core.Warning
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.walletkit.modules.evmfee.FeeSettingsError
 import io.horizontalsystems.ethereumkit.core.EthereumKit
@@ -32,7 +33,9 @@ class SendEvmNonceService(
         try {
             latestNonce = evmKit.getNonce(DefaultBlockParameter.Latest).await()
         } catch (e: Throwable) {
-            e.printStackTrace()
+            if (!e.isCoroutineCancellation()) {
+                e.printStackTrace()
+            }
         }
 
         val fixedNonce = fixedNonce
@@ -94,6 +97,7 @@ class SendEvmNonceService(
             val nonce = evmKit.getNonce(DefaultBlockParameter.Pending).await()
             sync(nonce, default = true)
         } catch (e: Throwable) {
+            if (e.isCoroutineCancellation()) return@withContext
             state = DataState.Error(e)
         }
     }

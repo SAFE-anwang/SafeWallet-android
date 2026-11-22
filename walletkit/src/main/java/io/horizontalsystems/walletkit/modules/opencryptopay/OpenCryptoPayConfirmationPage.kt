@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.WatchAccountException
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.entities.Wallet
@@ -111,6 +112,7 @@ private fun OpenCryptoPayConfirmationScreen(
                             delay(1200)
                             navigation.removeLastUntil(input.sendEntryPointDestId, true)
                         } catch (t: Throwable) {
+                            if (t.isCoroutineCancellation()) return@run
                             val message = when (t) {
                                 is WatchAccountException ->
                                     Translator.getString(R.string.Hud_Text_ChangeWallet)

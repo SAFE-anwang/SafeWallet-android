@@ -19,6 +19,7 @@ import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.IActivatableTokenAdapter
 import io.horizontalsystems.walletkit.core.IAdapterManager
 import io.horizontalsystems.walletkit.core.TokenActivationError
@@ -107,6 +108,7 @@ fun ActivateTokenScreen(
                             resultEventBus.sendResult(ActivateTokenPage.Result(true))
                             navigation.removeLastOrNull()
                         } catch (t: Throwable) {
+                            if (t.isCoroutineCancellation()) return@run
                             navigation.slideFromBottom(ErrorSheet(ErrorSheet.Input(t.message ?: t.javaClass.simpleName)))
                         }
                     }

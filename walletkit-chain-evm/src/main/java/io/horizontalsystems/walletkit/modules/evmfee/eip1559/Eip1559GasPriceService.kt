@@ -1,6 +1,7 @@
 package io.horizontalsystems.walletkit.modules.evmfee.eip1559
 
 import io.horizontalsystems.walletkit.core.Warning
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.walletkit.modules.evmfee.Bound
 import io.horizontalsystems.walletkit.modules.evmfee.FeeSettingsError
@@ -11,8 +12,10 @@ import io.horizontalsystems.ethereumkit.core.eip1559.Eip1559GasPriceProvider
 import io.horizontalsystems.ethereumkit.core.eip1559.FeeHistory
 import io.horizontalsystems.ethereumkit.models.DefaultBlockParameter
 import io.horizontalsystems.ethereumkit.models.GasPrice
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import java.math.BigDecimal
@@ -28,7 +31,7 @@ class Eip1559GasPriceService(
     private val initialGasPrice: GasPrice.Eip1559? = null
 ) : IEvmGasPriceService() {
 
-    private val coroutineScope = CoroutineScope(Dispatchers.Default)
+    private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val blocksCount: Long = 10
     private val rewardPercentile = listOf(50)
     private val lastNRecommendedBaseFees = 2
@@ -160,12 +163,15 @@ class Eip1559GasPriceService(
                 rewardPercentile,
             ).await()
             handle(feeHistory)
+        } catch (error: CancellationException) {
+            throw error
         } catch (error: Throwable) {
             handle(error)
         }
     }
 
     private fun handle(error: Throwable) {
+        if (error.isCoroutineCancellation()) return
         currentBaseFee = null
         currentPriorityFee = null
         state = DataState.Error(error)

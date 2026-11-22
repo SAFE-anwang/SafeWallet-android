@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.badge
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.entities.CoinValue
 import io.horizontalsystems.walletkit.entities.Currency
 import io.horizontalsystems.walletkit.entities.CurrencyValue
@@ -86,6 +87,7 @@ fun Eip20ApproveConfirmScreen(navigation: HSNavigation) {
                             resultEventBus.sendResult(Eip20ApproveConfirmPage.Result(true))
                             navigation.removeLastOrNull()
                         } catch (t: Throwable) {
+                            if (t.isCoroutineCancellation()) return@run
                             navigation.slideFromBottom(ErrorSheet(
                                 ErrorSheet.Input(t.message ?: t.javaClass.simpleName)
                             ))

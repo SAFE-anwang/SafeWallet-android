@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.confirm.ConfirmTransactionScreen
@@ -97,6 +98,7 @@ private fun TransactionSpeedUpCancelScreen(
                             resultEventBus.sendResult(TransactionSpeedUpCancelPage.Result(true))
                             navigation.removeLastOrNull()
                         } catch (t: Throwable) {
+                            if (t.isCoroutineCancellation()) return@run
                             logger.warning("failed", t)
                             navigation.slideFromBottom(ErrorSheet(
                                 ErrorSheet.Input(t.message ?: t.javaClass.simpleName)

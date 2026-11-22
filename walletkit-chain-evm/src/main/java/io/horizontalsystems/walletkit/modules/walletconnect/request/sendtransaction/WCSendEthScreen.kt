@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.ethereum.CautionViewItem
 import io.horizontalsystems.walletkit.core.shorten
 import io.horizontalsystems.walletkit.modules.evmfee.FeeSettingsInfoSheet
@@ -214,6 +215,7 @@ fun WCSendEthRequestScreen(
 
                                 delay(1200)
                             } catch (t: Throwable) {
+                                if (t.isCoroutineCancellation()) return@run
                                 logger.warning("failed", t)
                                 snackbarActions.showErrorMessage(t.message ?: "Error")
                             }
