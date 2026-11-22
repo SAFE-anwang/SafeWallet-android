@@ -400,6 +400,9 @@ class MarketKitWrapper(
     fun insertCoin(coin: Coin) =
         marketKit.insertCoin(coin)
 
+    fun deleteCoin(coinUid: String) =
+        marketKit.deleteCoin(coinUid)
+
     fun ensureSafeFourUsdt() =
         marketKit.ensureSafeFourUsdt()
 

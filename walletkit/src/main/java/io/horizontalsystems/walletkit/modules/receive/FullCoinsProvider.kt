@@ -1,5 +1,6 @@
 ﻿package io.horizontalsystems.walletkit.modules.receive
 
+import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.isCustom
 import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.walletkit.core.nativeTokenQueries
@@ -60,6 +61,8 @@ class FullCoinsProvider(
             val coinUids = regularTokens.map { it.coin.uid }
             customTokens.map { it.fullCoin } + marketKit.fullCoins(coinUids)
         } else if (isContractAddress(tmpQuery)) {
+            // 合约地址搜索：仅命中已启用 / 已同步可见的代币。
+            // 未推广且非发行钱包的代币不在此处露出；请走「添加代币」链上查询。
             val customFullCoins = customTokens
                 .filter {
                     val type = it.type
@@ -68,6 +71,7 @@ class FullCoinsProvider(
                 .map { it.fullCoin }
 
             customFullCoins + marketKit.tokens(tmpQuery).map { it.fullCoin }
+                .filter { isVisibleSafe4Token(it) }
         } else {
             val customFullCoins = customTokens
                 .filter {
@@ -77,6 +81,7 @@ class FullCoinsProvider(
                 .map { it.fullCoin }
 
             customFullCoins + marketKit.fullCoins(tmpQuery, 100)
+                .filter { isVisibleSafe4Token(it) }
         }
 
         return fullCoins
@@ -99,6 +104,27 @@ class FullCoinsProvider(
                     filtered
                 }
             }
+    }
+
+    /**
+     * SAFE4 SRC20：未设置 logo（未推广）不出现在币种管理搜索中；
+     * 已手动加入余额的除外。可通过「添加代币」合约地址手动加入。
+     */
+    private fun isVisibleSafe4Token(fullCoin: FullCoin): Boolean {
+        val safe4Eip20 = fullCoin.tokens.filter {
+            it.blockchainType == BlockchainType.SafeFour && it.type is TokenType.Eip20
+        }
+        if (safe4Eip20.isEmpty()) return true
+
+        if (activeWallets.any { it.coin.uid == fullCoin.coin.uid }) return true
+
+        val registered = App.appDatabase.customTokenDao().getAll()
+        return safe4Eip20.any { token ->
+            val address = (token.type as TokenType.Eip20).address
+            registered.any {
+                it.address.equals(address, ignoreCase = true) && it.logoURI.isNotBlank()
+            }
+        }
     }
 
     private fun isContractAddress(filter: String) = try {

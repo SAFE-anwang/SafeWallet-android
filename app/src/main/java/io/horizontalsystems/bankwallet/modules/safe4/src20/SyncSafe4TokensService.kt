@@ -1,33 +1,33 @@
 package io.horizontalsystems.bankwallet.modules.safe4.src20
 
-import androidx.compose.runtime.collectAsState
 import android.util.Log
 import com.tencent.mmkv.MMKV
 import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.ISendEthereumAdapter
 import io.horizontalsystems.walletkit.core.customCoinUid
 import io.horizontalsystems.walletkit.core.managers.AdapterManager
 import io.horizontalsystems.walletkit.core.subscribeIO
-import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.modules.safe4.CustomToken
-import io.horizontalsystems.walletkit.modules.safe4.node.NodeInfo
 import io.horizontalsystems.bankwallet.modules.safe4.node.safe3.Safe3TestCoinService
-import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.ethereumkit.core.EthereumKit
 import io.horizontalsystems.ethereumkit.decorations.Constants
 import io.horizontalsystems.marketkit.SafeExtend
-import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Coin
-import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenEntity
 import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
 import io.reactivex.Observable
 import io.reactivex.subjects.PublishSubject
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
+/**
+ * 同步 SAFE4 SRC20 列表到本地。
+ *
+ * 币种管理可见性：
+ * - 仅「已推广」（logoURI 非空）进入币种管理列表 / 可按名称搜索；
+ * - 未设置 logo 的发行代币（含本人发行）不进入币种管理、不可按名称搜索；
+ * - 仍可通过「添加代币」填写合约地址手动加入余额列表。
+ * SRC20 管理页仍展示本人全部发行资产（含未推广）。
+ */
 class SyncSafe4TokensService(
     val srC20Service: SRC20Service,
     val evmKit: EthereumKit
@@ -37,8 +37,12 @@ class SyncSafe4TokensService(
     private val customTokenSubject = PublishSubject.create<List<CustomToken>?>()
     val customTokenObservable: Observable<List<CustomToken>?> get() = customTokenSubject
 
+    private val myAddress: String
+        get() = evmKit.receiveAddress.hex.lowercase()
+
     fun getCache() {
-        cache = App.appDatabase.customTokenDao().getAll().filter { it.creator.lowercase() == evmKit.receiveAddress.hex }
+        cache = App.appDatabase.customTokenDao().getAll()
+            .filter { it.creator.equals(myAddress, ignoreCase = true) }
         cache?.let {
             customTokenSubject.onNext(it)
         }
@@ -48,86 +52,123 @@ class SyncSafe4TokensService(
         val service = Safe3TestCoinService()
         service.getToken()
             .map { tokens ->
-                tokens.forEach {
-                    saveLogo(it)
-                }
+                tokens.forEach { saveLogo(it) }
                 MMKV.defaultMMKV()?.putBoolean("DeleteDeployCoinPrice", true)
                 (App.adapterManager as AdapterManager).preloadAdapters()
-                // 保存已推广资产
-                tokens.filter { it.creator.lowercase() != evmKit.receiveAddress.hex }
-                    .forEach { tokenInfo ->
-                        if (tokenInfo.logoURI != null && tokenInfo.logoURI.isNotBlank()) {
-                            App.appDatabase.customTokenDao().insert(tokenInfo.copy(address = tokenInfo.address.lowercase()))
-                        }
-                    }
-                val filter = tokens.filter { it.creator.lowercase() == evmKit.receiveAddress.hex }
-                Constants.deployContracts = filter.map { it.address.lowercase() }
-                val address = filter.map { it.address.lowercase() }
-                // 删除已经不存在的资产
-                cache?.let {
-                    it.forEach {
-                        if (!address.contains(it.address)) {
-                            App.appDatabase.customTokenDao().delete(it.address)
-                        }
+
+                val normalized = tokens.map { it.copy(address = it.address.lowercase()) }
+                val mine = normalized.filter { it.creator.equals(myAddress, ignoreCase = true) }
+                val promoted = normalized.filter { isPromoted(it) }
+                val unpromoted = normalized.filter { !isPromoted(it) }
+
+                // 未推广：移出币种管理（marketKit）；已手动启用的保留元数据
+                unpromoted.forEach { removeFromCoinManager(it) }
+
+                // 已推广写入本地注册表（供搜索可见性判断）
+                promoted.forEach { tokenInfo ->
+                    App.appDatabase.customTokenDao().insert(tokenInfo)
+                }
+
+                Constants.deployContracts = mine.map { it.address.lowercase() }
+                val mineAddresses = mine.map { it.address.lowercase() }.toSet()
+
+                // 删除本钱包已不再存在的发行资产
+                cache?.forEach { cached ->
+                    if (cached.address.lowercase() !in mineAddresses) {
+                        App.appDatabase.customTokenDao().delete(cached.address)
+                        removeFromMarketKit(cached.address)
                     }
                 }
-                // 更新资产LOGO
-                filter.forEach {
+
+                // 更新本钱包发行资产 LOGO
+                mine.forEach {
                     if (it.logoURI.isNotEmpty()) {
                         App.appDatabase.customTokenDao().updateLogo(it.logoURI, it.address)
                     }
                 }
-                val result = filter.map { token ->
+
+                val enrichedMine = mine.map { token ->
                     val cacheToken = getCacheToken(token.address)
                     if (cacheToken == null || cacheToken.version.isNullOrEmpty()) {
                         val version = srC20Service.getVersion(token.address, token.chainId)
-                        if (version != null) {
-                            token.copy(version = version)
-                        } else {
-                            token
-                        }
+                        if (version != null) token.copy(version = version) else token
                     } else {
                         cacheToken
                     }
                 }
-                result
+
+                SyncResult(enrichedMine, promoted)
             }
-            .subscribeIO({
-                App.appDatabase.customTokenDao().insert(it)
-                customTokenSubject.onNext(it)
-                it.forEach {
-                    addToken(it)
-                }
+            .subscribeIO({ result ->
+                // SRC20 管理：保留本人全部发行记录（含未推广）
+                App.appDatabase.customTokenDao().insert(result.mine)
+                customTokenSubject.onNext(result.mine)
+
+                // 币种管理：仅已推广可搜可见
+                result.promoted.forEach { addToken(it) }
             }) {
                 Log.d("DeployList", "error=$it")
             }?.let {
-
             }
     }
 
     fun addToken(tokenInfo: CustomToken) {
-        val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(tokenInfo.address.lowercase()))
-        val coin = Coin(tokenQuery.customCoinUid, tokenInfo.name, tokenInfo.symbol, tokenInfo.decimals.toInt(), tokenInfo.symbol, "")
-        val token = Token(
-            coin = coin,
-            blockchain = Blockchain(BlockchainType.SafeFour, tokenInfo.name, tokenInfo.address),
-            type = tokenQuery.tokenType,
-            decimals = tokenInfo.decimals.toInt()
+        val address = tokenInfo.address.lowercase()
+        val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(address))
+        val coin = Coin(
+            tokenQuery.customCoinUid,
+            tokenInfo.name,
+            tokenInfo.symbol,
+            tokenInfo.decimals.toInt(),
+            tokenInfo.symbol,
+            ""
         )
-        val account = App.accountManager.activeAccount ?: return
-        val wallet = Wallet(token, account)
-        App.marketKit.removeTokenEntity("safe4-coin", tokenInfo.address)
+        App.marketKit.removeTokenEntity(tokenQuery.customCoinUid, address)
         App.marketKit.insertCoin(coin)
         App.marketKit.insertTokenEntity(
-            TokenEntity(tokenQuery.customCoinUid, "safe4-coin", "eip20", tokenInfo.decimals.toInt(), tokenInfo.address)
+            TokenEntity(
+                tokenQuery.customCoinUid,
+                "safe4-coin",
+                "eip20",
+                tokenInfo.decimals.toInt(),
+                address
+            )
         )
-//        App.walletManager.save(listOf(wallet))
+    }
+
+    /** 是否已推广：有 logoURI 即视为已推广 */
+    private fun isPromoted(token: CustomToken): Boolean =
+        !token.logoURI.isNullOrBlank()
+
+    private fun removeFromCoinManager(tokenInfo: CustomToken) {
+        val address = tokenInfo.address.lowercase()
+        val manuallyEnabled = App.walletManager.activeWallets.any { wallet ->
+            val type = wallet.token.type
+            type is TokenType.Eip20 &&
+                type.address.equals(address, ignoreCase = true) &&
+                wallet.token.blockchainType == BlockchainType.SafeFour
+        }
+        if (!manuallyEnabled) {
+            removeFromMarketKit(address)
+        }
+        // 未推广他人资产不进注册表；本人发行仍由后续 insert(mine) 写入，供 SRC20 管理使用
+        if (!tokenInfo.creator.equals(myAddress, ignoreCase = true)) {
+            App.appDatabase.customTokenDao().delete(address)
+        }
+    }
+
+    private fun removeFromMarketKit(address: String) {
+        val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(address.lowercase()))
+        // 历史代码曾用错误的 coinUid("safe4-coin") 删除，这里两种都删一次
+        App.marketKit.removeTokenEntity(tokenQuery.customCoinUid, address.lowercase())
+        App.marketKit.removeTokenEntity("safe4-coin", address.lowercase())
+        App.marketKit.deleteCoin(tokenQuery.customCoinUid)
     }
 
     private fun saveLogo(tokenInfo: CustomToken) {
         val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(tokenInfo.address.lowercase()))
         SafeExtend.deployCoinHash[tokenQuery.customCoinUid] = tokenInfo.name
-        if (tokenInfo.logoURI != null && tokenInfo.logoURI.isNotBlank()) {
+        if (!tokenInfo.logoURI.isNullOrBlank()) {
             MMKV.defaultMMKV()?.putString(tokenQuery.customCoinUid.lowercase(), tokenInfo.logoURI)
         }
         if (MMKV.defaultMMKV()?.getBoolean("DeleteDeployCoinPrice", false) == false) {
@@ -136,7 +177,12 @@ class SyncSafe4TokensService(
     }
 
     private fun getCacheToken(address: String): CustomToken? {
-        if (cache.isNullOrEmpty())  return null
-        return cache?.find { it.address == address }
+        if (cache.isNullOrEmpty()) return null
+        return cache?.find { it.address.equals(address, ignoreCase = true) }
     }
+
+    private data class SyncResult(
+        val mine: List<CustomToken>,
+        val promoted: List<CustomToken>,
+    )
 }
