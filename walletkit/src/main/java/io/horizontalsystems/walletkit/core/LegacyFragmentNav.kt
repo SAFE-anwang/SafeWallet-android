@@ -11,6 +11,18 @@ import kotlinx.parcelize.Parcelize
 object LegacyFragmentNav {
     @IdRes
     var termsFragmentId: Int = 0
+
+    /** EVM 浏览器 / 交易数据源设置 */
+    @IdRes
+    var transactionSourceSettingFragmentId: Int = 0
+
+    /** 合约授权管理（Revoke） */
+    @IdRes
+    var dappRevokeFragmentId: Int = 0
+
+    /** 身份钱包(HD) 助记词恢复 */
+    @IdRes
+    var restoreMnemonicFragmentHdId: Int = 0
 }
 
 @Parcelize

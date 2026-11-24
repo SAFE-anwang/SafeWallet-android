@@ -8,12 +8,13 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.asLiveData
 import androidx.lifecycle.viewModelScope
+import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
+import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.walletkit.core.description
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.modules.market.ImageSource
-import io.horizontalsystems.marketkit.models.Blockchain
 import kotlinx.coroutines.launch
 
 class RestoreBlockchainsViewModel(
@@ -51,15 +52,26 @@ class RestoreBlockchainsViewModel(
 
     private fun viewItem(
         item: RestoreBlockchainsService.Item,
-    ) = CoinViewItem(
-        item = item.blockchain,
-        imageSource = ImageSource.Remote(item.blockchain.type.imageUrl, R.drawable.ic_platform_placeholder_32),
-        title = item.blockchain.name,
-        subtitle = item.blockchain.description,
-        enabled = item.enabled,
-        hasSettings = item.hasSettings,
-        hasInfo = false
-    )
+    ): CoinViewItem<Blockchain> {
+        // SAFE / SAFE4 无 CDN 图标，使用本地 safe.png（与 safewallet3 一致）
+        val imageSource = if (item.blockchain.uid.isSafeCoin()) {
+            ImageSource.Local(R.drawable.safe)
+        } else {
+            ImageSource.Remote(
+                item.blockchain.type.imageUrl,
+                R.drawable.ic_platform_placeholder_32
+            )
+        }
+        return CoinViewItem(
+            item = item.blockchain,
+            imageSource = imageSource,
+            title = item.blockchain.name,
+            subtitle = item.blockchain.description,
+            enabled = item.enabled,
+            hasSettings = item.hasSettings,
+            hasInfo = false
+        )
+    }
 
     fun enable(blockchain: Blockchain) {
         service.enable(blockchain)

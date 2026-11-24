@@ -32,6 +32,7 @@ import io.horizontalsystems.walletkit.chain.thorchain.ThorchainChainPlugin
 import io.horizontalsystems.walletkit.chain.ton.TonChainPlugin
 import io.horizontalsystems.walletkit.chain.zcash.ZcashChainPlugin
 import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.LegacyFragmentNav
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.ILocalStorage
 import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
@@ -51,9 +52,15 @@ class MainApp : App() {
         // Must run before any MMKV.defaultMMKV() / mmkvWithID() usage (e.g. MainActivity, NFT cache).
         MMKV.initialize(this)
         super.onCreate()
+        LegacyFragmentNav.termsFragmentId = R.id.termsFragment
+        LegacyFragmentNav.transactionSourceSettingFragmentId = R.id.transactionSourceSettingFragment
+        LegacyFragmentNav.dappRevokeFragmentId = R.id.dappRevokeFragment
+        LegacyFragmentNav.restoreMnemonicFragmentHdId = R.id.restoreMnemonicFragmentHd
         registerSafe4TabContent()
         registerSafe4TestNetSwitchHooks()
-        AppBankWalletServices.safeProvider = SafeProvider(bankConfig.safe4Api)
+        // 跨链 gate API 在 safewallet.anwang.com（与 safewallet3 一致），勿用 safe4Api
+        AppBankWalletServices.safeProvider = SafeProvider(SAFE_GATE_BASE_URL)
+        SafeInfoManager.startNet()
         AppBankWalletServices.nftAdapterManager = NftAdapterManager(
             walletManager,
             evmBlockchainManager,
@@ -87,8 +94,8 @@ class MainApp : App() {
             SRCLockManager.cancelSync()
         }
         Safe4TestNetController.onAfterSwitch = {
-            // SafeProvider was constructed with the previous network's API base URL.
-            AppBankWalletServices.safeProvider = SafeProvider(bankConfig.safe4Api)
+            // 主网/测试网切换后按 netType 重新拉取 gate 配置
+            AppBankWalletServices.safeProvider = SafeProvider(SAFE_GATE_BASE_URL)
             SafeInfoManager.startNet()
             LockRecordManager.switchNetwork()
             SRCLockManager.syncLockInfo()
@@ -96,6 +103,11 @@ class MainApp : App() {
             Safe4NftAssetsService.resetCaches()
             runCatching { AppBankWalletServices.nftAdapterManager.refresh() }
         }
+    }
+
+    companion object {
+        /** SafeInfo / USDT 跨链开关接口基址（非 safe4 节点 API） */
+        const val SAFE_GATE_BASE_URL = "https://safewallet.anwang.com/"
     }
 
     override fun createAppConfigProvider(localStorage: ILocalStorage): IAppConfigProvider =

@@ -38,6 +38,8 @@ data class RestoreAccountPage(val input: ManageAccountsModule.Input) : HSPage(sc
                     )
                 )
             },
+            isAnBaoWallet = input.isAnBaoWallet,
+            isSafe3Wallet = input.isSafe3Wallet,
             onBackClick = { navigation.removeLastOrNull() },
         )
     }

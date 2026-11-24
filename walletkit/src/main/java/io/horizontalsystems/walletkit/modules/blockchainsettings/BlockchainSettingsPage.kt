@@ -1,6 +1,5 @@
 package io.horizontalsystems.walletkit.modules.blockchainsettings
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,13 +11,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.rememberAsyncImagePainter
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
@@ -28,6 +24,7 @@ import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.CellUniversalLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
 import io.horizontalsystems.walletkit.ui.compose.components.HsSwitch
 import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
@@ -160,16 +157,14 @@ private fun BlockchainSettingCell(
     RowUniversal(
         onClick = onClick
     ) {
-        Image(
+        // SAFE / SAFE4 无 CDN 图标，走本地 ic_safe_20（与 safewallet3 CoinImageSafe 一致）
+        CoinImageSafe(
+            uid = item.blockchainItem.blockchain.uid,
+            iconUrl = item.imageUrl,
+            placeholder = R.drawable.ic_platform_placeholder_32,
             modifier = Modifier
                 .padding(horizontal = 16.dp)
-                .size(32.dp)
-                .clip(RoundedCornerShape(8.dp)),
-            painter = rememberAsyncImagePainter(
-                model = item.imageUrl,
-                error = painterResource(R.drawable.ic_platform_placeholder_32)
-            ),
-            contentDescription = null,
+                .size(32.dp),
         )
         Column(modifier = Modifier.weight(1f)) {
             body_leah(text = item.title)

@@ -3141,9 +3141,12 @@
 
 
     <string name="TransactionSourceSettings_Title">EVM Browser Settings</string>
-    <string name="TransactionSource_Etherscan">EtherScan Direct Connection</string>
     <string name="TransactionSource_Chainstack">Chainstack</string>
+    <string name="TransactionSource_Etherscan">EtherScan</string>
     <string name="TransactionSource_Proxy">Proxy</string>
+    <string name="Revoke_Connect_Methods">Only the following two connection methods are supported:</string>
+    <string name="Revoke_Browser_Wallet">Browser Wallet</string>
+    <string name="Revoke_WalletConnect">WalletConnect</string>
 
     <!-- SAFE NFT (SRC721) — aligned with safewallet3 -->
     <string name="Balance_TabAssets">Assets</string>

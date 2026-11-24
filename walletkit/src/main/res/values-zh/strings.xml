@@ -2519,8 +2519,12 @@
     <string name="Privacy_BulletedText4">没有用户帐户或数据库存放其他地方的用户数据。</string>
 
     <string name="TransactionSourceSettings_Title">EVM 浏览器设置</string>
-    <string name="TransactionSource_Etherscan">EtherScan直连</string>
+    <string name="TransactionSource_Chainstack">Chainstack</string>
+    <string name="TransactionSource_Etherscan">EtherScan</string>
     <string name="TransactionSource_Proxy">代理</string>
+    <string name="Revoke_Connect_Methods">仅支持以下两种方法连接：</string>
+    <string name="Revoke_Browser_Wallet">Browser Wallet</string>
+    <string name="Revoke_WalletConnect">WalletConnect</string>
     <string name="CoinPage_Buy">购买</string>
     <string name="CoinPage_Sell">出售</string>
     <string name="MoneroNodeSettings_AutoSelectDescription">自动使用最快的节点</string>

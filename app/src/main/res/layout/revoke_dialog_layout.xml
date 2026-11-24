@@ -26,7 +26,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:textSize="16dp"
-            android:text="仅支持以下两种方法连接："/>
+            android:text="@string/Revoke_Connect_Methods"/>
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -41,7 +41,7 @@
                 android:layout_height="wrap_content"
                 android:layout_width="wrap_content"
                 android:layout_marginLeft="16dp"
-                android:text="Browser Wallet"
+                android:text="@string/Revoke_Browser_Wallet"
                 />
         </LinearLayout>
         <LinearLayout
@@ -58,7 +58,7 @@
                 android:layout_height="wrap_content"
                 android:layout_width="wrap_content"
                 android:layout_marginLeft="16dp"
-                android:text="WalletConnect"
+                android:text="@string/Revoke_WalletConnect"
                 />
         </LinearLayout>
     </LinearLayout>

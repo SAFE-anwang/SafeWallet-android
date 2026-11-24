@@ -2,6 +2,7 @@
 
 import android.content.Context
 import android.content.Intent
+import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
@@ -30,16 +31,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.findNavController
 import io.horizontalsystems.walletkit.BuildConfig
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.LegacyFragmentNav
 import io.horizontalsystems.walletkit.core.managers.RateAppManager
 import io.horizontalsystems.walletkit.core.providers.Translator
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.StatPremiumTrigger
@@ -82,6 +87,7 @@ import io.horizontalsystems.walletkit.ui.compose.components.caption_grey
 import io.horizontalsystems.walletkit.ui.compose.components.subhead1_grey
 import io.horizontalsystems.walletkit.ui.helpers.LinkHelper
 import io.horizontalsystems.dapp.core.DAppManager
+import io.horizontalsystems.marketkit.models.BlockchainType
 
 @Composable
 fun SettingsScreen(
@@ -121,6 +127,8 @@ private fun SettingSections(
 ) {
     val uiState = viewModel.uiState
     val context = LocalContext.current
+    val view = LocalView.current
+    val fragmentNavController = remember(view) { view.findNavController() }
     val isFDroidBuild = io.horizontalsystems.walletkit.core.App.appConfigProvider.fdroidBuild
 
     val banners = buildList<@Composable () -> Unit> {
@@ -175,6 +183,44 @@ private fun SettingSections(
                         page = StatPage.Settings,
                         event = StatEvent.Open(StatPage.BlockchainSettings)
                     )
+                }
+            )
+        }, {
+            HsSettingCell(
+                R.string.TransactionSourceSettings_Title,
+                R.drawable.ic_blocks_20,
+                onClick = {
+                    val dest = LegacyFragmentNav.transactionSourceSettingFragmentId
+                    check(dest != 0) {
+                        "LegacyFragmentNav.transactionSourceSettingFragmentId must be set by the app"
+                    }
+                    fragmentNavController.slideFromRight(dest)
+                }
+            )
+        }, {
+            HsSettingCell(
+                R.string.Revoke_Manager,
+                R.drawable.ic_blocks_20,
+                onClick = {
+                    if (App.accountManager.activeAccount == null) return@HsSettingCell
+                    // walletkit 不依赖 chain-evm，用已启用币种判断是否可打开授权管理
+                    val hasBnbOrEth = App.walletManager.activeWallets.any {
+                        it.token.blockchainType == BlockchainType.BinanceSmartChain ||
+                            it.token.blockchainType == BlockchainType.Ethereum
+                    }
+                    if (hasBnbOrEth) {
+                        val dest = LegacyFragmentNav.dappRevokeFragmentId
+                        check(dest != 0) {
+                            "LegacyFragmentNav.dappRevokeFragmentId must be set by the app"
+                        }
+                        fragmentNavController.slideFromRight(dest)
+                    } else {
+                        Toast.makeText(
+                            context,
+                            Translator.getString(R.string.Safe4_Wallet_Tips, "BNB"),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }
             )
         }, {

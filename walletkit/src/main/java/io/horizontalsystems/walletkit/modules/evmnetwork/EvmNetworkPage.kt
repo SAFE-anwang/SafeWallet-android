@@ -1,6 +1,5 @@
 ﻿package io.horizontalsystems.walletkit.modules.evmnetwork
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -35,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.rememberAsyncImagePainter
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.core.stats.StatEvent
@@ -48,6 +46,7 @@ import io.horizontalsystems.walletkit.modules.evmnetwork.addrpc.AddRpcScreen
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.modules.walletconnect.list.ui.getShape
+import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
 import io.horizontalsystems.walletkit.modules.walletconnect.list.ui.showDivider
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.uiv3.components.ConcealOnScroll
@@ -113,16 +112,13 @@ private fun EvmNetworkScreen(
             AppBar(
                 title = viewModel.title,
                 navigationIcon = {
-                    Image(
-                        painter = rememberAsyncImagePainter(
-                            model = viewModel.blockchain.type.imageUrl,
-                            error = painterResource(R.drawable.ic_platform_placeholder_32)
-                        ),
-                        contentDescription = null,
+                    CoinImageSafe(
+                        uid = viewModel.blockchain.uid,
+                        iconUrl = viewModel.blockchain.type.imageUrl,
+                        placeholder = R.drawable.ic_platform_placeholder_32,
                         modifier = Modifier
                             .padding(start = 14.dp)
-                            .size(24.dp)
-                            .clip(RoundedCornerShape(8.dp))
+                            .size(24.dp),
                     )
                 },
                 menuItems = listOf(

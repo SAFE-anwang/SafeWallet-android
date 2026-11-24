@@ -230,6 +230,9 @@ val BlockchainType.restoreSettingTypes: List<RestoreSettingType>
 private val blockchainOrderMap: Map<BlockchainType, Int> by lazy {
     val map = mutableMapOf<BlockchainType, Int>()
     listOf(
+        // 与 safewallet3 一致：SAFE / SAFE3 排在最前
+        BlockchainType.SafeFour,
+        BlockchainType.Safe,
         BlockchainType.Bitcoin,
         BlockchainType.Ethereum,
         BlockchainType.Monero,

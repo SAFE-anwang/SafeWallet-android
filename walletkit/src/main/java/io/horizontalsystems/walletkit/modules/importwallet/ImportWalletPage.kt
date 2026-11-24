@@ -46,9 +46,9 @@ import io.horizontalsystems.walletkit.modules.createaccount.WalletType
 import io.horizontalsystems.walletkit.modules.manageaccounts.ManageAccountsModule
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
-import io.horizontalsystems.walletkit.modules.restoreaccount.RestoreAccountPage
 import io.horizontalsystems.walletkit.modules.restoreaccount.RestoreFromPasskeyPage
 import io.horizontalsystems.walletkit.modules.restoreaccount.RestoreFromPrivateKeyPage
+import io.horizontalsystems.walletkit.modules.restoreaccount.SelectWalletTypePage
 import io.horizontalsystems.walletkit.modules.restorelocal.RestoreLocalPage
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
@@ -152,8 +152,11 @@ private fun ImportWalletScreen(
                     subtitle = stringResource(R.string.ImportWallet_RecoveryPhrase_Description).hs,
                     borderTop = false
                 ) {
+                    // 与 safewallet3 一致：先选钱包类型，再进入助记词导入
                     navigation.navigateWithTermsAccepted(
-                        screen = RestoreAccountPage(ManageAccountsModule.Input(popUpToInclusiveId, inclusive)),
+                        screen = SelectWalletTypePage(
+                            ManageAccountsModule.Input(popUpToInclusiveId, inclusive)
+                        ),
                         navigationType = NavigationType.SlideFromRight,
                         statPageFrom = StatPage.ImportWallet,
                         statPageTo = StatPage.ImportWalletFromKey
