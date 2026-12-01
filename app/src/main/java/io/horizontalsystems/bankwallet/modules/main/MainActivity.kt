@@ -31,17 +31,13 @@ import io.horizontalsystems.bankwallet.core.KeystoreAuthLogger
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.BaseActivity
 import io.horizontalsystems.walletkit.core.slideFromBottom
-import io.horizontalsystems.walletkit.core.slideFromBottomForResult
 import io.horizontalsystems.walletkit.hideKeyboard
-import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.keystore.KeyStoreActivity
 import io.horizontalsystems.walletkit.modules.main.MainActivityViewModel
 import io.horizontalsystems.walletkit.modules.main.MainModule
 import io.horizontalsystems.walletkit.modules.main.MainScreenValidationError
 import io.horizontalsystems.walletkit.modules.pin.ui.PinUnlock
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.bankwallet.modules.intro.IntroActivity
-import io.horizontalsystems.bankwallet.modules.tonconnect.TonConnectNewFragment
 import io.horizontalsystems.dapp.core.HSDAppEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,34 +115,14 @@ class MainActivity : BaseActivity() {
             }
         }
 
+        // When DAppBrowse is open it covers MainFragment, so Nav3.HandleWcEvent (Compose) is
+        // paused and would only show the confirm sheet after returning to the home tab. Open the
+        // Fragment dialog from the Activity instead so it stacks above the WebView immediately.
         viewModel.wcEvent.observe(this) { wcEvent ->
-            if (wcEvent != null) {
-                when (wcEvent) {
-                    is HSDAppEvent.SessionRequest -> {
-                        navController.slideFromBottom(R.id.wcRequestFragment)
-                    }
-
-                    is HSDAppEvent.SessionProposal -> {
-                        if (!MainModule.isOpenDapp) {
-                            navController.slideFromBottom(R.id.wcSessionBottomSheetDialog)
-                        }
-                    }
-
-                    is HSDAppEvent.Error -> {
-                        navHost.view?.let {
-                            HudHelper.showErrorMessage(it, wcEvent.throwable.message ?: "Error")
-                        }
-                    }
-
-                    is HSDAppEvent.SessionSettled -> {
-                        navHost.view?.let {
-                            HudHelper.showSuccessMessage(it, getString(R.string.Hud_Text_Connected))
-                        }
-                    }
-
-                    else -> {}
+            if (wcEvent is HSDAppEvent.SessionRequest && MainModule.isOpenDapp) {
+                if (navController.currentDestination?.id != R.id.wcRequestFragment) {
+                    navController.slideFromBottom(R.id.wcRequestFragment)
                 }
-
                 viewModel.onWcEventHandled()
             }
         }

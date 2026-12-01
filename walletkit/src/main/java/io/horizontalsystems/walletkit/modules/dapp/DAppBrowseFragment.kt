@@ -134,7 +134,8 @@ class DAppBrowseFragment: BaseFragment(){
                             viewModel?.connect()
                         }
                         is SignEvent.SessionRequest -> {
-//                            findNavController().slideFromBottom(R.id.wcRequestFragment,)
+                            // Handled by MainActivity while isOpenDapp so the confirm dialog
+                            // stacks above this WebView (MainFragment Compose is paused here).
                         }
 
                         is SignEvent.Disconnect -> {
