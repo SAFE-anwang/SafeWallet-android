@@ -143,7 +143,9 @@ private fun DAppGroupedList(
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 12.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(ComposeAppTheme.colors.lawrence)
+            .background(ComposeAppTheme.colors.lawrence),
+        // Main bottom NavigationBar is 56.dp and overlays Market content; keep last row clear.
+        contentPadding = PaddingValues(bottom = 72.dp)
     ) {
         grouped.keys.forEach { section ->
             item(key = "header_$section") {
@@ -178,10 +180,6 @@ private fun DAppGroupedList(
                     )
                 }
             }
-        }
-
-        item(key = "footer_spacer") {
-            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }

@@ -1,5 +1,6 @@
 package io.horizontalsystems.walletkit.modules.dapp.service
 
+import android.util.Log
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import io.horizontalsystems.walletkit.core.App
@@ -21,10 +22,12 @@ class DAppService(
 ): Clearable {
 
     companion object {
+        private const val TAG = "DAppService"
         private const val ALLOWED_SUBTYPE = "DEX"
+        private const val SAFE4_SUBTYPE = "SAFE DApp"
     }
 
-    /** Market 列表只展示 subType=DEX，丢掉接口脏数据（TEST/T/null 等）。 */
+    /** HTTP / defaults: keep DEX only. Chain SAFE DApps are merged separately. */
     private fun onlyDex(items: List<DAppItem>): List<DAppItem> =
         items.filter { it.subType.equals(ALLOWED_SUBTYPE, ignoreCase = true) }
 
@@ -41,13 +44,19 @@ class DAppService(
 
     private var filterDAppType = FilterDAppType.ALL
 
+    /**
+     * After chain switch or Safe4 manage sync, reload market list so SAFE-tab items
+     * match the current network.
+     */
     private val chainChangeListener: () -> Unit = {
         syncData()
     }
 
     init {
         // Seed so filter tabs work before HTTP finishes
-        allDAppList.addAll(getDefaultRecommends())
+        synchronized(allDAppList) {
+            allDAppList.addAll(getDefaultRecommends())
+        }
         setFilterType(FilterDAppType.ALL)
 
         if (safe4DAppService != null) {
@@ -67,17 +76,75 @@ class DAppService(
                 }
             }
             .subscribeIO({
-                allDAppList.clear()
-                allDAppList.addAll(onlyDex(it))
+                synchronized(allDAppList) {
+                    allDAppList.clear()
+                    allDAppList.addAll(onlyDex(it))
+                    mergeChainDApps()
+                }
                 setFilterType(filterDAppType)
             }, {
-                allDAppList.clear()
-                allDAppList.addAll(getDefaultRecommends())
+                synchronized(allDAppList) {
+                    allDAppList.clear()
+                    allDAppList.addAll(getDefaultRecommends())
+                    mergeChainDApps()
+                }
                 setFilterType(filterDAppType)
             })
             .let {
                 dAppDataDisposable = it
             }
+    }
+
+    /**
+     * Merge on-chain Safe4 DApps into the market list.
+     *
+     * Only promoted DApps (on-chain logo uploaded) appear in Market > Dapp.
+     * Unpromoted ones stay in SAFE4 专区 manage only.
+     *
+     * Must run after API/default items are loaded; call on an IO scheduler.
+     */
+    private fun mergeChainDApps() {
+        val safe4Service = safe4DAppService ?: return
+        try {
+            val chainDApps = safe4Service.fetchAllChainDApps()
+            Log.d(TAG, "mergeChainDApps: chain returned ${chainDApps.size} dApps")
+
+            val existingKeys = allDAppList.map { "${it.name}|${it.dlink}" }.toSet()
+            val chainItems = chainDApps.mapNotNull { info ->
+                val key = "${info.name}|${info.runUrl}"
+                if (key in existingKeys) return@mapNotNull null
+
+                val id = info.id.toString()
+                val hasLogo = try {
+                    safe4Service.fetchAndCacheLogo(id) != null
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to check logo for DApp $id", e)
+                    false
+                }
+                if (!hasLogo) {
+                    Log.d(TAG, "mergeChainDApps: skip unpromoted id=$id name=${info.name}")
+                    return@mapNotNull null
+                }
+                DAppItem(
+                    type = "SAFE",
+                    subType = SAFE4_SUBTYPE,
+                    name = info.name ?: "",
+                    desc = info.description ?: "",
+                    descEN = info.description ?: "",
+                    icon = info.gitUrl ?: "",
+                    dlink = info.runUrl ?: "",
+                    md5Code = null,
+                    keywords = info.keyword,
+                    chainId = id
+                )
+            }
+            if (chainItems.isNotEmpty()) {
+                allDAppList.addAll(chainItems)
+                Log.d(TAG, "mergeChainDApps: added ${chainItems.size}, total=${allDAppList.size}")
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to fetch chain DApps", e)
+        }
     }
 
     fun getChainDAppLogoPath(chainId: String): String? {
@@ -127,8 +194,48 @@ class DAppService(
     fun search(name: String) {
         service.getListByName(name)
             .doOnSubscribe { searchItemsObservable.onNext(DataState.Loading) }
-            .subscribeIO({
-                searchItemsObservable.onNext(DataState.Success(onlyDex(it)))
+            .subscribeIO({ apiItems ->
+                val merged = onlyDex(apiItems).toMutableList()
+                // Include promoted on-chain SAFE DApps that match the query
+                val q = name.trim()
+                if (q.isNotEmpty() && safe4DAppService != null) {
+                    try {
+                        val existing = merged.map { "${it.name}|${it.dlink}" }.toSet()
+                        safe4DAppService.fetchAllChainDApps().forEach { info ->
+                            val n = info.name.orEmpty()
+                            val url = info.runUrl.orEmpty()
+                            if (!n.contains(q, ignoreCase = true) && !url.contains(q, ignoreCase = true)) {
+                                return@forEach
+                            }
+                            val id = info.id.toString()
+                            val key = "$n|$url"
+                            if (key in existing) return@forEach
+                            val hasLogo = try {
+                                safe4DAppService.fetchAndCacheLogo(id) != null
+                            } catch (_: Exception) {
+                                false
+                            }
+                            if (!hasLogo) return@forEach
+                            merged.add(
+                                DAppItem(
+                                    type = "SAFE",
+                                    subType = SAFE4_SUBTYPE,
+                                    name = n,
+                                    desc = info.description ?: "",
+                                    descEN = info.description ?: "",
+                                    icon = info.gitUrl ?: "",
+                                    dlink = url,
+                                    md5Code = null,
+                                    keywords = info.keyword,
+                                    chainId = id
+                                )
+                            )
+                        }
+                    } catch (e: Exception) {
+                        Log.e(TAG, "search merge chain DApps failed", e)
+                    }
+                }
+                searchItemsObservable.onNext(DataState.Success(merged))
             }, {
                 searchItemsObservable.onNext(DataState.Error(it))
             })
