@@ -3,6 +3,7 @@
 import io.horizontalsystems.walletkit.core.Clearable
 import io.horizontalsystems.walletkit.core.collectSafely
 import io.horizontalsystems.walletkit.core.eligibleTokens
+import io.horizontalsystems.walletkit.core.isCustom
 import io.horizontalsystems.walletkit.core.isDefault
 import io.horizontalsystems.walletkit.core.isNative
 import io.horizontalsystems.walletkit.core.managers.RestoreSettings
@@ -128,7 +129,7 @@ class ManageWalletsService(
         ) {
             eligibleTokens.filter { isEnabled(it) || it.type.isDefault }
         } else {
-            eligibleTokens.filter { isEnabled(it) || it.type.isNative }
+            eligibleTokens.filter { isEnabled(it) || it.type.isNative || it.type.isCustom }
         }
 
         return tokens.map { getItemForToken(it) }

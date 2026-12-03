@@ -1,6 +1,16 @@
 ﻿package io.horizontalsystems.walletkit.modules.receive
 
+import io.horizontalsystems.marketkit.models.Blockchain
+import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.marketkit.models.Coin
+import io.horizontalsystems.marketkit.models.FullCoin
+import io.horizontalsystems.marketkit.models.Token
+import io.horizontalsystems.marketkit.models.TokenQuery
+import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.EvmKitAccess
+import io.horizontalsystems.walletkit.core.address.EvmAddressValidator
+import io.horizontalsystems.walletkit.core.customCoinUid
 import io.horizontalsystems.walletkit.core.isCustom
 import io.horizontalsystems.walletkit.core.managers.MarketKitWrapper
 import io.horizontalsystems.walletkit.core.nativeTokenQueries
@@ -9,11 +19,7 @@ import io.horizontalsystems.walletkit.core.supportedCoinManager
 import io.horizontalsystems.walletkit.core.supports
 import io.horizontalsystems.walletkit.entities.Account
 import io.horizontalsystems.walletkit.entities.Wallet
-import io.horizontalsystems.walletkit.core.address.EvmAddressValidator
-import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.marketkit.models.FullCoin
-import io.horizontalsystems.marketkit.models.Token
-import io.horizontalsystems.marketkit.models.TokenType
+import io.horizontalsystems.walletkit.modules.safe4.CustomToken
 
 class FullCoinsProvider(
     private val marketKit: MarketKitWrapper,
@@ -45,7 +51,37 @@ class FullCoinsProvider(
             .flatten()
         val supportedNativeTokens = marketKit.tokens(tokenQueries)
         val activeTokens = activeWallets.map { it.token }
-        predefinedTokens = activeTokens + supportedNativeTokens
+        val activeUids = activeTokens.map { it.coin.uid }
+        // own issued SRC20 + promoted (logo) SRC20 in coin manager.
+        val receiveAddress = EvmKitAccess
+            .getReceiveAddressHex(activeAccount, BlockchainType.SafeFour)
+            ?.lowercase()
+        val deployToken = App.appDatabase.customTokenDao().getAll()
+            .filter {
+                val creator = it.creator.lowercase()
+                creator == receiveAddress ||
+                    (creator != receiveAddress && it.logoURI.isNotBlank())
+            }
+            .map { getToken(it) }
+            .filter { it.coin.uid !in activeUids }
+        predefinedTokens = activeTokens + supportedNativeTokens + deployToken
+    }
+
+    private fun getToken(tokenInfo: CustomToken): Token {
+        val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(tokenInfo.address.lowercase()))
+        val coin = Coin(
+            tokenQuery.customCoinUid,
+            tokenInfo.name,
+            tokenInfo.symbol,
+            tokenInfo.decimals.toInt(),
+            tokenInfo.symbol
+        )
+        return Token(
+            coin = coin,
+            blockchain = Blockchain(BlockchainType.SafeFour, tokenInfo.name, tokenInfo.address),
+            type = tokenQuery.tokenType,
+            decimals = tokenInfo.decimals.toInt()
+        )
     }
 
     fun setQuery(q: String) {

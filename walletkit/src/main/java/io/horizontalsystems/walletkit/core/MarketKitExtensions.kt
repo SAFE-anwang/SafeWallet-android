@@ -778,6 +778,9 @@ val TokenType.isDefault
 val TokenType.isNative: Boolean
     get() = this is TokenType.Native || this is TokenType.Derived || this is TokenType.AddressTyped
 
+val TokenType.isCustom: Boolean
+    get() = this is TokenType.Eip20 || this is TokenType.Spl
+
 val TokenType.meta: String?
     get() = when (this) {
         is TokenType.Derived -> this.derivation.name
