@@ -57,6 +57,7 @@ class MainApp : App() {
         LegacyFragmentNav.dappRevokeFragmentId = R.id.dappRevokeFragment
         LegacyFragmentNav.restoreMnemonicFragmentHdId = R.id.restoreMnemonicFragmentHd
         registerSafe4TabContent()
+        io.horizontalsystems.bankwallet.modules.market.safetweets.registerMarketTweetsContent()
         registerSafe4TestNetSwitchHooks()
         // 跨链 gate API 在 safewallet.anwang.com（与 safewallet3 一致），勿用 safe4Api
         AppBankWalletServices.safeProvider = SafeProvider(SAFE_GATE_BASE_URL)

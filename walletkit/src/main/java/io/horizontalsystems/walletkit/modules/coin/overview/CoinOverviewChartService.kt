@@ -43,9 +43,23 @@ class CoinOverviewChartService(
 
     private var indicatorsEnabled = chartIndicatorManager.isEnabled
 
+    /** Map legacy / bridge SAFE uids onto the MarketKit Safe chart feed. */
+    private val chartCoinUid: String
+        get() = when (coinUid) {
+            "custom_safe-erc20-SAFE" -> "safe-coin"
+            else -> coinUid
+        }
+
     override suspend fun start() {
+        if (chartCoinUid.isSafeCoin()) {
+            try {
+                marketKit.refreshCoinPrices(currency.code)
+            } catch (_: Throwable) {
+            }
+        }
+
         try {
-            chartStartTime = marketKit.chartStartTimeSingle(coinUid)
+            chartStartTime = marketKit.chartStartTimeSingle(chartCoinUid)
         } catch (e: IOException) {
             Log.e("CoinOverviewChartService", "start error: ", e)
         } catch (e: HttpException) {
@@ -56,7 +70,7 @@ class CoinOverviewChartService(
         val mostPeriodSeconds = now - chartStartTime
 
         chartIntervals = HsTimePeriod.values().filter {
-            it.range <= mostPeriodSeconds && (!coinUid.isSafeCoin() || it.value != "5y")
+            it.range <= mostPeriodSeconds && (!chartCoinUid.isSafeCoin() || it.value != "5y")
         } + listOf<HsTimePeriod?>(null)
 
         coroutineScope.launch {
@@ -132,7 +146,7 @@ class CoinOverviewChartService(
         val cacheKey = currency.code + periodType.serialize()
         cache[cacheKey]?.let { return it }
 
-        return marketKit.chartPointsSingle(coinUid, currency.code, periodType).also {
+        return marketKit.chartPointsSingle(chartCoinUid, currency.code, periodType).also {
             cache[cacheKey] = it
         }
     }
@@ -140,7 +154,7 @@ class CoinOverviewChartService(
     private fun subscribeForUpdates(currency: Currency) {
         updatesJob?.cancel()
         updatesJob = coroutineScope.launch {
-            marketKit.coinPriceObservable("coin-overview-chart-service", coinUid, currency.code).collect {
+            marketKit.coinPriceObservable("coin-overview-chart-service", chartCoinUid, currency.code).collect {
                 dataInvalidated()
             }
         }
@@ -152,12 +166,13 @@ class CoinOverviewChartService(
         chartInterval: HsTimePeriod?
     ): ChartPointsWrapper {
         if (points.isEmpty()) return ChartPointsWrapper(listOf())
-        val latestCoinPrice = marketKit.coinPrice(coinUid, currency.code) ?: return ChartPointsWrapper(listOf())
+        // Prefer live spot price when available; otherwise still render API chart points.
+        val latestCoinPrice = marketKit.coinPrice(chartCoinUid, currency.code)
 
         val pointsAdjusted = points.toMutableList()
         var startTimestampAdjusted = startTimestamp
 
-        if (latestCoinPrice.timestamp > pointsAdjusted.last().timestamp) {
+        if (latestCoinPrice != null && latestCoinPrice.timestamp > pointsAdjusted.last().timestamp) {
             pointsAdjusted.add(
                 MarketKitChartPoint(latestCoinPrice.value, latestCoinPrice.timestamp, null)
             )
