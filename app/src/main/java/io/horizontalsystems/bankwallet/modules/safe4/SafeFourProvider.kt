@@ -4,16 +4,13 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
 import com.google.gson.reflect.TypeToken
-import io.horizontalsystems.walletkit.modules.safe4.node.NodeInfo
-import io.horizontalsystems.bankwallet.modules.safe4.node.reward.RewardInfo
+import com.anwang.safewallet.safekit.netwok.RetrofitUtils
 import io.horizontalsystems.ethereumkit.api.models.EtherscanResponse
 import io.horizontalsystems.ethereumkit.core.retryWhenError
 import io.horizontalsystems.ethereumkit.network.EtherscanService
-import io.horizontalsystems.marketkit.providers.RetrofitUtils
 import io.reactivex.Single
 import retrofit2.http.GET
 import retrofit2.http.Path
-import retrofit2.http.Query
 
 class SafeFourProvider(baseUrl: String) {
 
