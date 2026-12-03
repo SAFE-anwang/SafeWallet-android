@@ -16,23 +16,29 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import androidx.navigation.navGraphViewModels
 import coil.compose.AsyncImage
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.walletkit.core.BaseComposeFragment
-import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.bankwallet.modules.address.HSAddressInput
 import io.horizontalsystems.bankwallet.modules.send.evm.SendEvmData
+import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.EvmKitWrapperHoldingViewModel
 import io.horizontalsystems.bankwallet.modules.send.evm.confirmation.SendEvmConfirmationModule
+import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.nftkit.models.NftType
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.getEvmKitManager
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
 import io.horizontalsystems.walletkit.ui.compose.components.body_leah
 import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
-import io.horizontalsystems.marketkit.models.BlockchainType
-import io.horizontalsystems.nftkit.models.NftType
 import kotlinx.parcelize.Parcelize
 
 class SendNftFragment : BaseComposeFragment() {
@@ -40,6 +46,28 @@ class SendNftFragment : BaseComposeFragment() {
     @Composable
     override fun GetContent(navController: NavController) {
         withInput<Input>(navController) { input ->
+            val account = App.accountManager.activeAccount
+            if (account == null) {
+                navController.popBackStack()
+                return@withInput
+            }
+
+            val holdingFactory = object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    val evmKitWrapper = App.evmBlockchainManager
+                        .getEvmKitManager(input.blockchainType)
+                        .getEvmKitWrapper(account, input.blockchainType)
+                    return EvmKitWrapperHoldingViewModel(evmKitWrapper) as T
+                }
+            }
+            // Shared with SendEvmConfirmationFragment via sendNavId = R.id.sendNftFragment
+            val evmKitWrapperViewModel by navGraphViewModels<EvmKitWrapperHoldingViewModel>(
+                R.id.sendNftFragment
+            ) { holdingFactory }
+            @Suppress("UNUSED_VARIABLE")
+            val initiateLazyViewModel = evmKitWrapperViewModel
+
             SendNftScreen(navController, input)
         }
     }
@@ -104,7 +132,7 @@ private fun SendNftScreen(
                         R.id.sendEvmConfirmationFragment,
                         SendEvmConfirmationModule.Input(
                             sendData,
-                            R.id.sendEvmConfirmationFragment,
+                            R.id.sendNftFragment,
                             R.id.nftCollectionFragment
                         )
                     )

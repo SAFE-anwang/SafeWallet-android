@@ -114,9 +114,12 @@ class SendSafeSwapConfirmationFragment : BaseFragment() {
         }
 
         sendEvmTransactionViewModel.sendSuccessLiveData.observe(viewLifecycleOwner) {
+            snackbarInProcess?.dismiss()
+            snackbarInProcess = null
             HudHelper.showSuccessMessage(
-                requireActivity().findViewById(android.R.id.content),
-                R.string.Hud_Text_Done
+                requireView(),
+                R.string.Hud_Text_Done,
+                SnackbarDuration.LONG
             )
             Handler(Looper.getMainLooper()).postDelayed({
                 findNavController().popBackStack(R.id.safe4SwapFragment, true)
@@ -124,7 +127,9 @@ class SendSafeSwapConfirmationFragment : BaseFragment() {
         }
 
         sendEvmTransactionViewModel.sendFailedLiveData.observe(viewLifecycleOwner) {
-            HudHelper.showErrorMessage(requireActivity().findViewById(android.R.id.content), it)
+            snackbarInProcess?.dismiss()
+            snackbarInProcess = null
+            HudHelper.showErrorMessage(requireView(), it)
 
             findNavController().popBackStack()
         }
@@ -146,13 +151,15 @@ class SendSafeSwapConfirmationFragment : BaseFragment() {
 
     private fun setSendButton(enabled: Boolean = false) {
         binding.sendEvmTransactionView.setContent {
-            SendEvmTransactionView(
-                sendEvmTransactionViewModel,
-                feeViewModel,
-                nonceServiceViewModel,
-                findNavController()
-                /*R.id.sendWsafeConfirmationFragment,*/
-            )
+            ComposeAppTheme {
+                SendEvmTransactionView(
+                    sendEvmTransactionViewModel,
+                    feeViewModel,
+                    nonceServiceViewModel,
+                    findNavController()
+                    /*R.id.sendWsafeConfirmationFragment,*/
+                )
+            }
         }
         binding.buttonSendCompose.setContent {
             ComposeAppTheme {
