@@ -126,6 +126,8 @@ fun Safe4Screen(
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Spacer(modifier = Modifier.height(16.dp))
                     Safe4Sections(viewModel, navController, onClick)
+                    // Main bottom NavigationBar is 56.dp and overlays tab content.
+                    Spacer(modifier = Modifier.height(72.dp))
                 }
             }
         }
