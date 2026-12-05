@@ -48,6 +48,7 @@ import io.horizontalsystems.bankwallet.modules.amount.LiquidityAmountInput
 import io.horizontalsystems.bankwallet.modules.balance.ui.LiquidityItemsEmpty
 import io.horizontalsystems.walletkit.modules.coin.overview.ui.Loading
 import io.horizontalsystems.bankwallet.modules.swap.SwapMainModule
+import io.horizontalsystems.bankwallet.modules.swap.liquidity.add.AddLiquidityModule
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.ui.LiquidityItems
 import io.horizontalsystems.walletkit.ui.compose.ColoredTextStyle
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
@@ -145,6 +146,25 @@ fun LiquidityForAccount(
                 title = stringResource(R.string.liquidity_title),
                 menuItems = listOf(
                     MenuItem(
+                        title = TranslatableString.ResString(R.string.Liquidity_Add),
+                        icon = R.drawable.ic_add_to_wallet_2_24,
+                        onClick = {
+                            val token = viewModel.getAddLiquidityToken()
+                            if (token != null) {
+                                navController.slideFromRight(
+                                    R.id.addLiquidityFragment,
+                                    AddLiquidityModule.prepareParams(token)
+                                )
+                            } else {
+                                Toast.makeText(
+                                    navController.context,
+                                    R.string.Liquidity_NoAlert,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    ),
+                    MenuItem(
                         title = TranslatableString.ResString(R.string.Button_Close),
                         icon = R.drawable.ic_close,
                         onClick = {
@@ -187,7 +207,7 @@ fun LiquidityForAccount(
                                 removeCallback
                             )
                         } else {
-                            LiquidityItemsEmpty(navController)
+                            LiquidityItemsEmpty(navController, viewModel)
                         }
                     }
 

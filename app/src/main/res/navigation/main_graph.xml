@@ -889,7 +889,7 @@
         />
 
     <fragment
-        android:id="@+id/addLiquidityFragment"
+        android:id="@id/addLiquidityFragment"
         android:name="io.horizontalsystems.bankwallet.modules.swap.liquidity.add.AddLiquidityFragment"
         />
 

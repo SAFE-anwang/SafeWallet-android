@@ -45,6 +45,14 @@ val Coin.isSynthetic: Boolean
 val Token.isSupported: Boolean
     get() = tokenQuery.isSupported
 
+val Token.liquidity: Boolean
+    get() = when (blockchainType) {
+        BlockchainType.SafeFour,
+        BlockchainType.Ethereum,
+        BlockchainType.BinanceSmartChain -> true
+        else -> false
+    }
+
 val Token.iconPlaceholder: Int
     get() = when {
         coin.uid == "safe-coin" || coin.uid == "safe4-coin" || coin.uid.startsWith("custom-safe4-coin") ->

@@ -30,6 +30,10 @@ public class TransactionContractSend {
     }
 
     public static String send(Web3j admin , Credentials credentials , String to , String raw , BigInteger value , BigInteger nonce , BigInteger gasPrice , BigInteger gasLimit ) throws IOException {
+        return send(admin, credentials, to, raw, value, nonce, gasPrice, gasLimit, 1L);
+    }
+
+    public static String send(Web3j admin , Credentials credentials , String to , String raw , BigInteger value , BigInteger nonce , BigInteger gasPrice , BigInteger gasLimit , long chainId ) throws IOException {
         RawTransaction rawTransaction = RawTransaction.createTransaction(
                 nonce,
                 gasPrice,
@@ -38,10 +42,13 @@ public class TransactionContractSend {
                 value,
                 raw
         );
-        byte[] signedMessage = TransactionEncoder.signMessage(rawTransaction,credentials);
+        // EIP-155 replay protection required by Infura / modern Ethereum RPCs
+        byte[] signedMessage = TransactionEncoder.signMessage(rawTransaction, chainId, credentials);
         String hexValue = Numeric.toHexString(signedMessage);
         EthSendTransaction sendResult = admin.ethSendRawTransaction(hexValue).send();
-//        Log.e("Send", "send error=" + sendResult.getError().getMessage());
+        if (sendResult.hasError()) {
+            throw new IOException(sendResult.getError().getMessage());
+        }
         return sendResult.getTransactionHash();
     }
 

@@ -21,7 +21,10 @@ class NonfungiblePositionManagerV3(
     private val positionManagerAddress: String,
     private val web3j: Web3j,
     private val credentials: Credentials,
-    private val gasProvider: ContractGasProvider
+    private val gasProvider: ContractGasProvider,
+    private val chainId: Long = 1L,
+    private val value: BigInteger = BigInteger.ZERO,
+    private val eip1559: Boolean = true,
 ) {
     
     companion object {
@@ -33,29 +36,7 @@ class NonfungiblePositionManagerV3(
         return try {
             val function = buildMintFunction(params)
             val encodedFunction = FunctionEncoder.encode(function)
-            val txHash = sendTransaction(positionManagerAddress, encodedFunction)
-            
-            if (txHash == null) {
-                return LiquidityResult(success = false, errorMessage = "Failed to send transaction")
-            }
-            
-            val receipt = waitForTransactionReceipt(txHash)
-            
-            if (receipt == null || !receipt.isStatusOK) {
-                return LiquidityResult(
-                    success = false,
-                    transactionHash = txHash,
-                    errorMessage = "Transaction failed"
-                )
-            }
-            
-            val tokenId = parseTokenIdFromReceipt(receipt)
-            
-            LiquidityResult(
-                success = true,
-                transactionHash = txHash,
-                tokenId = tokenId
-            )
+            sendMint(encodedFunction)
         } catch (e: Exception) {
             LiquidityResult(success = false, errorMessage = e.message)
         }
@@ -63,34 +44,45 @@ class NonfungiblePositionManagerV3(
 
     suspend fun mint(data: String): LiquidityResult {
         return try {
-            /*val function = buildMintFunction(params)
-            val encodedFunction = FunctionEncoder.encode(function)*/
-            val txHash = sendTransaction(positionManagerAddress, data)
-
-            if (txHash == null) {
-                return LiquidityResult(success = false, errorMessage = "Failed to send transaction")
-            }
-
-            val receipt = waitForTransactionReceipt(txHash)
-
-            if (receipt == null || !receipt.isStatusOK) {
-                return LiquidityResult(
-                    success = false,
-                    transactionHash = txHash,
-                    errorMessage = "Transaction failed"
-                )
-            }
-
-            val tokenId = parseTokenIdFromReceipt(receipt)
-
-            LiquidityResult(
-                success = true,
-                transactionHash = txHash,
-                tokenId = tokenId
-            )
+            sendMint(data)
         } catch (e: Exception) {
             LiquidityResult(success = false, errorMessage = e.message)
         }
+    }
+
+    private suspend fun sendMint(data: String): LiquidityResult {
+        val sendResult = sendTransaction(positionManagerAddress, data)
+        val txHash = sendResult.txHash
+        if (txHash == null) {
+            return LiquidityResult(
+                success = false,
+                errorMessage = sendResult.error ?: "Failed to send transaction"
+            )
+        }
+
+        val (receipt, waitError) = waitForTransactionReceipt(txHash)
+        if (receipt == null) {
+            return LiquidityResult(
+                success = false,
+                transactionHash = txHash,
+                errorMessage = waitError ?: "Confirmation timeout"
+            )
+        }
+        if (!receipt.isStatusOK) {
+            return LiquidityResult(
+                success = false,
+                transactionHash = txHash,
+                errorMessage = "Transaction reverted on-chain"
+            )
+        }
+
+        val tokenId = parseTokenIdFromReceipt(receipt)
+
+        return LiquidityResult(
+            success = true,
+            transactionHash = txHash,
+            tokenId = tokenId
+        )
     }
 
     private fun buildMintFunction(params: LiquidityParams.V3): Function {
@@ -152,39 +144,156 @@ class NonfungiblePositionManagerV3(
         return null
     }
     
-    private suspend fun sendTransaction(to: String, data: String): String? {
+    private data class SendResult(val txHash: String?, val error: String?)
+
+    private suspend fun sendTransaction(to: String, data: String): SendResult {
         val nonce = web3j.ethGetTransactionCount(
             credentials.address,
-            org.web3j.protocol.core.DefaultBlockParameterName.LATEST
+            org.web3j.protocol.core.DefaultBlockParameterName.PENDING
         ).send().transactionCount
-        
-        val rawTransaction = RawTransaction.createTransaction(
+
+        val gasLimit = gasProvider.getGasLimit()
+        val rawTransaction = if (eip1559) {
+            buildEip1559Transaction(nonce, gasLimit, to, data)
+        } else {
+            buildLegacyTransaction(nonce, gasLimit, to, data)
+        }
+
+        Log.d(
+            "addLiquidity",
+            "send tx from=${credentials.address} nonce=$nonce gasLimit=$gasLimit chainId=$chainId value=$value eip1559=$eip1559 to=$to"
+        )
+
+        val signedMessage = TransactionEncoder.signMessage(rawTransaction, chainId, credentials)
+        val hexValue = Numeric.toHexString(signedMessage)
+
+        val ethSendTransaction = web3j.ethSendRawTransaction(hexValue).send()
+        if (ethSendTransaction.hasError()) {
+            val message = ethSendTransaction.error?.message ?: "eth_sendRawTransaction failed"
+            Log.e("addLiquidity", "sendRaw error=$message data=${ethSendTransaction.error?.data}")
+            return SendResult(null, message)
+        }
+
+        return SendResult(ethSendTransaction.transactionHash, null)
+    }
+
+    private fun buildEip1559Transaction(
+        nonce: BigInteger,
+        gasLimit: BigInteger,
+        to: String,
+        data: String
+    ): RawTransaction {
+        val latest = web3j.ethGetBlockByNumber(
+            org.web3j.protocol.core.DefaultBlockParameterName.LATEST,
+            false
+        ).send().block
+        val baseFee = latest.baseFeePerGas
+            ?: gasProvider.getGasPrice()
+        val priorityFee = try {
+            web3j.ethMaxPriorityFeePerGas().send().maxPriorityFeePerGas
+        } catch (_: Exception) {
+            BigInteger.valueOf(1_500_000_000L) // 1.5 gwei
+        }
+        val minTip = BigInteger.valueOf(1_000_000_000L) // 1 gwei
+        var tip = if (priorityFee > minTip) priorityFee else minTip
+        // Prefer ~1.125*baseFee + tip (enough for next block); avoid 2x which over-reserves ETH.
+        var maxFee = baseFee.multiply(BigInteger.valueOf(9)).divide(BigInteger.valueOf(8)).add(tip)
+
+        // Nodes reserve maxFee * gasLimit from balance. Cap to what the wallet can afford.
+        val balance = web3j.ethGetBalance(
+            credentials.address,
+            org.web3j.protocol.core.DefaultBlockParameterName.LATEST
+        ).send().balance
+        val spendable = balance.subtract(value).max(BigInteger.ZERO)
+        if (gasLimit > BigInteger.ZERO) {
+            val affordable = spendable.divide(gasLimit)
+            val minIncludable = baseFee.add(minTip)
+            when {
+                affordable < minIncludable -> {
+                    Log.e(
+                        "addLiquidity",
+                        "ETH balance too low: balance=$balance need>=${minIncludable.multiply(gasLimit)}"
+                    )
+                }
+                maxFee > affordable -> {
+                    Log.w("addLiquidity", "clamp maxFee $maxFee -> $affordable (balance=$balance)")
+                    maxFee = affordable
+                    val maxTip = maxFee.subtract(baseFee).max(BigInteger.ZERO)
+                    if (tip > maxTip) tip = maxTip
+                }
+            }
+        }
+        Log.d("addLiquidity", "eip1559 baseFee=$baseFee tip=$tip maxFee=$maxFee balance=$balance")
+        return RawTransaction.createTransaction(
+            chainId,
             nonce,
-            gasProvider.getGasPrice(),
-            gasProvider.getGasLimit(),
+            gasLimit,
             to,
+            value,
+            data,
+            tip,
+            maxFee
+        )
+    }
+
+    private fun buildLegacyTransaction(
+        nonce: BigInteger,
+        gasLimit: BigInteger,
+        to: String,
+        data: String
+    ): RawTransaction {
+        var gasPrice = gasProvider.getGasPrice()
+        // eth_gasPrice can lag behind baseFee; bump so the tx is includable.
+        try {
+            val latest = web3j.ethGetBlockByNumber(
+                org.web3j.protocol.core.DefaultBlockParameterName.LATEST,
+                false
+            ).send().block
+            latest.baseFeePerGas?.let { baseFee ->
+                val minPrice = baseFee.multiply(BigInteger.valueOf(12)).divide(BigInteger.valueOf(10))
+                if (gasPrice < minPrice) {
+                    Log.w("addLiquidity", "legacy gasPrice $gasPrice < baseFee*1.2 $minPrice, bumping")
+                    gasPrice = minPrice
+                }
+            }
+        } catch (_: Exception) {
+        }
+        Log.d("addLiquidity", "legacy gasPrice=$gasPrice")
+        return RawTransaction.createTransaction(
+            nonce,
+            gasPrice,
+            gasLimit,
+            to,
+            value,
             data
         )
-        
-        val signedMessage = TransactionEncoder.signMessage(rawTransaction, credentials)
-        val hexValue = Numeric.toHexString(signedMessage)
-        
-        val ethSendTransaction = web3j.ethSendRawTransaction(hexValue).send()
-        Log.d("addLiquidity", "errpr=${ethSendTransaction.error?.message}")
-        
-        return if (ethSendTransaction.hasError()) null else ethSendTransaction.transactionHash
     }
     
-    private suspend fun waitForTransactionReceipt(txHash: String, maxAttempts: Int = 60): TransactionReceipt? {
+    private suspend fun waitForTransactionReceipt(
+        txHash: String,
+        maxAttempts: Int = 45
+    ): Pair<TransactionReceipt?, String?> {
         var attempts = 0
+        var missingFromMempool = 0
         while (attempts < maxAttempts) {
             val receipt = web3j.ethGetTransactionReceipt(txHash).send()
             if (receipt.transactionReceipt.isPresent) {
-                return receipt.transactionReceipt.get()
+                return receipt.transactionReceipt.get() to null
+            }
+            // Infura may return a hash for a tx that is immediately dropped (e.g. gasPrice < baseFee).
+            val pending = web3j.ethGetTransactionByHash(txHash).send()
+            if (!pending.transaction.isPresent) {
+                missingFromMempool++
+                if (missingFromMempool >= 3) {
+                    Log.e("addLiquidity", "tx $txHash dropped from mempool")
+                    return null to "Transaction dropped (gas fee too low or replaced)"
+                }
+            } else {
+                missingFromMempool = 0
             }
             delay(2000)
             attempts++
         }
-        return null
+        return null to "Confirmation timeout"
     }
 }

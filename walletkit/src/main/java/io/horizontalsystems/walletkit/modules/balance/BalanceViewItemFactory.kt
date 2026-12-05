@@ -7,6 +7,7 @@ import io.horizontalsystems.walletkit.core.BalanceData
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.Caution
 import io.horizontalsystems.walletkit.core.diff
+import io.horizontalsystems.walletkit.core.liquidity
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.entities.Currency
 import io.horizontalsystems.walletkit.entities.Wallet
@@ -31,6 +32,7 @@ data class BalanceViewItem(
     val badge: String?,
     val swapVisible: Boolean,
     val swapEnabled: Boolean = false,
+    val liquidityVisible: Boolean = false,
     val errorMessage: String?,
     val isWatchAccount: Boolean,
     val warning: WarningText?,
@@ -400,6 +402,7 @@ class BalanceViewItemFactory {
             coinIconVisible = state !is AdapterState.NotSynced,
             badge = wallet.badge,
             swapVisible = App.instance.isSwapEnabled,
+            liquidityVisible = wallet.token.liquidity,
             errorMessage = errorMessage,
             isWatchAccount = watchAccount,
             warning = item.warning?.warningText,

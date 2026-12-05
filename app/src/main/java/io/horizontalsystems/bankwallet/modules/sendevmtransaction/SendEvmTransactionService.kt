@@ -34,6 +34,7 @@ import org.web3j.protocol.Web3j
 import org.web3j.protocol.core.DefaultBlockParameterName
 import org.web3j.protocol.core.methods.request.Transaction
 import org.web3j.tx.gas.StaticGasProvider
+import org.web3j.utils.Numeric
 import java.math.BigInteger
 import kotlin.collections.toString
 
@@ -270,13 +271,20 @@ class SendEvmTransactionService(
             return
         }*/
 //        val txConfig = settingsService.state.dataOrNull ?: return
-        val nonce = settingsService.nonce ?: return
+        // Confirmation UI enables via getFee() and does not host EvmFeeCellViewModel,
+        // so feeService never starts and settingsService.nonce stays null. Resolve
+        // nonce from the chain instead of silently returning with no UI feedback.
         sendState = SendState.Sending
 
         logger.info("sending tx")
         GlobalScope.launch {
             try {
                 val web3j: Web3j = Connect.connect(evmKitWrapper.evmKit.chain)
+                val nonce = settingsService.nonce?.toBigInteger()
+                    ?: web3j.ethGetTransactionCount(
+                        evmKitWrapper.evmKit.receiveAddress.hex,
+                        DefaultBlockParameterName.PENDING
+                    ).send().transactionCount
                 if (sendEvmData.transactionData.isV3) {
                     val positionManagerAddress = when (evmKitWrapper.evmKit.chain) {
                         Chain.Ethereum -> Constants.DEX.UNISWAP_V3_POSITION_MANAGER_ADDRESS
@@ -285,64 +293,76 @@ class SendEvmTransactionService(
                         Chain.SafeFour -> Constants.DEX.SAFESWAP_V3_POSITION_MANAGER_ADDRESS
                         else -> Constants.DEX.PANCAKE_V3_POSITION_MANAGER_ADDRESS
                     }
-                    // 获取当前 Gas 价格
                     val gasPrice = web3j.ethGasPrice().send().gasPrice
-
-                    // 获取建议的 Gas 价格（使用较低的值）
-                    val suggestedPrice = gasPrice.multiply(BigInteger.valueOf(80))
-                        .divide(BigInteger.valueOf(100))  // 使用 80% 的价格
-
-
-                    // 设置最低 Gas 价格（1 Gwei）
-                    val minGasPrice = BigInteger.valueOf(5_000_000_0)
                     val value = if ((evmKit.chain == Chain.SafeFour || evmKit.chain == Chain.SafeFourTestNet) && !sendEvmData.transactionData.isBothErc) {
                         sendEvmData.transactionData.value
                     } else {
                         BigInteger.ZERO
                     }
-                    Log.d("addLiquidity", "$suggestedPrice, $minGasPrice, $gasPrice, value=$value")
-                    Log.e("addLiquidity", "data=${sendEvmData.transactionData.input.toHexString()}")
+                    // Confirmation 页面可能停留较久，刷新 mint calldata 末尾 deadline，避免 Transaction too old。
+                    val mintData = refreshMintDeadline(sendEvmData.transactionData.input).toHexString()
+                    Log.d("addLiquidity", "gasPrice=$gasPrice, value=$value")
+                    Log.e("addLiquidity", "data=$mintData")
 
-                    // 使用 ethCall 预检交易是否会 revert
-                    val checkResult = web3j.ethEstimateGas(
-                        org.web3j.protocol.core.methods.request.Transaction.createFunctionCallTransaction(
-                            evmKitWrapper.evmKit.receiveAddress.hex,
-                            null,
-                            gasPrice,
-                            null,
-                            positionManagerAddress,
-                            BigInteger.ZERO,
-                            sendEvmData.transactionData.input.toHexString()
-                        )
-                    ).send()
-                    if (checkResult.hasError()) {
-                        Log.e("addLiquidity", "ethCall error=${checkResult.error.data}, ${checkResult.error.message}")
-                        sendState = SendState.Failed(Exception(checkResult.error.message))
+                    val from = evmKitWrapper.evmKit.receiveAddress.hex
+                    val callTx = Transaction.createFunctionCallTransaction(
+                        from, null, null, null, positionManagerAddress, value, mintData
+                    )
+                    val callResult = web3j.ethCall(callTx, DefaultBlockParameterName.LATEST).send()
+                    if (callResult.hasError()) {
+                        val reason = decodeRevertReason(callResult.error.data)
+                            ?: callResult.error.message
+                            ?: "execution reverted"
+                        Log.e("addLiquidity", "ethCall error=${callResult.error.data}, $reason")
+                        sendState = SendState.Failed(Exception(reason))
                         return@launch
                     }
-                    val gasLimit =
-                        checkResult.amountUsed.multiply(java.math.BigInteger.valueOf(6)).divide(java.math.BigInteger.valueOf(5))
-//                    val gasLimit = BigInteger.valueOf(5_000_000)
-                    Log.d("addLiquidity", "gasLimit=$gasLimit")
+                    if (callResult.value == null || callResult.value == "0x" || callResult.value == "0x0") {
+                        // Some nodes return empty value on revert without populating error.
+                        Log.e("addLiquidity", "ethCall empty result, treat as revert")
+                        sendState = SendState.Failed(Exception("execution reverted"))
+                        return@launch
+                    }
 
-                    val gasProvider = StaticGasProvider(
-                        gasPrice,  // 5 Gwei
-                        gasLimit       // 3,000,000 gas limit
+                    val estimateTx = Transaction.createFunctionCallTransaction(
+                        from, null, null, null, positionManagerAddress, value, mintData
                     )
+                    val checkResult = web3j.ethEstimateGas(estimateTx).send()
+                    // V3 mint estimate 常略偏低；给 50% 缓冲即可。过大的 gasLimit 会让
+                    // maxFee*gasLimit 预留超过用户 ETH 余额，触发 Insufficient funds。
+                    val minGasLimit = BigInteger.valueOf(550_000)
+                    val gasLimit = if (checkResult.hasError() || checkResult.amountUsed == null) {
+                        Log.e(
+                            "addLiquidity",
+                            "ethEstimateGas error=${checkResult.error?.data}, ${checkResult.error?.message}; fallback gas"
+                        )
+                        minGasLimit
+                    } else {
+                        val buffered = checkResult.amountUsed
+                            .multiply(BigInteger.valueOf(3))
+                            .divide(BigInteger.valueOf(2))
+                        if (buffered > minGasLimit) buffered else minGasLimit
+                    }
+                    Log.d("addLiquidity", "gasLimit=$gasLimit estimate=${checkResult.amountUsed}")
+
+                    val gasProvider = StaticGasProvider(gasPrice, gasLimit)
                     val positionManager = NonfungiblePositionManagerV3(
                         positionManagerAddress = positionManagerAddress,
                         web3j = web3j,
-                        credentials = Credentials.create(evmKitWrapper.signer!!.privateKey.toString(16)),
-                        gasProvider = gasProvider
+                        credentials = credentialsFromSigner(),
+                        gasProvider = gasProvider,
+                        chainId = evmKitWrapper.evmKit.chain.id.toLong(),
+                        value = value,
+                        eip1559 = evmKitWrapper.evmKit.chain.isEIP1559Supported,
                     )
-                    val result = positionManager.mint(sendEvmData.transactionData.input.toHexString())
+                    val result = positionManager.mint(mintData)
                     Log.e("addLiquidity", "result=$result")
                     withContext(Dispatchers.Main) {
                         if (result.success && result.transactionHash != null) {
                             sendState = SendState.Sent(result.transactionHash.toByteArray())
                             logger.info("success")
                         } else {
-                            sendState = SendState.Failed(Exception("Failed"))
+                            sendState = SendState.Failed(Exception(result.errorMessage ?: "Failed"))
                         }
                     }
                 } else {
@@ -381,13 +401,14 @@ class SendEvmTransactionService(
                         estimateGas.amountUsed.multiply(java.math.BigInteger.valueOf(6)).divide(java.math.BigInteger.valueOf(5))
                     Log.d("addLiquidity", "gasLimit=$gasLimit")
                     val hash = TransactionContractSend.send(
-                        web3j, Credentials.create(evmKitWrapper.signer!!.privateKey.toString(16)),
+                        web3j, credentialsFromSigner(),
                             routerAddress,
                         sendEvmData.transactionData.input.toHexString(),
                         value,
-                        nonce.toBigInteger(),
+                        nonce,
                             gasPrice,
-                        gasLimit
+                        gasLimit,
+                        evmKitWrapper.evmKit.chain.id.toLong()
                     )
 
                     withContext(Dispatchers.Main) {
@@ -422,6 +443,41 @@ class SendEvmTransactionService(
     private fun syncTxDataState(transaction: SendEvmSettingsService.Transaction? = null) {
         val transactionData = transaction?.transactionData ?: sendEvmData.transactionData
         txDataState = TxDataState(transactionData, sendEvmData.additionalInfo, evmKit.decorate(transactionData))
+    }
+
+    private fun credentialsFromSigner(): Credentials {
+        val keyHex = evmKitWrapper.signer!!.privateKey.toString(16).padStart(64, '0')
+        return Credentials.create(keyHex)
+    }
+
+    /**
+     * Uniswap/Pancake V3 mint((...)) calldata ends with uint256 deadline.
+     * Rebuild deadline at send time so confirmation-screen idle time does not expire it.
+     */
+    private fun refreshMintDeadline(input: ByteArray, ttlSeconds: Long = 20 * 60): ByteArray {
+        // selector(4) + 11 * 32-byte mint fields
+        if (input.size < 4 + 32 * 11) return input
+        val refreshed = input.copyOf()
+        val deadline = BigInteger.valueOf(System.currentTimeMillis() / 1000 + ttlSeconds)
+        val deadlineBytes = Numeric.toBytesPadded(deadline, 32)
+        System.arraycopy(deadlineBytes, 0, refreshed, refreshed.size - 32, 32)
+        return refreshed
+    }
+
+    private fun decodeRevertReason(data: String?): String? {
+        if (data.isNullOrBlank() || data == "0x" || data.length < 10) return null
+        return try {
+            val hex = Numeric.cleanHexPrefix(data)
+            // Error(string) selector = 08c379a0
+            if (!hex.startsWith("08c379a0") || hex.length < 8 + 64 + 64) return null
+            val length = BigInteger(hex.substring(8 + 64, 8 + 128), 16).toInt()
+            val strStart = 8 + 128
+            val strEnd = strStart + length * 2
+            if (strEnd > hex.length) return null
+            String(Numeric.hexStringToByteArray(hex.substring(strStart, strEnd)), Charsets.UTF_8)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     sealed class State {

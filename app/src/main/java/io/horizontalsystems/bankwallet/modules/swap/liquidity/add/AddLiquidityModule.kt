@@ -56,11 +56,15 @@ object AddLiquidityModule {
         object Medium25 : FeeTier("0.25%", 2500)
 
         @Parcelize
+        object Medium30 : FeeTier("0.3%", 3000)
+
+        @Parcelize
         object UltraHigh : FeeTier("1%", 10000)
 
         companion object {
-            val all = listOf(Low, Medium, Medium25, UltraHigh)
-            val default = Medium25
+            // Uniswap V3 uses 0.3%; Pancake V3 uses 0.25%. Keep both.
+            val all = listOf(Low, Medium, Medium25, Medium30, UltraHigh)
+            val default = Medium30
         }
     }
 
@@ -93,10 +97,15 @@ object AddLiquidityModule {
 
     class Factory(arguments: Bundle) : ViewModelProvider.Factory {
 
-        // slideFromRight wraps the bundle as { "input": originalBundle }
-        private val input: Bundle? = arguments.getParcelable("input")
-        private val tokenFrom: Token? = input?.getParcelable(tokenFromKey)
-        private val tokenTo: Token? = input?.getParcelable(tokenToKey)
+        // slideFromRight wraps args as { "input": Parcelable }. Accept either Token or Bundle params.
+        private val rawInput: android.os.Parcelable? = arguments.getParcelable("input")
+        private val inputBundle: Bundle? = rawInput as? Bundle
+        private val tokenFrom: Token? = when (rawInput) {
+            is Token -> rawInput
+            is Bundle -> rawInput.getParcelable(tokenFromKey)
+            else -> null
+        }
+        private val tokenTo: Token? = inputBundle?.getParcelable(tokenToKey)
 
         private val swapProviders: List<SwapMainModule.ISwapProvider> = listOf(
             LiquidityMainModule.PancakeLiquidityProvider,

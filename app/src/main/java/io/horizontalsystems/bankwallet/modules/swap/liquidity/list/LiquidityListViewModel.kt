@@ -208,6 +208,22 @@ class LiquidityListViewModel(
         emitState()
     }
 
+    fun getAddLiquidityToken(): io.horizontalsystems.marketkit.models.Token? {
+        val blockchainType = when (selectedTab) {
+            LiquidityListModule.Tab.BSC -> BlockchainType.BinanceSmartChain
+            LiquidityListModule.Tab.ETH -> BlockchainType.Ethereum
+            LiquidityListModule.Tab.SAFE4 -> BlockchainType.SafeFour
+        }
+        return accountManager.activeAccount?.let { account ->
+            storage.wallets(account).firstOrNull { wallet ->
+                wallet.token.blockchainType == blockchainType
+                    && wallet.token.coin.code != "Cake-LP"
+                    && wallet.token.coin.code != "UNI-V2"
+                    && (blockchainType != BlockchainType.SafeFour || wallet.token.type !is TokenType.Native)
+            }?.token
+        }
+    }
+
     private fun getAllLiquidity() {
         viewState = ViewState.Loading
         val activeWallets = accountManager.activeAccount?.let {

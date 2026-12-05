@@ -27,16 +27,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.navigation.findNavController
+import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.Caution
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.isCustom
 import io.horizontalsystems.walletkit.core.shorten
+import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
@@ -844,6 +849,9 @@ private fun ButtonsRow(
     chartButtonEnabled: Boolean,
     onClickReceive: () -> Unit
 ) {
+    val view = LocalView.current
+    val fragmentNavController = remember(view) { view.findNavController() }
+
     BalanceButtonsGroup {
         if (chartButtonEnabled) {
             BalanceActionButton(
@@ -880,6 +888,23 @@ private fun ButtonsRow(
                 )
             },
         )
+        if (viewItem.liquidityVisible
+            && ((viewItem.wallet.token.blockchainType == BlockchainType.SafeFour
+                    && viewItem.wallet.token.type != TokenType.Native)
+                    || viewItem.wallet.token.blockchainType != BlockchainType.SafeFour)
+        ) {
+            BalanceActionButton(
+                variant = ButtonVariant.Secondary,
+                icon = R.drawable.ic_liquidity,
+                title = stringResource(R.string.liquidity_title),
+                onClick = {
+                    fragmentNavController.slideFromRight(
+                        R.id.addLiquidityFragment,
+                        viewItem.wallet.token
+                    )
+                },
+            )
+        }
         if (viewItem.swapVisible) {
             BalanceActionButton(
                 variant = ButtonVariant.Secondary,
