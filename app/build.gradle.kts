@@ -340,6 +340,53 @@ android {
     lint {
         disable += "LogNotTimber"
         disable += "RemoveWorkManagerInitializer"
+        // AGP lint GradleDetector crashes with NoClassDefFoundError: ProtocolMessageEnum
+        // because this project substitutes protobuf-java -> protobuf-javalite.
+        disable += setOf(
+            "AccidentalOctal",
+            "AndroidGradlePluginVersion",
+            "AnnotationProcessorOnCompilePath",
+            "BomWithoutPlatform",
+            "UseOfBundledGooglePlayServices",
+            "ChromeOsAbiSupport",
+            "GradleCompatible",
+            "CoreLibDesugaringV1",
+            "DataBindingWithoutKapt",
+            "GradleDependency",
+            "GradleDeprecated",
+            "GradleDeprecatedConfiguration",
+            "OutdatedLibrary",
+            "DevModeObsolete",
+            "DuplicatePlatformClasses",
+            "EditedTargetSdkVersion",
+            "ExpiredTargetSdkVersion",
+            "ExpiringTargetSdkVersion",
+            "GradleGetter",
+            "GradlePluginVersion",
+            "HighAppVersionCode",
+            "GradleIdeError",
+            "InstantAppDeprecation",
+            "JavaPluginLanguageLevel",
+            "JcenterRepositoryObsolete",
+            "KaptUsageInsteadOfKsp",
+            "KtxExtensionAvailable",
+            "LifecycleAnnotationProcessorWithJava8",
+            "MinSdkTooLow",
+            "SimilarGradleDependency",
+            "NotInterpolated",
+            "GradlePath",
+            "PlaySdkIndexDeprecated",
+            "PlaySdkIndexGenericIssues",
+            "PlaySdkIndexNonCompliant",
+            "PlaySdkIndexVulnerability",
+            "GradleDynamicVersion",
+            "NewerVersionAvailable",
+            "R8GradualApi",
+            "RiskyLibrary",
+            "StringShouldBeInt",
+            "UseTomlInstead",
+            "OldTargetApi",
+        )
     }
 
     configurations.all {
