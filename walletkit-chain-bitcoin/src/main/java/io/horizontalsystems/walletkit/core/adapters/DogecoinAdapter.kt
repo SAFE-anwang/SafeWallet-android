@@ -11,6 +11,7 @@ import io.horizontalsystems.hdwalletkit.HDWallet
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.BackgroundManager
+import io.horizontalsystems.walletkit.core.IBlockFallbackAdapter
 import io.horizontalsystems.walletkit.core.ISendBitcoinAdapter
 import io.horizontalsystems.walletkit.core.UnsupportedAccountException
 import io.horizontalsystems.walletkit.entities.AccountType
@@ -23,7 +24,7 @@ class DogecoinAdapter(
     syncMode: BitcoinCore.SyncMode,
     backgroundManager: BackgroundManager,
     wallet: Wallet,
-) : BitcoinBaseAdapter(kit, syncMode, backgroundManager, wallet), DogecoinKit.Listener, ISendBitcoinAdapter {
+) : BitcoinBaseAdapter(kit, syncMode, backgroundManager, wallet), DogecoinKit.Listener, ISendBitcoinAdapter, IBlockFallbackAdapter {
 
     constructor(
         wallet: Wallet,
@@ -75,7 +76,7 @@ class DogecoinAdapter(
 
     override val blockchainType = BlockchainType.Dogecoin
 
-    fun fallbackBlock(year: Int, month: Int) {
+    override fun fallbackBlock(year: Int, month: Int) {
         lastBlockInfo?.let {
             kit.bitcoinCore.stop2()
             kit.bitcoinCore.stopDownload()

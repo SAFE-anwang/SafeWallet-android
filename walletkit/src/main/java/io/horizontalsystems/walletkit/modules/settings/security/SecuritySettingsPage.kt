@@ -22,20 +22,27 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.modules.pin.EditDuressPinPage
 import io.horizontalsystems.walletkit.modules.pin.SetDuressPinIntroPage
 import io.horizontalsystems.walletkit.modules.settings.security.autolock.AutoLockIntervalsPage
+import io.horizontalsystems.walletkit.modules.settings.security.fallbackblock.FallbackBlockConfirmSheet
+import io.horizontalsystems.walletkit.modules.settings.security.fallbackblock.FallbackBlockModule
+import io.horizontalsystems.walletkit.modules.settings.security.fallbackblock.FallbackBlockSelectSheet
+import io.horizontalsystems.walletkit.modules.settings.security.fallbackblock.FallbackBlockViewModel
 import io.horizontalsystems.walletkit.modules.settings.security.passcode.SecurityPasscodeSettingsModule
 import io.horizontalsystems.walletkit.modules.settings.security.passcode.SecuritySettingsViewModel
 import io.horizontalsystems.walletkit.modules.settings.security.securesend.SecureSendConfigSheet
+import io.horizontalsystems.walletkit.modules.settings.security.ui.FallBlockBlock
 import io.horizontalsystems.walletkit.modules.settings.security.ui.PasscodeBlock
 import io.horizontalsystems.walletkit.modules.usersubscription.BuySubscriptionHavHostPage
 import io.horizontalsystems.walletkit.modules.usersubscription.BuySubscriptionModel.descriptionStringRes
 import io.horizontalsystems.walletkit.modules.usersubscription.BuySubscriptionModel.titleStringRes
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.HeaderText
 import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
 import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
 import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
@@ -64,6 +71,7 @@ data object SecuritySettingsPage : HSPage() {
     override fun GetContent(navigation: HSNavigation) {
         SecurityCenterScreen(
             securitySettingsViewModel = viewModel(factory = SecurityPasscodeSettingsModule.Factory()),
+            fallbackBlockViewModel = viewModel(factory = FallbackBlockModule.Factory()),
             navigation = navigation,
         )
     }
@@ -73,6 +81,7 @@ data object SecuritySettingsPage : HSPage() {
 @Composable
 private fun SecurityCenterScreen(
     securitySettingsViewModel: SecuritySettingsViewModel,
+    fallbackBlockViewModel: FallbackBlockViewModel,
     navigation: HSNavigation,
 ) {
     LifecycleEventEffect(event = Lifecycle.Event.ON_RESUME) {
@@ -271,6 +280,30 @@ private fun SecurityCenterScreen(
                         }
                     }
                 )
+            }
+
+            VSpacer(height = 24.dp)
+            HeaderText(stringResource(R.string.fallback_block_title))
+            FallBlockBlock(fallbackBlockViewModel) { item ->
+                if (item.blockchain.type is BlockchainType.Safe) {
+                    navigation.slideFromBottom(
+                        FallbackBlockSelectSheet(
+                            coinName = item.blockchain.name,
+                            blockchainTypeUid = item.blockchain.type.uid,
+                            iconRes = item.icon,
+                        )
+                    )
+                } else {
+                    navigation.slideFromBottom(
+                        FallbackBlockConfirmSheet(
+                            coinName = item.blockchain.name,
+                            blockchainTypeUid = item.blockchain.type.uid,
+                            iconRes = item.icon,
+                            year = 0,
+                            month = 0,
+                        )
+                    )
+                }
             }
 
             VSpacer(height = 32.dp)

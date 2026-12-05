@@ -426,6 +426,11 @@ interface ISendSafeAdapter {
     fun sendSafe(amount: BigDecimal, address: String, logger: AppLogger , lockTimeInterval: LockTimeInterval ? = null, reverseHex: String ?): Single<Unit>
 }
 
+/** SAFE / DOGE security-center block fallback (resync from checkpoint). */
+interface IBlockFallbackAdapter {
+    fun fallbackBlock(year: Int, month: Int)
+}
+
 
 
 

@@ -5,14 +5,12 @@ import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.IAccountManager
 import io.horizontalsystems.walletkit.core.IAdapterManager
-import io.horizontalsystems.bankwallet.core.adapters.DogecoinAdapter
-import io.horizontalsystems.bankwallet.core.adapters.SafeAdapter
+import io.horizontalsystems.walletkit.core.IBlockFallbackAdapter
 import io.horizontalsystems.walletkit.core.managers.AdapterManager
 import io.horizontalsystems.walletkit.core.managers.WalletManager
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.reactivex.Observable
-import io.reactivex.Observable.create
 import io.reactivex.ObservableEmitter
 import io.reactivex.ObservableOnSubscribe
 import io.reactivex.disposables.CompositeDisposable
@@ -29,16 +27,22 @@ class FallbackBlockViewModel(
     val items = mutableListOf<FallbackViewItem>()
 
     init {
-        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_2, 2024,12))
-        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_1, 2024,3))
-        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_3, 2023,12))
-//        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_2, 2023,1))
-//        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_4, 2022,11))
-//        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_6, 2022,9))
-//        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_7, 2022,8))
+        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_2, 2024, 12))
+        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_1, 2024, 3))
+        itemsTime.add(FallbackTimeViewItem(R.string.fallback_block_time_3, 2023, 12))
 
-        items.add(FallbackViewItem(Blockchain(BlockchainType.Safe, App.instance.getString(R.string.fallback_block_type, "SAFE"), null), R.drawable.ic_safe_20))
-        items.add(FallbackViewItem(Blockchain(BlockchainType.Dogecoin, App.instance.getString(R.string.fallback_block_type, "DOGE"), null), R.drawable.ic_dogecoin))
+        items.add(
+            FallbackViewItem(
+                Blockchain(BlockchainType.Safe, App.instance.getString(R.string.fallback_block_type, "SAFE"), null),
+                R.drawable.ic_safe_20
+            )
+        )
+        items.add(
+            FallbackViewItem(
+                Blockchain(BlockchainType.Dogecoin, App.instance.getString(R.string.fallback_block_type, "DOGE"), null),
+                R.drawable.ic_dogecoin
+            )
+        )
     }
 
     override fun onCleared() {
@@ -46,47 +50,32 @@ class FallbackBlockViewModel(
     }
 
     fun fallback(block: Blockchain, year: Int, month: Int) {
-        disposables.add(Observable.create(object : ObservableOnSubscribe<String> {
-            override fun subscribe(emitter: ObservableEmitter<String>) {
-                if (block.type is BlockchainType.Safe) {
-                    walletManager.activeWallets.find {
-                        it.coin.uid == "safe-coin" && it.token.blockchainType == BlockchainType.Safe
-                    }?.let {
-                        try {
-                            adapterManager.getAdapterForWallet<SafeAdapter>(it)?.let {
-                                (it as SafeAdapter).fallbackBlock(year, month)
-                            }
-                            (App.adapterManager as AdapterManager).preloadAdapters()
-                        } catch (e: Exception) {
-
+        disposables.add(
+            Observable.create(object : ObservableOnSubscribe<String> {
+                override fun subscribe(emitter: ObservableEmitter<String>) {
+                    val wallet = when (block.type) {
+                        is BlockchainType.Safe -> walletManager.activeWallets.find {
+                            it.coin.uid == "safe-coin" && it.token.blockchainType == BlockchainType.Safe
                         }
-
-                    }
-                } else {
-                    walletManager.activeWallets.find {
-                        it.token.blockchainType == BlockchainType.Dogecoin
-                    }?.let {
-                        try {
-                            adapterManager.getAdapterForWallet<DogecoinAdapter>(it)?.let {
-                                (it as DogecoinAdapter).fallbackBlock(year, month)
-                            }
-                            (App.adapterManager as AdapterManager).preloadAdapters()
-                        } catch (e: Exception) {
-
+                        else -> walletManager.activeWallets.find {
+                            it.token.blockchainType == BlockchainType.Dogecoin
                         }
+                    } ?: return
 
+                    try {
+                        adapterManager.getAdapterForWallet<IBlockFallbackAdapter>(wallet)
+                            ?.fallbackBlock(year, month)
+                        (App.adapterManager as AdapterManager).preloadAdapters()
+                    } catch (_: Exception) {
                     }
                 }
-            }
-
-        }).subscribeOn(Schedulers.io()).subscribe()
+            }).subscribeOn(Schedulers.io()).subscribe()
         )
-
     }
 
     data class FallbackViewItem(
         val blockchain: Blockchain,
-            val icon: Int
+        val icon: Int
     )
 
     data class FallbackTimeViewItem(
@@ -95,4 +84,3 @@ class FallbackBlockViewModel(
         val month: Int
     )
 }
-

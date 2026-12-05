@@ -11,18 +11,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavController
-import coil.decode.ImageSource
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.modules.settings.security.fallbackblock.FallbackBlockViewModel
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.CellMultilineLawrenceSection
-import io.horizontalsystems.walletkit.ui.compose.components.InfoText
 import io.horizontalsystems.walletkit.ui.compose.components.body_leah
-import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
-import io.horizontalsystems.marketkit.models.Blockchain
 
 @Composable
 fun FallBlockBlock(
@@ -47,16 +41,14 @@ private fun BlockchainSettingCell(
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically
     ) {
-
         Image(
             modifier = Modifier.padding(horizontal = 16.dp),
-            painter = io.horizontalsystems.walletkit.modules.market.ImageSource.Local(R.drawable.ic_safe_20).painter(),
+            painter = painterResource(id = item.icon),
             contentDescription = null,
         )
         Column(modifier = Modifier.weight(1f)) {
             body_leah(text = item.blockchain.name)
         }
-
         Icon(
             modifier = Modifier.padding(horizontal = 16.dp),
             painter = painterResource(id = R.drawable.ic_arrow_right),

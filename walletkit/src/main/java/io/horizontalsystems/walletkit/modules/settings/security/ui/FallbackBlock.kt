@@ -1,0 +1,59 @@
+package io.horizontalsystems.walletkit.modules.settings.security.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import io.horizontalsystems.walletkit.R
+import io.horizontalsystems.walletkit.modules.settings.security.fallbackblock.FallbackBlockViewModel
+import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
+import io.horizontalsystems.walletkit.ui.compose.components.CellMultilineLawrenceSection
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
+
+@Composable
+fun FallBlockBlock(
+    blockchainSettingsViewModel: FallbackBlockViewModel,
+    onClick: (FallbackBlockViewModel.FallbackViewItem) -> Unit
+) {
+    CellMultilineLawrenceSection(blockchainSettingsViewModel.items) { item ->
+        BlockchainSettingCell(item) {
+            onClick.invoke(item)
+        }
+    }
+}
+
+@Composable
+private fun BlockchainSettingCell(
+    item: FallbackBlockViewModel.FallbackViewItem,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            painter = painterResource(id = item.icon),
+            contentDescription = null,
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            body_leah(text = item.blockchain.name)
+        }
+        Icon(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            painter = painterResource(id = R.drawable.ic_arrow_right),
+            contentDescription = null,
+            tint = ComposeAppTheme.colors.grey
+        )
+    }
+}

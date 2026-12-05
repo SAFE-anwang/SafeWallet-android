@@ -33,7 +33,7 @@ class SafeAdapter(
     syncMode: BitcoinCore.SyncMode,
     backgroundManager: BackgroundManager,
     wallet: Wallet
-) : BitcoinBaseAdapter(kit, syncMode, backgroundManager, wallet), SafeKit.Listener, ISendBitcoinAdapter, ISendSafeAdapter {
+) : BitcoinBaseAdapter(kit, syncMode, backgroundManager, wallet), SafeKit.Listener, ISendBitcoinAdapter, ISendSafeAdapter, IBlockFallbackAdapter {
 
     constructor(wallet: Wallet, syncMode: BitcoinCore.SyncMode, backgroundManager: BackgroundManager) :
             this(createKit(wallet, syncMode), syncMode, backgroundManager, wallet)
@@ -179,7 +179,7 @@ class SafeAdapter(
 
     override val blockchainType = BlockchainType.Safe
 
-    fun fallbackBlock(year: Int, month: Int) {
+    override fun fallbackBlock(year: Int, month: Int) {
         lastBlockInfo?.let {
             val date = "$year${if(month <10) "0" else ""}$month"
             kit.fallbackBlockDate = date
