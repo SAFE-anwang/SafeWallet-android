@@ -42,7 +42,6 @@ import io.horizontalsystems.walletkit.BuildConfig
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.LegacyFragmentNav
-import io.horizontalsystems.walletkit.core.managers.RateAppManager
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.walletkit.core.stats.StatEvent
@@ -63,12 +62,9 @@ import io.horizontalsystems.walletkit.modules.settings.banners.DonateBanner
 import io.horizontalsystems.walletkit.modules.settings.banners.SubscriptionBanner
 import io.horizontalsystems.walletkit.modules.settings.donate.DonateTokenSelectPage
 import io.horizontalsystems.walletkit.modules.settings.donate.WhyDonatePage
-import io.horizontalsystems.walletkit.modules.settings.faq.FaqListPage
-import io.horizontalsystems.walletkit.modules.settings.guides.GuidesPage
 import io.horizontalsystems.walletkit.modules.settings.main.ui.BannerCarousel
 import io.horizontalsystems.walletkit.modules.settings.privacy.PrivacySettingsPage
 import io.horizontalsystems.walletkit.modules.settings.security.SecuritySettingsPage
-import io.horizontalsystems.walletkit.modules.settings.subscription.SubscriptionPage
 import io.horizontalsystems.walletkit.modules.usersubscription.BuySubscriptionHavHostPage
 import io.horizontalsystems.walletkit.modules.walletconnect.WCAccountTypeNotSupportedSheet
 import io.horizontalsystems.walletkit.modules.walletconnect.WCErrorNoAccountSheet
@@ -304,8 +300,8 @@ private fun SettingSections(
     VSpacer(24.dp)
 
     CellUniversalLawrenceSection(
-        buildList {
-            add {
+        listOf(
+            {
                 HsSettingCell(
                     R.string.Settings_AppSettings,
                     R.drawable.uw_logo_24,
@@ -315,21 +311,8 @@ private fun SettingSections(
                         stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.Appearance))
                     }
                 )
-            }
-            if (!io.horizontalsystems.walletkit.core.App.appConfigProvider.fdroidBuild) {
-                add {
-                    HsSettingCell(
-                        R.string.Settings_Subscription,
-                        R.drawable.premium_24,
-                        value = if (uiState.hasSubscription) stringResource(R.string.SettingsSubscription_Active) else null,
-                        onClick = {
-                            navigation.slideFromRight(SubscriptionPage)
-                        }
-                    )
-                }
-            }
-
-            add {
+            },
+            {
                 HsSettingCell(
                     R.string.BackupManager_Title,
                     R.drawable.file_24,
@@ -343,7 +326,7 @@ private fun SettingSections(
                     }
                 )
             }
-        }
+        )
     )
 
     VSpacer(24.dp)
@@ -362,16 +345,6 @@ private fun SettingSections(
             )
         }, {
             HsSettingCell(
-                R.string.Settings_RateUs,
-                R.drawable.star_24,
-                onClick = {
-                    RateAppManager.openPlayMarket(context)
-
-                    stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.RateUs))
-                }
-            )
-        }, {
-            HsSettingCell(
                 R.string.Settings_ShareThisWallet,
                 R.drawable.ic_share_24,
                 onClick = {
@@ -380,42 +353,13 @@ private fun SettingSections(
                     stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.TellFriends))
                 }
             )
-        }, {
-            HsSettingCell(
-                R.string.Settings_Faq,
-                R.drawable.message_24,
-                onClick = {
-                    navigation.slideFromRight(FaqListPage)
-                }
-            )
-        }, {
-            HsSettingCell(
-                R.string.Guides_Title,
-                R.drawable.book_24,
-                onClick = {
-                    navigation.slideFromRight(GuidesPage)
-                }
-            )
         })
     )
 
     VSpacer(24.dp)
 
     CellUniversalLawrenceSection(
-        listOf({
-            HsSettingCell(
-                R.string.Settings_Telegram,
-                R.drawable.ic_telegram_24,
-                onClick = {
-                    LinkHelper.openLinkInAppBrowser(context, App.appConfigProvider.appTelegramLink)
-
-                    stat(
-                        page = StatPage.Settings,
-                        event = StatEvent.Open(StatPage.ExternalTelegram)
-                    )
-                }
-            )
-        }, {
+        listOf {
             HsSettingCell(
                 R.string.Settings_Twitter,
                 R.drawable.x_logo_24,
@@ -425,7 +369,7 @@ private fun SettingSections(
                     stat(page = StatPage.Settings, event = StatEvent.Open(StatPage.ExternalTwitter))
                 }
             )
-        })
+        }
     )
 
     if (uiState.donateEnabled) {
