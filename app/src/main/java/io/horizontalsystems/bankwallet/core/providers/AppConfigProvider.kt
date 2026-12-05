@@ -30,11 +30,14 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppC
     override val blockCypherUrl: String = "https://api.blockcypher.com"
     override val walletConnectUrl = "relay.walletconnect.com"
     override val walletConnectProjectId by lazy {
-        ApiKeyUtil.getApiKey("walletConnectV2")?.let {
-            val index = Random().nextInt(it.size)
-            return@lazy it.get(index)
+        // Covering install may have a corrupt MMKV api-key cache; never crash Application.onCreate.
+        try {
+            ApiKeyUtil.getApiKey("walletConnectV2")?.takeIf { it.isNotEmpty() }?.let { keys ->
+                return@lazy keys[Random().nextInt(keys.size)]
+            }
+        } catch (_: Throwable) {
         }
-        when(index) {
+        when (index) {
             0 -> Translator.getString(R.string.walletConnectV2Key)
             else -> Translator.getString(R.string.walletConnectV2Key1)
         }

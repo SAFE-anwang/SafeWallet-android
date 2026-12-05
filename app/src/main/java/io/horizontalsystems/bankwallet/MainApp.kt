@@ -51,6 +51,9 @@ class MainApp : App() {
     override fun onCreate() {
         // Must run before any MMKV.defaultMMKV() / mmkvWithID() usage (e.g. MainActivity, NFT cache).
         MMKV.initialize(this)
+        // Never let corrupt MMKV/API-key cache abort Application creation on covering install.
+        runCatching { io.horizontalsystems.bankwallet.net.ApiKeyUtil.initApiKey() }
+            .onFailure { android.util.Log.e("MainApp", "initApiKey failed", it) }
         super.onCreate()
         LegacyFragmentNav.termsFragmentId = R.id.termsFragment
         LegacyFragmentNav.transactionSourceSettingFragmentId = R.id.transactionSourceSettingFragment
