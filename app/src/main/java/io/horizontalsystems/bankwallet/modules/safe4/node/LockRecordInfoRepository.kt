@@ -12,59 +12,59 @@ class LockRecordInfoRepository(
     fun getRecordsPaged(creator: String, currentHeight: Long, limit: Int, offset: Int): List<LockRecordInfo> {
         Log.d("LockedInfoViewModel", "currentHeight=$currentHeight")
         val chainType = getChainType()
-        return lockRecordDao.getRecordsPaged(creator, chainType, limit, offset)
+        return lockRecordDao.getRecordsPaged(norm(creator), chainType, limit, offset)
     }
 
     fun getVoteRecordsPaged(creator: String, limit: Int, offset: Int): List<LockRecordInfo> {
         val chainType = getChainType()
-        return lockRecordDao.getVoteRecordsPaged(creator, chainType, limit, offset)
+        return lockRecordDao.getVoteRecordsPaged(norm(creator), chainType, limit, offset)
     }
 
     fun getEnableReleaseVotedRecordsPaged(creator: String, currentHeight: Long, limit: Int, offset: Int): List<LockRecordInfo> {
         val chainType = getChainType()
-        return lockRecordDao.getVotedRecordsPaged(creator, chainType, limit, offset)
+        return lockRecordDao.getVotedRecordsPaged(norm(creator), chainType, limit, offset)
     }
 
     fun queryNeedUpdateRecords(creator: String): List<LockRecordInfo> {
         val chainType = getChainType()
-        return lockRecordDao.queryNeedUpdateRecords(creator, chainType)
+        return lockRecordDao.queryNeedUpdateRecords(norm(creator), chainType)
     }
 
     fun getRecordsForEnableWithdraw(creator: String, currentHeight: Long): List<LockRecordInfo>? {
         Log.d("LockedInfoViewModel", "currentHeight=$currentHeight")
         val chainType = getChainType()
-        return lockRecordDao.getRecordsForEnableWithdraw(creator, chainType, currentHeight)
+        return lockRecordDao.getRecordsForEnableWithdraw(norm(creator), chainType, currentHeight)
     }
 
     fun getEnableWithdrawIds(creator: String, currentHeight: Long, type: Int): List<Long>? {
         Log.d("LockedInfoViewModel", "currentHeight=$currentHeight")
         val chainType = getChainType()
-        return lockRecordDao.getEnableWithdrawIds(creator, chainType, currentHeight, type)
+        return lockRecordDao.getEnableWithdrawIds(norm(creator), chainType, currentHeight, type)
     }
 
     fun getTotal(creator: String): Int {
         val chainType = getChainType()
-        return lockRecordDao.getLockRecordTotal(creator, chainType)
+        return lockRecordDao.getLockRecordTotal(norm(creator), chainType)
     }
 
     fun getEnableReleaseVoteTotal(creator: String, currentHeight: Long): Int {
         val chainType = getChainType()
-        return lockRecordDao.getEnableReleaseVoteTotal(creator, chainType)
+        return lockRecordDao.getEnableReleaseVoteTotal(norm(creator), chainType)
     }
 
     fun getWithdrawEnableCount(creator: String, currentHeight: Long): Long {
         val chainType = getChainType()
-        return lockRecordDao.getWithdrawEnableCount(creator, chainType, currentHeight)
+        return lockRecordDao.getWithdrawEnableCount(norm(creator), chainType, currentHeight)
     }
 
     fun getVoteTotal(creator: String): Int {
         val chainType = getChainType()
-        return lockRecordDao.getVoteLockRecordTotal(creator, chainType)
+        return lockRecordDao.getVoteLockRecordTotal(norm(creator), chainType)
     }
 
     fun getRecordNum(contract: String, creator: String): Int {
         val chainType = getChainType()
-        return lockRecordDao.getLockRecordNum(contract.lowercase(), creator.lowercase(), chainType)
+        return lockRecordDao.getLockRecordNum(norm(contract), norm(creator), chainType)
     }
 
     fun save(datas: List<LockRecordInfo>) {
@@ -104,18 +104,21 @@ class LockRecordInfoRepository(
 
     fun getRecordIds(contract: String, creator: String): List<Long> {
         val chainType = getChainType()
-        return lockRecordDao.getLockedIds(contract.lowercase(), creator.lowercase(), chainType)
+        return lockRecordDao.getLockedIds(norm(contract), norm(creator), chainType)
     }
 
     fun getEnableReleaseVoteRecordIds(contract: String, currentHeight: Long): List<Long> {
         val chainType = getChainType()
-        return lockRecordDao.getEnableReleaseVoteLockedIds(contract, chainType, currentHeight)
+        return lockRecordDao.getEnableReleaseVoteLockedIds(norm(contract), chainType, currentHeight)
     }
 
     fun getRecordsVoteLockRecord(creator: String): List<LockRecordInfo> {
         val chainType = getChainType()
-        return lockRecordDao.getRecordsVoteLockRecord(creator, chainType)
+        return lockRecordDao.getRecordsVoteLockRecord(norm(creator), chainType)
     }
 
     private fun getChainType(): Int = if (App.localStorage.isSafe4TestNet) 1 else 0
+
+    /** Match save()/update() which persist creator/contact lowercased. */
+    private fun norm(address: String): String = address.lowercase()
 }

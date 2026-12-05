@@ -151,6 +151,14 @@ class MainActivity : BaseActivity() {
             },
             10000
         )
+        // Align with safewallet3 MainActivityViewModel: sync SAFE4 lock/vote records when wallet changes.
+        // walletkit MainActivityViewModel no longer does this; without it LockRecordInfo stays empty.
+        viewModel.viewModelScope.launch {
+            App.accountManager.activeAccountStateFlow.collect {
+                LockRecordManager.switchWallet()
+            }
+        }
+
         viewModel.viewModelScope.launch {
             LockRecordManager.newProposalRecordState.collectLatest {
                 if (it && MMKV.defaultMMKV()?.decodeBool("not_hint_new_proposal", false) == false) {
