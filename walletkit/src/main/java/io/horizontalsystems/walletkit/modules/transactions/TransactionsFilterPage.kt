@@ -119,7 +119,7 @@ fun FilterScreen(
                             title = stringResource(R.string.Transactions_Filter_Coin),
                             value = selectedCoinFilterTitle
                                 ?: stringResource(id = R.string.Transactions_Filter_AllCoins),
-                            valueColor = if (filterBlockchain != null) ComposeAppTheme.colors.leah else ComposeAppTheme.colors.grey,
+                            valueColor = if (filterCoin != null) ComposeAppTheme.colors.leah else ComposeAppTheme.colors.grey,
                             onClick = {
                                 navigation.slideFromRight(FilterCoinPage)
                             }

@@ -4,11 +4,13 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,6 +54,7 @@ import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoPag
 import io.horizontalsystems.walletkit.modules.transactionInfo.TransactionInfoPayload
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.TranslatableString
+import io.horizontalsystems.walletkit.ui.compose.components.ButtonSecondaryTransparent
 import io.horizontalsystems.walletkit.ui.compose.components.HSCircularProgressIndicator
 import io.horizontalsystems.walletkit.ui.compose.components.HeaderStick
 import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
@@ -63,6 +66,8 @@ import io.horizontalsystems.walletkit.ui.compose.components.VSpacer
 import io.horizontalsystems.walletkit.ui.compose.components.body_leah
 import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
 import io.horizontalsystems.walletkit.uiv3.components.HSScaffold
+import io.horizontalsystems.walletkit.uiv3.components.menu.MenuGroup
+import io.horizontalsystems.walletkit.uiv3.components.menu.MenuItemX
 import io.horizontalsystems.walletkit.uiv3.components.tabs.TabItem
 import io.horizontalsystems.walletkit.uiv3.components.tabs.TabsTop
 import io.horizontalsystems.walletkit.uiv3.components.tabs.TabsTopType
@@ -80,6 +85,8 @@ fun TransactionsScreen(
 
     val filterTypes by viewModel.filterTypesLiveData.observeAsState()
     val showFilterAlertDot by viewModel.filterResetEnabled.observeAsState(false)
+    val filterBlockchains by viewModel.filterBlockchainsLiveData.observeAsState()
+    val filterZeroTransactions by viewModel.filterZeroTransactionLiveData.observeAsState()
 
     val uiState = viewModel.uiState
     val syncing = uiState.syncing
@@ -125,6 +132,79 @@ fun TransactionsScreen(
                         )
                     }
                 )
+            }
+
+            filterBlockchains?.let { filterBlockchains ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                ) {
+                    var showFilterBlockchainDialog by remember { mutableStateOf(false) }
+                    var showFilterTransaction by remember { mutableStateOf(false) }
+
+                    if (showFilterBlockchainDialog) {
+                        MenuGroup(
+                            title = stringResource(R.string.Transactions_Filter_Blockchain),
+                            items = filterBlockchains.map {
+                                MenuItemX(
+                                    it.item?.name
+                                        ?: stringResource(R.string.Transactions_Filter_AllBlockchains),
+                                    it.selected,
+                                    it
+                                )
+                            },
+                            onDismissRequest = {
+                                showFilterBlockchainDialog = false
+                            },
+                            onSelectItem = viewModel::onEnterFilterBlockchain
+                        )
+                    }
+
+                    if (showFilterTransaction) {
+                        filterZeroTransactions?.let { filterZeroTransactions ->
+                            MenuGroup(
+                                title = stringResource(R.string.Zero_Transactions_Filter),
+                                items = filterZeroTransactions.map {
+                                    MenuItemX(it.item, it.selected, it)
+                                },
+                                onDismissRequest = {
+                                    showFilterTransaction = false
+                                },
+                                onSelectItem = viewModel::setFilterZeroIncomingTransaction
+                            )
+                        }
+                    }
+
+                    val filterBlockchain = filterBlockchains.firstOrNull { it.selected }?.item
+                    val filterZeroTransaction =
+                        filterZeroTransactions?.firstOrNull { it.selected }?.item
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        ButtonSecondaryTransparent(
+                            title = filterBlockchain?.name
+                                ?: stringResource(R.string.Transactions_Filter_AllBlockchains),
+                            iconRight = R.drawable.ic_down_arrow_20,
+                            onClick = {
+                                showFilterBlockchainDialog = true
+                            }
+                        )
+
+                        ButtonSecondaryTransparent(
+                            title = filterZeroTransaction
+                                ?: stringResource(R.string.Transaction_Non_Zero_Transaction),
+                            iconRight = R.drawable.ic_down_arrow_20,
+                            onClick = {
+                                showFilterTransaction = true
+                            }
+                        )
+                    }
+
+                    HsDivider(modifier = Modifier.align(Alignment.BottomCenter))
+                }
             }
 
             Crossfade(

@@ -58,6 +58,9 @@ class TransactionsViewModel(
 
     private var refreshViewItemsJob: Job? = null
 
+    private var isHideZeroTransaction = true
+    val filterZeroTransactionLiveData = MutableLiveData<List<Filter<String>>>()
+
     init {
         transactionFilterService.observeSpamSetting(viewModelScope)
 
@@ -149,12 +152,38 @@ class TransactionsViewModel(
                 service.reload()
             }
         }
+
+        initFilterZeroData()
+    }
+
+    private fun initFilterZeroData() {
+        filterZeroTransactionLiveData.postValue(
+            listOf(
+                Filter(Translator.getString(R.string.Transaction_Non_Zero_Transaction), isHideZeroTransaction),
+                Filter(Translator.getString(R.string.Transaction_All_Transaction), !isHideZeroTransaction)
+            )
+        )
+    }
+
+    fun setFilterZeroIncomingTransaction(filterTransaction: Filter<String>) {
+        this.isHideZeroTransaction = !isHideZeroTransaction
+        initFilterZeroData()
+        service.setFilterZeroIncoming()
+        handleUpdatedItems(service.itemsFlow.value)
     }
 
     private fun handleUpdatedItems(items: List<TransactionItem>) {
         refreshViewItemsJob?.cancel()
         refreshViewItemsJob = viewModelScope.launch(Dispatchers.Default) {
             val viewItems = items
+                .filter {
+                    if (isHideZeroTransaction) {
+                        // filter input transaction value zero of eth
+                        it.record.mainValue?.zeroValue != true
+                    } else {
+                        true
+                    }
+                }
                 .map {
                     ensureActive()
                     transactionViewItem2Factory.convertToViewItemCached(it)
