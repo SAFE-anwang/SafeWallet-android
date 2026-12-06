@@ -2,8 +2,8 @@ package io.horizontalsystems.bankwallet.core.providers.nft
 import io.horizontalsystems.walletkit.core.getEvmKitManager
 
 import android.util.Log
+import com.anwang.safewallet.safekit.netwok.RetrofitUtils
 import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.managers.APIClient
 import io.horizontalsystems.bankwallet.modules.nftv2.src721.SRC721Service
 import io.horizontalsystems.bankwallet.modules.nftv2.src721.SRC721Storage
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
@@ -87,7 +87,9 @@ object Safe4NftAssetsService {
             lastTokens = emptyList()
             tokensLoaded = false
             val baseUrl = if (chainType == 1) TESTNET_BASE_URL else MAINNET_BASE_URL
-            serviceInstance = APIClient.retrofit(baseUrl, 30).create(Safe4InsightNftApi::class.java)
+            // anwang.com cert chain is incomplete for Android trust store (browser OK);
+            // use the same unsafe SSL client as SafeApiKeyService / Safe4KChartService.
+            serviceInstance = RetrofitUtils.build(baseUrl).create(Safe4InsightNftApi::class.java)
             boundChainType = chainType
         }
         return serviceInstance!!
