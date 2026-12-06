@@ -48,10 +48,17 @@ class SyncSafe4TokensService(
         }
     }
 
-    fun getTokens() {
+    fun getTokens(onComplete: (() -> Unit)? = null) {
+        // Seed in-memory cache from DB so merge can preserve local logos / versions
+        if (cache == null) {
+            cache = App.appDatabase.customTokenDao().getAll()
+                .filter { it.creator.equals(myAddress, ignoreCase = true) }
+        }
+
         val service = Safe3TestCoinService()
         service.getToken()
             .map { tokens ->
+                Log.d("DeployList", "list/token returned ${tokens.size} assets")
                 tokens.forEach { saveLogo(it) }
                 MMKV.defaultMMKV()?.putBoolean("DeleteDeployCoinPrice", true)
                 (App.adapterManager as AdapterManager).preloadAdapters()
@@ -80,7 +87,7 @@ class SyncSafe4TokensService(
                     }
                 }
 
-                // 更新本钱包发行资产 LOGO
+                // 更新本钱包发行资产 LOGO（接口有远程 URL 时覆盖）
                 mine.forEach {
                     if (it.logoURI.isNotEmpty()) {
                         App.appDatabase.customTokenDao().updateLogo(it.logoURI, it.address)
@@ -89,12 +96,29 @@ class SyncSafe4TokensService(
 
                 val enrichedMine = mine.map { token ->
                     val cacheToken = getCacheToken(token.address)
-                    if (cacheToken == null || cacheToken.version.isNullOrEmpty()) {
-                        val version = srC20Service.getVersion(token.address, token.chainId)
-                        if (version != null) token.copy(version = version) else token
-                    } else {
-                        cacheToken
+                    var merged = when {
+                        cacheToken == null || cacheToken.version.isNullOrEmpty() -> {
+                            val version = srC20Service.getVersion(token.address, token.chainId)
+                            if (version != null) token.copy(version = version) else token
+                        }
+                        // Keep cached version; refresh metadata from API
+                        else -> token.copy(
+                            version = cacheToken.version,
+                            logoURI = token.logoURI.takeIf { it.isNotBlank() } ?: cacheToken.logoURI
+                        )
                     }
+                    // Don't let empty /list/token logoURI wipe a just-promoted local icon
+                    if (merged.logoURI.isNullOrBlank()) {
+                        val tokenQuery = TokenQuery(
+                            BlockchainType.SafeFour,
+                            TokenType.Eip20(token.address.lowercase())
+                        )
+                        val localLogo = SyncSafe4Tokens.getLogo(tokenQuery.customCoinUid)
+                        if (!localLogo.isNullOrBlank()) {
+                            merged = merged.copy(logoURI = localLogo)
+                        }
+                    }
+                    merged
                 }
 
                 SyncResult(enrichedMine, promoted)
@@ -104,10 +128,20 @@ class SyncSafe4TokensService(
                 App.appDatabase.customTokenDao().insert(result.mine)
                 customTokenSubject.onNext(result.mine)
 
-                // 币种管理：仅已推广可搜可见
+                // 币种管理：仅已推广可搜可见；写入 MarketKit + MMKV 缓存
                 result.promoted.forEach { addToken(it) }
+                Log.d(
+                    "DeployList",
+                    "cached mine=${result.mine.size} promoted=${result.promoted.size}"
+                )
+                onComplete?.invoke()
             }) {
-                Log.d("DeployList", "error=$it")
+                Log.e("DeployList", "getTokens failed", it)
+                // Keep cache (if any) visible; avoid leaving the manager stuck on null forever.
+                if (cache == null) {
+                    customTokenSubject.onNext(emptyList())
+                }
+                onComplete?.invoke()
             }?.let {
             }
     }
@@ -115,30 +149,44 @@ class SyncSafe4TokensService(
     fun addToken(tokenInfo: CustomToken) {
         val address = tokenInfo.address.lowercase()
         val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(address))
+        val coinUid = tokenQuery.customCoinUid
+        // Prefer API https logoURI (list/token); keep local file only as fallback.
+        val logo = tokenInfo.logoURI.takeIf { it.startsWith("http") }
+            ?: SyncSafe4Tokens.getLogo(coinUid)?.takeIf { it.isNotBlank() }
+            ?: tokenInfo.logoURI.takeIf { it.isNotBlank() }
         val coin = Coin(
-            tokenQuery.customCoinUid,
-            tokenInfo.name,
-            tokenInfo.symbol,
-            tokenInfo.decimals.toInt(),
-            tokenInfo.symbol,
-            ""
+            uid = coinUid,
+            name = tokenInfo.name,
+            code = tokenInfo.symbol,
+            marketCapRank = null,
+            coinGeckoId = null,
+            image = logo
         )
-        App.marketKit.removeTokenEntity(tokenQuery.customCoinUid, address)
+        App.marketKit.removeTokenEntity(coinUid, address)
         App.marketKit.insertCoin(coin)
         App.marketKit.insertTokenEntity(
             TokenEntity(
-                tokenQuery.customCoinUid,
+                coinUid,
                 "safe4-coin",
                 "eip20",
-                tokenInfo.decimals.toInt(),
+                tokenInfo.decimals.toIntOrNull() ?: 18,
                 address
             )
         )
+        if (!logo.isNullOrBlank()) {
+            MMKV.defaultMMKV()?.putString(coinUid.lowercase(), logo)
+        }
     }
 
-    /** 是否已推广：有 logoURI 即视为已推广 */
-    private fun isPromoted(token: CustomToken): Boolean =
-        !token.logoURI.isNullOrBlank()
+    /** 是否已推广：接口 logoURI，或本地已缓存图标（刚推广 /list/token 尚未索引） */
+    private fun isPromoted(token: CustomToken): Boolean {
+        if (!token.logoURI.isNullOrBlank()) return true
+        val tokenQuery = TokenQuery(
+            BlockchainType.SafeFour,
+            TokenType.Eip20(token.address.lowercase())
+        )
+        return !SyncSafe4Tokens.getLogo(tokenQuery.customCoinUid).isNullOrBlank()
+    }
 
     private fun removeFromCoinManager(tokenInfo: CustomToken) {
         val address = tokenInfo.address.lowercase()
@@ -167,12 +215,23 @@ class SyncSafe4TokensService(
 
     private fun saveLogo(tokenInfo: CustomToken) {
         val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(tokenInfo.address.lowercase()))
-        SafeExtend.deployCoinHash[tokenQuery.customCoinUid] = tokenInfo.name
+        val coinUid = tokenQuery.customCoinUid
+        SafeExtend.deployCoinHash[coinUid] = tokenInfo.name
         if (!tokenInfo.logoURI.isNullOrBlank()) {
-            MMKV.defaultMMKV()?.putString(tokenQuery.customCoinUid.lowercase(), tokenInfo.logoURI)
+            val key = coinUid.lowercase()
+            // Keep the API URL as-is (checksum case in path matters on anwang static host).
+            // Always overwrite with http(s) so stale file:// from promote doesn't stick.
+            if (tokenInfo.logoURI.startsWith("http")) {
+                MMKV.defaultMMKV()?.putString(key, tokenInfo.logoURI)
+            } else {
+                val current = MMKV.defaultMMKV()?.getString(key, null)
+                if (current.isNullOrBlank()) {
+                    MMKV.defaultMMKV()?.putString(key, tokenInfo.logoURI)
+                }
+            }
         }
         if (MMKV.defaultMMKV()?.getBoolean("DeleteDeployCoinPrice", false) == false) {
-            App.marketKit.deletePrice(tokenQuery.customCoinUid.lowercase())
+            App.marketKit.deletePrice(coinUid.lowercase())
         }
     }
 

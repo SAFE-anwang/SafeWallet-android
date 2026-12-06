@@ -10,6 +10,7 @@ import io.horizontalsystems.walletkit.entities.FeePriceScale
 import io.horizontalsystems.walletkit.modules.settings.appearance.PriceChangeInterval
 import io.horizontalsystems.hdwalletkit.ExtendedKeyCoinType
 import io.horizontalsystems.hdwalletkit.HDWallet
+import io.horizontalsystems.marketkit.SafeExtend
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Coin
@@ -62,10 +63,12 @@ val Token.iconPlaceholder: Int
     }
 
 // Short label for token badges; the full chain name stays in `BlockchainType.title`.
+// SafeFour EIP20 matches safewallet3: SRC20 badge (USDT contract keeps SAFE).
 val TokenQuery.protocolType: String?
     get() = when (tokenType) {
         is TokenType.Native -> {
             when (blockchainType) {
+                BlockchainType.SafeFour,
                 BlockchainType.Ethereum,
                 BlockchainType.BinanceSmartChain,
                 BlockchainType.Tron,
@@ -78,6 +81,10 @@ val TokenQuery.protocolType: String?
 
         is TokenType.Eip20 -> {
             when (blockchainType) {
+                BlockchainType.SafeFour -> {
+                    val address = (tokenType as TokenType.Eip20).address
+                    if (SafeExtend.isSafeUsdt(address)) "SAFE" else "SRC20"
+                }
                 BlockchainType.Ethereum -> "ERC20"
                 BlockchainType.BinanceSmartChain -> "BEP20"
                 BlockchainType.Tron -> "TRC20"
@@ -604,11 +611,30 @@ val TokenType.bitcoinCashCoinType: TokenType.AddressType?
         else -> null
     }
 
+/**
+ * Optional SRC20 / custom-token logo lookup (MMKV / local file).
+ * Wired from app via [Src20LogoResolver]; walletkit stays free of MMKV.
+ */
+object Src20LogoResolver {
+    @Volatile
+    var resolve: (coinUid: String) -> String? = { null }
+}
+
 val Coin.imageUrl: String
-    get() = "https://cdn.blocksdecoded.com/coin-icons/32px/$uid@3x.png"
+    get() {
+        // Prefer locally cached SRC20 logo (set after 推广 / list/token sync)
+        Src20LogoResolver.resolve(uid)?.takeIf { it.isNotBlank() }?.let { return it }
+        image?.takeIf { it.isNotBlank() }?.let { return it }
+        // Custom SRC20 has no BlocksDecoded CDN icon — avoid fake URLs that used to
+        // trip isSafeIcon() and force ic_safe_20.
+        if (uid.startsWith("custom-safe4-coin")) {
+            return ""
+        }
+        return "https://cdn.blocksdecoded.com/coin-icons/32px/$uid@3x.png"
+    }
 
 val Coin.alternativeImageUrl: String?
-    get() = image
+    get() = image?.takeIf { it.isNotBlank() }
 
 val Coin.imagePlaceholder: Int
     get() = if (uid == "safe-coin" || uid == "safe4-coin" || uid.startsWith("custom-safe4-coin")) R.drawable.ic_safe_20 else R.drawable.coin_placeholder

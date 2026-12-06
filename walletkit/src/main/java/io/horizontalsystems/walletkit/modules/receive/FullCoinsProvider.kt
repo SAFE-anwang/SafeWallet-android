@@ -1,5 +1,6 @@
 ﻿package io.horizontalsystems.walletkit.modules.receive
 
+import io.horizontalsystems.marketkit.SafeExtend
 import io.horizontalsystems.marketkit.models.Blockchain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Coin
@@ -9,6 +10,7 @@ import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.EvmKitAccess
+import io.horizontalsystems.walletkit.core.Src20LogoResolver
 import io.horizontalsystems.walletkit.core.address.EvmAddressValidator
 import io.horizontalsystems.walletkit.core.customCoinUid
 import io.horizontalsystems.walletkit.core.isCustom
@@ -64,23 +66,36 @@ class FullCoinsProvider(
             }
             .map { getToken(it) }
             .filter { it.coin.uid !in activeUids }
-        predefinedTokens = activeTokens + supportedNativeTokens + deployToken
+        // Built-in Safe4USDT (initial_coins_list) — always offer in 代币管理, not SRC20-gated
+        val safe4Usdt = marketKit.tokens(
+            listOf(
+                TokenQuery(
+                    BlockchainType.SafeFour,
+                    TokenType.Eip20(SafeExtend.currentSafe4UsdtAddress)
+                )
+            )
+        ).filter { it.coin.uid !in activeUids }
+        predefinedTokens = activeTokens + supportedNativeTokens + safe4Usdt + deployToken
     }
 
     private fun getToken(tokenInfo: CustomToken): Token {
         val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(tokenInfo.address.lowercase()))
+        val coinUid = tokenQuery.customCoinUid
+        val logo = tokenInfo.logoURI.takeIf { it.isNotBlank() }
+            ?: Src20LogoResolver.resolve(coinUid)?.takeIf { it.isNotBlank() }
         val coin = Coin(
-            tokenQuery.customCoinUid,
-            tokenInfo.name,
-            tokenInfo.symbol,
-            tokenInfo.decimals.toInt(),
-            tokenInfo.symbol
+            uid = coinUid,
+            name = tokenInfo.name,
+            code = tokenInfo.symbol,
+            marketCapRank = null,
+            coinGeckoId = null,
+            image = logo
         )
         return Token(
             coin = coin,
             blockchain = Blockchain(BlockchainType.SafeFour, tokenInfo.name, tokenInfo.address),
             type = tokenQuery.tokenType,
-            decimals = tokenInfo.decimals.toInt()
+            decimals = tokenInfo.decimals.toIntOrNull() ?: 18
         )
     }
 
@@ -145,14 +160,22 @@ class FullCoinsProvider(
     /**
      * SAFE4 SRC20：未设置 logo（未推广）不出现在币种管理搜索中；
      * 已手动加入余额的除外。可通过「添加代币」合约地址手动加入。
+     * Safe4USDT is a built-in coin (initial_coins_list) — always visible.
      */
     private fun isVisibleSafe4Token(fullCoin: FullCoin): Boolean {
+        if (fullCoin.coin.uid == "Safe4USDT") return true
+
         val safe4Eip20 = fullCoin.tokens.filter {
             it.blockchainType == BlockchainType.SafeFour && it.type is TokenType.Eip20
         }
         if (safe4Eip20.isEmpty()) return true
 
         if (activeWallets.any { it.coin.uid == fullCoin.coin.uid }) return true
+
+        // Built-in USDT contract must not be treated as ungated SRC20
+        if (safe4Eip20.any { SafeExtend.isSafeUsdt((it.type as TokenType.Eip20).address) }) {
+            return true
+        }
 
         val registered = App.appDatabase.customTokenDao().getAll()
         return safe4Eip20.any { token ->

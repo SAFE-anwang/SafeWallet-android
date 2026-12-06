@@ -4,6 +4,7 @@ import com.anwang.safewallet.safekit.netwok.RetrofitUtils
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonElement
+import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
 import io.horizontalsystems.walletkit.modules.safe4.CustomToken
 import io.horizontalsystems.ethereumkit.core.retryWhenError
@@ -69,14 +70,55 @@ class Safe3TestCoinService() {
 
     private fun parseToken(response: JsonElement): List<CustomToken> {
         try {
-            val responseObj = response.asJsonObject
-
-            val data = gson.fromJson<List<CustomToken>>(responseObj["tokens"], object : TypeToken<List<CustomToken>>() {}.type)
-            return data
+            val tokensArray = response.asJsonObject.getAsJsonArray("tokens") ?: return emptyList()
+            // API returns chainId/decimals as numbers; CustomToken (Room) stores them as String.
+            // Direct Gson mapping throws JsonSyntaxException and leaves SRC20 资产管理 empty.
+            return tokensArray.mapNotNull { element ->
+                val obj = element.takeIf { it.isJsonObject }?.asJsonObject ?: return@mapNotNull null
+                val address = obj.stringOrNull("address") ?: return@mapNotNull null
+                CustomToken(
+                    address = address,
+                    symbol = obj.stringOrNull("symbol").orEmpty(),
+                    creator = obj.stringOrNull("creator").orEmpty(),
+                    chainId = obj.stringOrNumber("chainId").orEmpty(),
+                    decimals = obj.stringOrNumber("decimals") ?: "18",
+                    name = obj.stringOrNull("name").orEmpty(),
+                    type = obj.intOrNull("type") ?: 0,
+                    logoURI = obj.stringOrNull("logoURI").orEmpty(),
+                    version = obj.stringOrNull("version").orEmpty()
+                )
+            }
         } catch (rateLimitExceeded: EtherscanService.RequestError.RateLimitExceed) {
             throw rateLimitExceeded
         } catch (err: Throwable) {
             throw EtherscanService.RequestError.ResponseError("Unexpected response: $response")
+        }
+    }
+
+    private fun JsonObject.stringOrNull(key: String): String? {
+        val el = get(key) ?: return null
+        if (el.isJsonNull) return null
+        return el.asString
+    }
+
+    private fun JsonObject.stringOrNumber(key: String): String? {
+        val el = get(key) ?: return null
+        if (el.isJsonNull || !el.isJsonPrimitive) return null
+        val primitive = el.asJsonPrimitive
+        return when {
+            primitive.isString -> primitive.asString
+            primitive.isNumber -> primitive.asNumber.toString()
+            else -> null
+        }
+    }
+
+    private fun JsonObject.intOrNull(key: String): Int? {
+        val el = get(key) ?: return null
+        if (el.isJsonNull || !el.isJsonPrimitive) return null
+        return try {
+            el.asInt
+        } catch (_: Exception) {
+            null
         }
     }
 

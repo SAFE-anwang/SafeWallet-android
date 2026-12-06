@@ -33,6 +33,11 @@ class SRC20ManagerViewModel(
             }?.let {
                 disposables.add(it)
             }
+        refresh()
+    }
+
+    /** Reload from DB + network (e.g. after returning from 推广). */
+    fun refresh() {
         viewModelScope.launch(Dispatchers.IO) {
             tokensService.getCache()
             tokensService.getTokens()

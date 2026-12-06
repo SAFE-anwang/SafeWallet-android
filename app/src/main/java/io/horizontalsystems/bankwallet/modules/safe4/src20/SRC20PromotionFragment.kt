@@ -32,9 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,24 +49,27 @@ import androidx.fragment.app.viewModels
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
 import io.horizontalsystems.bankwallet.R
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.BaseComposeFragment
-import io.horizontalsystems.walletkit.core.getInput
-import io.horizontalsystems.walletkit.modules.safe4.CustomToken
 import io.horizontalsystems.bankwallet.modules.safe4.node.HintView
 import io.horizontalsystems.bankwallet.modules.send.SendResult
+import io.horizontalsystems.core.SnackbarDuration
+import io.horizontalsystems.core.helpers.HudHelper
+import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.marketkit.models.TokenQuery
+import io.horizontalsystems.marketkit.models.TokenType
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.customCoinUid
+import io.horizontalsystems.walletkit.core.getInput
+import io.horizontalsystems.walletkit.modules.safe4.CustomToken
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.AppBar
 import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
 import io.horizontalsystems.walletkit.ui.compose.components.FormsInput
 import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
 import io.horizontalsystems.walletkit.ui.compose.components.HsImage
 import io.horizontalsystems.walletkit.ui.compose.components.body_bran
 import io.horizontalsystems.walletkit.ui.compose.components.body_grey
 import io.horizontalsystems.walletkit.ui.compose.components.body_leah
-import io.horizontalsystems.core.SnackbarDuration
-import io.horizontalsystems.core.helpers.HudHelper
 import kotlinx.coroutines.delay
 import java.io.ByteArrayOutputStream
 import kotlin.contracts.contract
@@ -101,53 +102,54 @@ fun SRC20PromotionScreen(
 
     val view = LocalView.current
     val sendResult = viewModel.sendResult
+    // Resolve @Composable string outside LaunchedEffect.
+    val failureText = (sendResult as? SendResult.Failed)?.caution?.getString()
+    val oversizeMsg = stringResource(R.string.Safe4_DApp_Logo_Oversize)
 
-    when (sendResult) {
-        SendResult.Sending -> {
-            HudHelper.showInProcessMessage(
-                view,
-                R.string.Send_Sending,
-                SnackbarDuration.INDEFINITE
-            )
-            viewModel.sendResult = null
-        }
-
-        is SendResult.Sent -> {
-            HudHelper.showSuccessMessage(
-                view,
-                R.string.Send_Success,
-                SnackbarDuration.LONG
-            )
-            viewModel.sendResult = null
-        }
-
-        is SendResult.Failed -> {
-            HudHelper.showErrorMessage(view, sendResult.caution.getString())
-            viewModel.sendResult = null
-        }
-
-        null -> Unit
-    }
-
+    // Never mutate Compose state during composition — that races with IO updates to sendResult.
+    // Do not clear Sending: clearing left the indefinite HUD stuck if the tx never finished.
     LaunchedEffect(sendResult) {
-        if (sendResult is SendResult.Sent) {
-            navController.popBackStack()
+        when (sendResult) {
+            SendResult.Sending -> {
+                HudHelper.showInProcessMessage(
+                    view,
+                    R.string.Send_Sending,
+                    SnackbarDuration.INDEFINITE
+                )
+            }
+            is SendResult.Sent -> {
+                HudHelper.showSuccessMessage(
+                    view,
+                    R.string.Send_Success,
+                    SnackbarDuration.LONG
+                )
+                viewModel.sendResult = null
+                navController.popBackStack()
+            }
+            is SendResult.Failed -> {
+                HudHelper.showErrorMessage(view, failureText.orEmpty())
+                viewModel.sendResult = null
+            }
+            null -> Unit
         }
     }
     val context = LocalContext.current
-    val imageUriState = remember { mutableStateOf<Uri?>(null) }
-    val imageUri by rememberUpdatedState(imageUriState)
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
     val galleryLauncher  = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
         onResult = { uri ->
-            imageUriState.value = uri
             uri?.let {
                 val bytes = context.contentResolver.openInputStream(it)?.use { input ->
                     ByteArrayOutputStream().apply {
                         input.copyTo(this)
                     }.toByteArray()
                 }
-                viewModel.setImageUrl(bytes)
+                if (bytes == null || !viewModel.setImageBytes(bytes)) {
+                    HudHelper.showErrorMessage(view, oversizeMsg)
+                    imageUri = null
+                } else {
+                    imageUri = uri
+                }
             }
         }
     )
@@ -157,7 +159,8 @@ fun SRC20PromotionScreen(
         contract = ActivityResultContracts.RequestPermission(),
         onResult = { isGranted ->
             if (isGranted) {
-                galleryLauncher.launch("image/png") // 只选择PNG图片
+                // Allow jpeg/webp/png; image/png greys out most camera photos in the picker.
+                galleryLauncher.launch("image/*")
             }
         }
     )
@@ -176,7 +179,7 @@ fun SRC20PromotionScreen(
                 permission
             ) == PackageManager.PERMISSION_GRANTED -> {
                 // 已有权限，直接打开图库
-                galleryLauncher.launch("image/png")
+                galleryLauncher.launch("image/*")
             }
 
             shouldShowRequestPermissionRationale(context as Activity, permission) -> {
@@ -246,9 +249,9 @@ fun SRC20PromotionScreen(
                 text = stringResource(id = R.string.SRC20_Asset_Logo)
             )
             // 显示选择的图片
-            if (imageUri.value != null) {
+            if (imageUri != null) {
                 Image(
-                    painter = rememberAsyncImagePainter(imageUri.value),
+                    painter = rememberAsyncImagePainter(imageUri),
                     contentDescription = "Selected Image",
                     modifier = Modifier.padding(start = 16.dp)
                         .size(50.dp).
@@ -257,9 +260,16 @@ fun SRC20PromotionScreen(
                         }
                 )
             } else {
-                if (tokenInfo.logoURI.isNotEmpty()) {
+                val logoUrl = tokenInfo.logoURI.takeIf { it.isNotBlank() }
+                    ?: SyncSafe4Tokens.getLogo(
+                        TokenQuery(
+                            BlockchainType.SafeFour,
+                            TokenType.Eip20(tokenInfo.address.lowercase())
+                        ).customCoinUid
+                    )
+                if (!logoUrl.isNullOrBlank()) {
                     HsImage(
-                        url = tokenInfo.logoURI,
+                        url = logoUrl,
                         placeholder = R.drawable.ic_safe_20,
                         modifier = Modifier.padding(start = 16.dp)
                             .size(50.dp)

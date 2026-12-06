@@ -40,6 +40,7 @@ import io.horizontalsystems.bankwallet.modules.safe4.SafeInfoManager
 import io.horizontalsystems.bankwallet.modules.safe4.node.LockRecordManager
 import io.horizontalsystems.bankwallet.modules.safe4.registerSafe4TabContent
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SRCLockManager
+import io.horizontalsystems.bankwallet.modules.safe4.src20.SyncSafe4Tokens
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.walletkit.modules.safe4.Safe4TestNetController
 
@@ -51,6 +52,9 @@ class MainApp : App() {
     override fun onCreate() {
         // Must run before any MMKV.defaultMMKV() / mmkvWithID() usage (e.g. MainActivity, NFT cache).
         MMKV.initialize(this)
+        // Resolve SRC20 logos as early as possible (balance / coin list paint during init).
+        io.horizontalsystems.walletkit.core.Src20LogoResolver.resolve =
+            io.horizontalsystems.bankwallet.modules.safe4.src20.SyncSafe4Tokens::getLogo
         // Never let corrupt MMKV/API-key cache abort Application creation on covering install.
         runCatching { io.horizontalsystems.bankwallet.net.ApiKeyUtil.initApiKey() }
             .onFailure { android.util.Log.e("MainApp", "initApiKey failed", it) }
@@ -93,6 +97,9 @@ class MainApp : App() {
         ).also { it.start() }
         AppBankWalletServices.nftContractAssetsProvider = NftContractAssetsProvider(evmBlockchainManager)
         Safe4NftActionDetector.isNftContract = Safe4NftAssetsService::isNftContract
+        // Warm SRC20 logo / MarketKit cache from DB so icons appear before network sync.
+        runCatching { SyncSafe4Tokens.warmCacheFromDb() }
+            .onFailure { android.util.Log.e("MainApp", "warmCacheFromDb failed", it) }
     }
 
     private fun registerSafe4TestNetSwitchHooks() {
@@ -106,6 +113,8 @@ class MainApp : App() {
             SafeInfoManager.startNet()
             LockRecordManager.switchNetwork()
             SRCLockManager.syncLockInfo()
+            // Refresh SRC20 asset list / logo cache for the new network
+            SyncSafe4Tokens.syncOnStartup()
             // 主网/测试网 NFT 索引与持仓隔离，切换后清空并重新同步
             Safe4NftAssetsService.resetCaches()
             runCatching { AppBankWalletServices.nftAdapterManager.refresh() }

@@ -22,9 +22,11 @@ import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.modules.market.Value
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
+import io.horizontalsystems.marketkit.SafeExtend.isSafeFourCustomCoin
 import io.horizontalsystems.marketkit.SafeExtend.isSafeIcon
 import io.horizontalsystems.marketkit.models.Coin
 import io.horizontalsystems.marketkit.models.Token
+import io.horizontalsystems.walletkit.core.Src20LogoResolver
 import java.math.BigDecimal
 
 @Composable
@@ -58,15 +60,25 @@ fun CoinImage(
     modifier: Modifier,
     colorFilter: ColorFilter? = null
 ) {
-    if (coin != null && coin.isSafeCoin()) {
-        Image(
+    val customLogo = coin?.uid?.takeIf { it.isSafeFourCustomCoin() }?.let { uid ->
+        Src20LogoResolver.resolve(uid)?.takeIf { it.isNotBlank() }
+            ?: coin.image?.takeIf { it.isNotBlank() }
+    }
+    when {
+        !customLogo.isNullOrBlank() -> HsImage(
+            url = customLogo,
+            alternativeUrl = coin?.alternativeImageUrl,
+            placeholder = coin?.imagePlaceholder ?: R.drawable.ic_safe_20,
+            modifier = modifier.clip(CircleShape),
+            colorFilter = colorFilter
+        )
+        coin != null && coin.isSafeCoin() -> Image(
             painter = painterResource(R.drawable.ic_safe_20),
             contentDescription = null,
             modifier = modifier.clip(CircleShape),
             colorFilter = colorFilter
         )
-    } else {
-        HsImage(
+        else -> HsImage(
             url = coin?.imageUrl,
             alternativeUrl = coin?.alternativeImageUrl,
             placeholder = coin?.imagePlaceholder,
@@ -83,15 +95,25 @@ fun CoinImage(
     colorFilter: ColorFilter? = null
 ) {
     val coin = token?.coin
-    if (coin != null && coin.isSafeCoin()) {
-        Image(
+    val customLogo = coin?.uid?.takeIf { it.isSafeFourCustomCoin() }?.let { uid ->
+        Src20LogoResolver.resolve(uid)?.takeIf { it.isNotBlank() }
+            ?: coin.image?.takeIf { it.isNotBlank() }
+    }
+    when {
+        !customLogo.isNullOrBlank() -> HsImageCircle(
+            modifier,
+            customLogo,
+            coin?.alternativeImageUrl,
+            token?.iconPlaceholder ?: R.drawable.ic_safe_20,
+            colorFilter
+        )
+        coin != null && coin.isSafeCoin() -> Image(
             painter = painterResource(R.drawable.ic_safe_20),
             contentDescription = null,
             modifier = modifier.clip(CircleShape),
             colorFilter = colorFilter
         )
-    } else {
-        HsImageCircle(
+        else -> HsImageCircle(
             modifier,
             coin?.imageUrl,
             coin?.alternativeImageUrl,
@@ -127,8 +149,10 @@ fun HsImage(
     colorFilter: ColorFilter? = null
 ) {
     val fallback = placeholder ?: R.drawable.coin_placeholder
+    val primaryUrl = url?.takeIf { it.isNotBlank() }
+    val altUrl = alternativeUrl?.takeIf { it.isNotBlank() }
 
-    if (url.isSafeIcon()) {
+    if (primaryUrl.isSafeIcon()) {
         Image(
             painter = painterResource(R.drawable.ic_safe_20),
             contentDescription = null,
@@ -140,11 +164,11 @@ fun HsImage(
     }
 
     when {
-        url != null -> Image(
+        primaryUrl != null -> Image(
             painter = rememberAsyncImagePainter(
-                model = url,
+                model = primaryUrl,
                 placeholder = painterResource(fallback),
-                error = alternativeUrl?.let {
+                error = altUrl?.let {
                     rememberAsyncImagePainter(
                         model = it,
                         placeholder = painterResource(fallback),

@@ -63,9 +63,11 @@ object SRC20Module {
                 SRC20PromotionViewModel::class.java -> {
                     val rpcBlockchainSafe4 =
                         adapter.evmKitWrapper.evmKit.blockchain as RpcBlockchainSafe4
-                    val service = SRC20Service(token.getDeployType(), rpcBlockchainSafe4.web3j, token.address)
+                    // Prefer on-chain version (mintable/burnable); API list/token omits type.
+                    val deployType = token.getTypeForVersion()
+                    val service = SRC20Service(deployType, rpcBlockchainSafe4.web3j, token.address)
 
-                    SRC20PromotionViewModel(DeployType.valueOf(token.type), service, adapter.evmKitWrapper) as T
+                    SRC20PromotionViewModel(deployType, service, adapter.evmKitWrapper, token) as T
                 }
                 SRC20AdditionalViewModel::class.java -> {
                     val rpcBlockchainSafe4 =

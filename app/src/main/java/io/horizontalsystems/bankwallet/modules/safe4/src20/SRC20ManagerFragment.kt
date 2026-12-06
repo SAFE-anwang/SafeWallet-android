@@ -43,20 +43,27 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavController
 import io.horizontalsystems.bankwallet.R
+import io.horizontalsystems.bankwallet.modules.send.SendResult
+import io.horizontalsystems.core.SnackbarDuration
+import io.horizontalsystems.core.helpers.HudHelper
+import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.marketkit.models.TokenQuery
+import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.BaseComposeFragment
+import io.horizontalsystems.walletkit.core.customCoinUid
 import io.horizontalsystems.walletkit.core.getInput
 import io.horizontalsystems.walletkit.core.shorten
 import io.horizontalsystems.walletkit.core.slideFromRight
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.modules.safe4.CustomToken
-import io.horizontalsystems.bankwallet.modules.send.SendResult
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.AppBar
 import io.horizontalsystems.walletkit.ui.compose.components.ButtonPrimaryYellow2
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
 import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
 import io.horizontalsystems.walletkit.ui.compose.components.HsImage
 import io.horizontalsystems.walletkit.ui.compose.components.ListEmptyView
@@ -68,8 +75,6 @@ import io.horizontalsystems.walletkit.ui.compose.components.body_grey
 import io.horizontalsystems.walletkit.ui.compose.components.body_issykBlue
 import io.horizontalsystems.walletkit.ui.compose.components.body_leah
 import io.horizontalsystems.walletkit.ui.helpers.TextHelper
-import io.horizontalsystems.core.SnackbarDuration
-import io.horizontalsystems.core.helpers.HudHelper
 
 class SRC20ManagerFragment: BaseComposeFragment() {
     @Composable
@@ -96,6 +101,10 @@ fun SRC20MangerScreen(
     val uiState = viewModel.uiState
     val managerItems = uiState.list
     val view = LocalView.current
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refresh()
+    }
 
     Column(modifier = Modifier.background(color = ComposeAppTheme.colors.tyler)) {
         AppBar(
@@ -230,7 +239,13 @@ fun LazyListScope.managerList(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             HsImage(
-                                url = item.token.logoURI,
+                                url = item.token.logoURI.takeIf { it.isNotBlank() }
+                                    ?: SyncSafe4Tokens.getLogo(
+                                        TokenQuery(
+                                            BlockchainType.SafeFour,
+                                            TokenType.Eip20(item.token.address.lowercase())
+                                        ).customCoinUid
+                                    ),
                                 placeholder = R.drawable.ic_safe_20,
                                 modifier = Modifier
                                     .size(32.dp)

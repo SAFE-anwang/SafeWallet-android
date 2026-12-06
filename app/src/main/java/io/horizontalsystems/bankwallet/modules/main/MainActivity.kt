@@ -139,12 +139,8 @@ class MainActivity : BaseActivity() {
 
         startUpgradeVersion()
         App.accountManager.activeAccount
-        Thread(
-            Runnable {
-                Thread.sleep(2000)
-                SyncSafe4Tokens.getTokens()
-            }
-        ).start()
+        // Warm DB logos immediately, then retry /list/token until Safe4 adapter is ready.
+        SyncSafe4Tokens.syncOnStartup()
         Handler(mainLooper).postDelayed(
             Runnable {
                 SRCLockManager.syncLockInfo()

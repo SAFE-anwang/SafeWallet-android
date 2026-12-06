@@ -298,6 +298,7 @@
 -keep class io.horizontalsystems.walletkit.modules.opencryptopay.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.privatesend.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.restorelocal.** { *; }
+-keep class io.horizontalsystems.walletkit.modules.safe4.CustomToken { *; }
 -keep class io.horizontalsystems.walletkit.modules.safe4.dapp.ManagedDAppItem { *; }
 -keep class io.horizontalsystems.walletkit.modules.safe4.dapp.DraftDApp { *; }
 -keep class io.horizontalsystems.walletkit.modules.walletconnect.** { *; }

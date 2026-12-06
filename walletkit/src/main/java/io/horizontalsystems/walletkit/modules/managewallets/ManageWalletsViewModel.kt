@@ -15,6 +15,7 @@ import io.horizontalsystems.walletkit.modules.market.ImageSource
 import io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains.CoinViewItem
 import io.horizontalsystems.walletkit.modules.tokenselect.SelectChainTab
 import io.horizontalsystems.marketkit.SafeExtend.isSafeCoin
+import io.horizontalsystems.marketkit.SafeExtend.isSafeFourCustomCoin
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.launch
@@ -79,11 +80,20 @@ class ManageWalletsViewModel(
         item: ManageWalletsService.Item,
     ) = CoinViewItem(
         item = item.token,
-        imageSource = if (item.token.coin.isSafeCoin()) {
-            // CDN has no safe4-coin / safe-coin icons; use the bundled SAFE asset.
-            ImageSource.Local(R.drawable.ic_safe_20)
-        } else {
-            ImageSource.Remote(
+        imageSource = when {
+            item.token.coin.uid.isSafeFourCustomCoin() -> {
+                val url = item.token.coin.imageUrl
+                if (url.isNotBlank()) {
+                    ImageSource.Remote(url, item.token.iconPlaceholder, item.token.coin.alternativeImageUrl)
+                } else {
+                    ImageSource.Local(R.drawable.ic_safe_20)
+                }
+            }
+            item.token.coin.isSafeCoin() -> {
+                // CDN has no safe4-coin / safe-coin icons; use the bundled SAFE asset.
+                ImageSource.Local(R.drawable.ic_safe_20)
+            }
+            else -> ImageSource.Remote(
                 item.token.coin.imageUrl,
                 item.token.iconPlaceholder,
                 item.token.coin.alternativeImageUrl

@@ -508,9 +508,14 @@ abstract class App : CoreApp(), WorkConfiguration.Provider, ImageLoaderFactory {
 
     override fun newImageLoader(): ImageLoader {
         val cacheDir = java.io.File(cacheDir, "http_cache")
-        val okHttpClient = okhttp3.OkHttpClient.Builder()
-            .cache(okhttp3.Cache(cacheDir, 10L * 1024 * 1024)) // 10 MB
-            .addNetworkInterceptor(NotFoundCacheInterceptor())
+        // safe4(testnet).anwang.com logos often fail Android cert validation (same as RPC/API);
+        // Coil must trust them or SRC20 logoURI never renders.
+        val okHttpClient = io.horizontalsystems.ethereumkit.network.TrustAllSsl
+            .apply(
+                okhttp3.OkHttpClient.Builder()
+                    .cache(okhttp3.Cache(cacheDir, 10L * 1024 * 1024)) // 10 MB
+                    .addNetworkInterceptor(NotFoundCacheInterceptor())
+            )
             .build()
 
         return ImageLoader.Builder(this)
