@@ -1,12 +1,14 @@
 package io.horizontalsystems.walletkit.core.managers
 
-import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
-import io.horizontalsystems.walletkit.entities.EvmSyncSource
 import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.ethereumkit.models.RpcSource
 import io.horizontalsystems.ethereumkit.models.TransactionSource
 import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
+import io.horizontalsystems.walletkit.entities.EvmSyncSource
+import java.net.URI
+import java.util.concurrent.atomic.AtomicBoolean
 
 // Maps the kit-free sync-source entity to ethereum-kit types at the kit boundary.
 val EvmSyncSource.rpcSource: RpcSource
@@ -16,8 +18,21 @@ val EvmSyncSource.rpcSource: RpcSource
         RpcSource.Http(uris, auth)
     }
 
+/**
+ * Process-wide Etherscan vs Chainstack preference. App persists MMKV and sets this on boot/save.
+ * Default false = Etherscan (matches settings UI default).
+ */
+object EvmTransactionSourcePreference {
+    private val chainstack = AtomicBoolean(false)
+
+    var useChainstack: Boolean
+        get() = chainstack.get()
+        set(value) { chainstack.set(value) }
+}
+
 fun evmTransactionSource(blockchainType: BlockchainType, appConfigProvider: IAppConfigProvider): TransactionSource =
     when (blockchainType) {
+        // Etherscan V2 requires Etherscan API keys for all chains (legacy bscscan keys are rejected).
         BlockchainType.Ethereum -> TransactionSource.ethereum(appConfigProvider.etherscanApiKey)
         BlockchainType.BinanceSmartChain -> TransactionSource.binance(appConfigProvider.bscscanApiKey)
         BlockchainType.Avalanche -> TransactionSource.avalanche(appConfigProvider.bscscanApiKey)
@@ -29,10 +44,65 @@ fun evmTransactionSource(blockchainType: BlockchainType, appConfigProvider: IApp
         BlockchainType.Fantom -> TransactionSource.fantom(appConfigProvider.etherscanApiKey)
         BlockchainType.ZkSync -> TransactionSource.zkSync(appConfigProvider.blockscoutApiKey)
         BlockchainType.SafeFour -> {
-            // safeFourscan() keys off Chain.isSafe4TestMode — refresh from storage first.
             val isTestNet = App.localStorage.isSafe4TestNet
             Chain.isSafe4TestMode = isTestNet
             TransactionSource.safeFourscan(appConfigProvider.bscscanApiKey.firstOrNull() ?: "")
         }
         else -> throw IllegalArgumentException("No transaction source for ${blockchainType.uid}")
     }
+
+/**
+ * Resolve history sync source from the global Etherscan / Chainstack preference.
+ */
+fun resolveEvmTransactionSource(
+    blockchainType: BlockchainType,
+    appConfigProvider: IAppConfigProvider = App.appConfigProvider,
+): TransactionSource {
+    if (EvmTransactionSourcePreference.useChainstack) {
+        chainstackTransactionSource(blockchainType, appConfigProvider)?.let { return it }
+    }
+    return evmTransactionSource(blockchainType, appConfigProvider)
+}
+
+fun chainstackTransactionSource(
+    blockchainType: BlockchainType,
+    appConfigProvider: IAppConfigProvider = App.appConfigProvider,
+): TransactionSource? {
+    val rpcSource = chainstackRpcSource(blockchainType, appConfigProvider) ?: return null
+    val txBaseUrl = when (blockchainType) {
+        BlockchainType.Ethereum -> "https://etherscan.io"
+        BlockchainType.BinanceSmartChain -> "https://bscscan.com"
+        BlockchainType.Polygon -> "https://polygonscan.com"
+        BlockchainType.Avalanche -> "https://snowtrace.io"
+        BlockchainType.Optimism -> "https://optimistic.etherscan.io"
+        BlockchainType.Base -> "https://basescan.org"
+        BlockchainType.ArbitrumOne -> "https://arbiscan.io"
+        BlockchainType.Gnosis -> "https://gnosisscan.io"
+        BlockchainType.Fantom -> "https://ftmscan.com"
+        BlockchainType.ZkSync -> "https://era.zksync.network"
+        else -> return null
+    }
+    return TransactionSource.chainstack(rpcSource.uris.map { it.toString() }, txBaseUrl)
+}
+
+fun chainstackRpcSource(
+    blockchainType: BlockchainType,
+    appConfigProvider: IAppConfigProvider = App.appConfigProvider,
+): RpcSource.Http? {
+    return when (blockchainType) {
+        BlockchainType.Ethereum -> RpcSource.Http(
+            listOf(URI(appConfigProvider.blocksDecodedEthereumRpc)),
+            null
+        )
+        BlockchainType.BinanceSmartChain -> RpcSource.bscRpcHttp()
+        BlockchainType.Polygon -> RpcSource.polygonRpcHttp()
+        BlockchainType.Avalanche -> RpcSource.avaxNetworkHttp()
+        BlockchainType.Optimism -> RpcSource.optimismRpcHttp()
+        BlockchainType.ArbitrumOne -> RpcSource.arbitrumOneRpcHttp()
+        BlockchainType.Gnosis -> RpcSource.gnosisRpcHttp()
+        BlockchainType.Fantom -> RpcSource.fantomRpcHttp()
+        BlockchainType.Base -> RpcSource.baseRpcHttp()
+        BlockchainType.ZkSync -> RpcSource.zkSyncRpcHttp()
+        else -> null
+    }
+}

@@ -166,7 +166,7 @@ class EvmKitManager(
             address,
             chain,
             syncSource.rpcSource,
-            evmTransactionSource(blockchainType, App.appConfigProvider),
+            resolveEvmTransactionSource(blockchainType, App.appConfigProvider),
             account.id,
             isAnBaoWallet
         )

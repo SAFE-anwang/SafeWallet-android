@@ -5,11 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.tencent.mmkv.MMKV
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.managers.EvmSyncSourceManager
-import io.horizontalsystems.walletkit.core.managers.KEY_TRANSACTION_SOURCE
+import io.horizontalsystems.walletkit.core.managers.EvmTransactionSourcePreference
+import io.horizontalsystems.walletkit.core.managers.ID_CHAINSTACK
+import io.horizontalsystems.walletkit.core.managers.ID_ETHERSCAN
 import io.horizontalsystems.walletkit.core.managers.saveTransactionSourceForAllChains
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -27,15 +27,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 class EvmTransactionViewModel : ViewModel() {
 
     companion object {
-        private const val ID_ETHERSCAN = 0
-        private const val ID_CHAINSTACK = 1
-
         /** 当前是否使用 Chainstack 作为交易数据源（全局开关） */
-        fun isChainstackSelected(): Boolean {
-            return MMKV.defaultMMKV()?.decodeInt(
-                KEY_TRANSACTION_SOURCE, ID_ETHERSCAN
-            ) == ID_CHAINSTACK
-        }
+        fun isChainstackSelected(): Boolean = EvmTransactionSourcePreference.useChainstack
     }
 
     private var initSyncSource = sourceId(isChainstackSelected())

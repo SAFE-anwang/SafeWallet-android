@@ -54,6 +54,9 @@ class MainApp : App() {
         // Never let corrupt MMKV/API-key cache abort Application creation on covering install.
         runCatching { io.horizontalsystems.bankwallet.net.ApiKeyUtil.initApiKey() }
             .onFailure { android.util.Log.e("MainApp", "initApiKey failed", it) }
+        runCatching {
+            io.horizontalsystems.walletkit.core.managers.loadEvmTransactionSourcePreferenceFromStorage()
+        }
         super.onCreate()
         LegacyFragmentNav.termsFragmentId = R.id.termsFragment
         LegacyFragmentNav.transactionSourceSettingFragmentId = R.id.transactionSourceSettingFragment

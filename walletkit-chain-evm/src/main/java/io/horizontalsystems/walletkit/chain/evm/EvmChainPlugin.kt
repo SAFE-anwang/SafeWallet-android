@@ -17,7 +17,7 @@ import io.horizontalsystems.walletkit.core.address.Eip20AddressValidator
 import io.horizontalsystems.walletkit.core.chain.ChainKeyRow
 import io.horizontalsystems.walletkit.core.chain.ChainPlugin
 import io.horizontalsystems.walletkit.core.managers.EvmKitManagerRegistry
-import io.horizontalsystems.walletkit.core.managers.evmTransactionSource
+import io.horizontalsystems.walletkit.core.managers.resolveEvmTransactionSource
 import io.horizontalsystems.walletkit.core.managers.RestoreSettings
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.toPrivateKeyBytes
@@ -191,7 +191,7 @@ class EvmChainPlugin(override val blockchainType: BlockchainType) : ChainPlugin 
             baseCoin,
             App.coinManager,
             source,
-            evmTransactionSource(blockchainType, App.appConfigProvider),
+            resolveEvmTransactionSource(blockchainType, App.appConfigProvider),
             App.evmLabelManager,
         )
     }
