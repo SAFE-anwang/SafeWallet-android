@@ -146,7 +146,7 @@ object SafeInfoManager {
     }
 
     private fun defaultSafeInfo(chain: Chain): SafeInfoPO {
-        val mainNet = SafeInfoPO("", "2",
+        val mainNet = SafeInfoPO("", "0.1",
             ChainInfoPO("", "","0.25", safe2eth = true, eth2safe = true),
             ChainBscInfoPO("", "","0.25", safe2bsc = true, bsc2safe = true),
             MaticChainInfo("", "","0.25", safe2matic = true, matic2safe = true)
