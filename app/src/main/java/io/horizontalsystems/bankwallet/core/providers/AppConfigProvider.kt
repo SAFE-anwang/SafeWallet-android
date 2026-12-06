@@ -1,5 +1,6 @@
 package io.horizontalsystems.bankwallet.core.providers
 
+import android.util.Log
 import io.horizontalsystems.bankwallet.BuildConfig
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.bankwallet.net.ApiKeyUtil
@@ -165,20 +166,12 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppC
     }
 
     override val bscscanApiKey: List<String> by lazy {
-        val key = if (cacheBscscanApiKey != null) {
-            cacheBscscanApiKey!!
+        val key = if (false) {
+            listOf(cacheBscscanApiKey!!)
         } else {
-            val index = Random().nextInt(6)
-            when(index) {
-                0 -> Translator.getString(R.string.bscscanKey)
-                1 -> Translator.getString(R.string.bscscanKey2)
-                2 -> Translator.getString(R.string.bscscanKey3)
-                3 -> Translator.getString(R.string.bscscanKey4)
-                4 -> Translator.getString(R.string.bscscanKey5)
-                else -> Translator.getString(R.string.bscscanKey6)
-            }
+            Translator.getString(R.string.bscscanKey).split(",")
         }
-        listOf(key)
+        key
     }
 
 
