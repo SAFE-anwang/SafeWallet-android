@@ -437,7 +437,9 @@ class AppConfigProvider(val index: Int, val localStorage: ILocalStorage) : IAppC
     }
 
     override val uswapApiBaseUrl by lazy {
-        Translator.getString(R.string.uswapApiBaseUrl)
+        // USwapProvider talks to /v3/{rate,preview,commit,...}; the legacy
+        // R.string.uswapApiBaseUrl still points at /v2 and 404s.
+        BuildConfig.USWAP_API_BASE_URL
     }
 
     override val uswapApiKey by lazy {

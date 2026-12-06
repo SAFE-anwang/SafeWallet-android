@@ -175,7 +175,7 @@ android {
             resValue("string", "chainalysisApiKey", "928bb256db73f1cb93e1b3366a145d9fbe06e28581c8b665b82ad70bbfef1db4")
             resValue("string", "hashDitBaseUrl", "https://service.hashdit.io/v2/hashdit/")
             resValue("string", "hashDitApiKey", "aGMkgODYiUFtTYrSRcEZsIfPHeASOlGYXClJZNWF")
-            resValue("string", "uswapApiBaseUrl", "https://swap-dev.unstoppable.money/api/v2/")
+            resValue("string", "uswapApiBaseUrl", "https://swap-dev.unstoppable.money/api/v3/")
 
             buildConfigFieldString("APP_LINKS_HOST", "dev.unstoppable.money")
             manifestPlaceholders["appLinksHost"] = "dev.unstoppable.money"
@@ -263,7 +263,7 @@ android {
             resValue("string", "chainalysisApiKey", "928bb256db73f1cb93e1b3366a145d9fbe06e28581c8b665b82ad70bbfef1db4")
             resValue("string", "hashDitBaseUrl", "https://service.hashdit.io/v2/hashdit/")
             resValue("string", "hashDitApiKey", "aGMkgODYiUFtTYrSRcEZsIfPHeASOlGYXClJZNWF")
-            resValue("string", "uswapApiBaseUrl", "https://swap-api.unstoppable.money/v2/")
+            resValue("string", "uswapApiBaseUrl", "https://swap-api.unstoppable.money/v3/")
 
             buildConfigFieldString("APP_LINKS_HOST", "unstoppable.money")
             manifestPlaceholders["appLinksHost"] = "unstoppable.money"
