@@ -3,6 +3,7 @@ package io.horizontalsystems.walletkit.modules.dapp
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.google.gson.annotations.SerializedName
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.subscribeIO
 import io.horizontalsystems.walletkit.entities.DataState
@@ -118,20 +119,18 @@ class DAppViewModel(
 }
 
 data class DAppItem(
-    val type: String,
-    val subType: String,
-    val name: String,
-    val desc: String?,
-    val descEN: String?,
-    val icon: String,
-    val dlink: String,
-    val md5Code: String?,
-    val keywords: String? = null,
+    @SerializedName("type") val type: String,
+    @SerializedName("subType") val subType: String,
+    @SerializedName("name") val name: String,
+    @SerializedName("desc") val desc: String?,
+    @SerializedName("descEN") val descEN: String?,
+    @SerializedName("icon") val icon: String,
+    @SerializedName("dlink") val dlink: String,
+    @SerializedName("md5Code") val md5Code: String?,
+    @SerializedName("keywords") val keywords: String? = null,
     var iconPlaceholder: Int? = null,
-    val chainId: String? = null
-) {
-
-}
+    @SerializedName("chainId") val chainId: String? = null
+)
 
 enum class FilterDAppType {
     ALL, ETH, BSC, SAFE;

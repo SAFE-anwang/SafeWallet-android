@@ -290,11 +290,16 @@
 -keep class io.horizontalsystems.walletkit.entities.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.backuplocal.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.contacts.** { *; }
+# Market DApp getAll / default_list — without this, R8 full mode strips
+# DAppItem.type/subType so onlyDex drops ETH/BSC and only mergeChainDApps SAFE remains.
+-keep class io.horizontalsystems.walletkit.modules.dapp.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.multiswap.providers.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.multiswap.history.AllBridgeTracker** { *; }
 -keep class io.horizontalsystems.walletkit.modules.opencryptopay.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.privatesend.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.restorelocal.** { *; }
+-keep class io.horizontalsystems.walletkit.modules.safe4.dapp.ManagedDAppItem { *; }
+-keep class io.horizontalsystems.walletkit.modules.safe4.dapp.DraftDApp { *; }
 -keep class io.horizontalsystems.walletkit.modules.walletconnect.** { *; }
 -keep class io.horizontalsystems.walletkit.widgets.** { *; }
 
