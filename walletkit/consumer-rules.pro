@@ -1,7 +1,14 @@
-# Gson DTOs deserialized reflectively (Retrofit / assets). R8 full mode
-# otherwise renames or tree-shakes fields; Market DApp then loses ETH/BSC
-# because onlyDex filters on null subType while mergeChainDApps still adds SAFE.
--keep class io.horizontalsystems.walletkit.modules.dapp.DAppItem { *; }
--keep class io.horizontalsystems.walletkit.modules.safe4.CustomToken { *; }
--keep class io.horizontalsystems.walletkit.modules.safe4.dapp.ManagedDAppItem { *; }
--keep class io.horizontalsystems.walletkit.modules.safe4.dapp.DraftDApp { *; }
+# Gson DTOs deserialized reflectively (Retrofit / Room converters / assets).
+# R8 full mode: hard -keep on namespaces (surgical class keeps still rename fields).
+-keep class io.horizontalsystems.walletkit.modules.dapp.** { *; }
+-keep class io.horizontalsystems.walletkit.modules.safe4.** { *; }
+-keep class io.horizontalsystems.walletkit.modules.contacts.** { *; }
+-keep class io.horizontalsystems.walletkit.modules.multiswap.providers.** { *; }
+-keep class io.horizontalsystems.walletkit.core.providers.** { *; }
+-keep class io.horizontalsystems.walletkit.core.address.** { *; }
+-keep class io.horizontalsystems.walletkit.core.managers.MiniAppRegisterService { *; }
+-keep class io.horizontalsystems.walletkit.core.managers.MiniAppRegisterService$** { *; }
+-keep class io.horizontalsystems.walletkit.core.managers.ServiceWCWhitelist { *; }
+-keep class io.horizontalsystems.walletkit.core.managers.ServiceWCWhitelist$** { *; }
+-keep class io.horizontalsystems.walletkit.entities.** { *; }
+-keep class io.horizontalsystems.walletkit.widgets.** { *; }

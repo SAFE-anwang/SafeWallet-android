@@ -298,11 +298,48 @@
 -keep class io.horizontalsystems.walletkit.modules.opencryptopay.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.privatesend.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.restorelocal.** { *; }
--keep class io.horizontalsystems.walletkit.modules.safe4.CustomToken { *; }
--keep class io.horizontalsystems.walletkit.modules.safe4.dapp.ManagedDAppItem { *; }
--keep class io.horizontalsystems.walletkit.modules.safe4.dapp.DraftDApp { *; }
+# walletkit safe4: CustomToken / node Room Gson / dapp cache (R8 full mode)
+-keep class io.horizontalsystems.walletkit.modules.safe4.** { *; }
 -keep class io.horizontalsystems.walletkit.modules.walletconnect.** { *; }
 -keep class io.horizontalsystems.walletkit.widgets.** { *; }
+
+# ============================================================
+# bankwallet app Gson DTOs (safe4 APIs, net parsers, MMKV, assets)
+# ============================================================
+# safewallet3 never minified release; current isMinifyEnabled=true + R8 full mode.
+# Surgical inner-class -keep still let MarketPrice/RpcEndpoint/SafeInfoPO rename.
+# Market 推文: TwitterUser → l8e broke X API parse without package keep.
+-keep class io.horizontalsystems.bankwallet.modules.coin.tweets.** { *; }
+-keep class io.horizontalsystems.bankwallet.modules.safe4.** { *; }
+-keep class io.horizontalsystems.bankwallet.net.** { *; }
+-keep class io.horizontalsystems.bankwallet.modules.restore.restoreotherwallet.phrase.WalletListInfo { *; }
+-keep class io.horizontalsystems.bankwallet.modules.restore.restoreotherwallet.phrase.WalletInfo { *; }
+# NFT 管理 / 持仓：insight nft/tokens、nft/assets 无 @SerializedName，
+# R8 会把 Safe4NftToken.creator/address 等字段改名 → 列表过滤后为空。
+-keep class io.horizontalsystems.bankwallet.core.providers.nft.** { *; }
+-keep class io.horizontalsystems.bankwallet.modules.nftv2.** { *; }
+# anwang SRC721 SDK (deploy / mint / burn on SAFE4)
+-keep class com.anwang.src721.** { *; }
+
+# ============================================================
+# Remaining Gson/Retrofit DTO gaps (audit vs mapping.txt)
+# ============================================================
+# Send 地址风控：HashDit overall_score / Chainalysis identifications
+# mapping: HashDitAddressValidator$AddressSecurityRequest -> r45
+-keep class io.horizontalsystems.walletkit.core.address.** { *; }
+# WC 白名单 + registerApp（嵌套在 NetworkManager.kt，不在已 keep 的 modules 包下）
+-keep class io.horizontalsystems.walletkit.core.managers.MiniAppRegisterService { *; }
+-keep class io.horizontalsystems.walletkit.core.managers.MiniAppRegisterService$** { *; }
+-keep class io.horizontalsystems.walletkit.core.managers.ServiceWCWhitelist { *; }
+-keep class io.horizontalsystems.walletkit.core.managers.ServiceWCWhitelist$** { *; }
+
+# Anonymous TypeToken subclasses used by SafeApiKey / Safe3 / SafeFour parsers
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken { *; }
+
+# anwang web3j-safe4 types (safewallet3 only kept supernode; accountmanager lives under types.*)
+-keep class com.anwang.types.** { *; }
+-keep class com.anwang.accountmanager.** { *; }
 
 # ============================================================
 # JNI / native-backed classes — resolved by NAME from C/C++/Rust
@@ -375,12 +412,9 @@
 # directories to find them.
 -keep class com.unstoppabledomains.** { *; }
 
--keepattributes Signature
-
-# For using GSON @Expose annotation
--keepattributes *Annotation*
-
-# Gson specific classes
+# ============================================================
+# Legacy safewallet3 rules (release there had minify OFF; kept for VPN/Aria/XUpdate)
+# ============================================================
 -keep class sun.misc.Unsafe { *; }
 
 -dontwarn org.apache.commons.**
@@ -426,7 +460,3 @@
     @Upload.* <methods>;
     @DownloadGroup.* <methods>;
 }
-
--keep class com.anwang.accountmanager.** { *; }
-
--keep class com.anwang.types.supernode.** { *; }
