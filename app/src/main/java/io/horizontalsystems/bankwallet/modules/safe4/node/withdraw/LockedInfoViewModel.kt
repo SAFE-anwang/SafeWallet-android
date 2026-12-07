@@ -239,8 +239,10 @@ class LockedInfoViewModel(
                     0
                 )
                 ids?.let {
-                    service.withdraw(it, 0)
-                    repository.delete(it, service.getContract(0))
+                    if (it.isNotEmpty()) {
+                        service.withdraw(it, 0).blockingGet()
+                        repository.delete(it, service.getContract(0))
+                    }
                 }
                 ids = repository.getEnableWithdrawIds(
                     evmKit.receiveAddress.hex,
@@ -248,8 +250,10 @@ class LockedInfoViewModel(
                     1
                 )
                 ids?.let {
-                    service.withdraw(it, 1)
-                    repository.delete(it, service.getContract(1))
+                    if (it.isNotEmpty()) {
+                        service.withdraw(it, 1).blockingGet()
+                        repository.delete(it, service.getContract(1))
+                    }
                 }
                 ids = repository.getEnableWithdrawIds(
                     evmKit.receiveAddress.hex,
@@ -257,8 +261,10 @@ class LockedInfoViewModel(
                     2
                 )
                 ids?.let {
-                    service.withdraw(it, 2)
-                    repository.delete(it, service.getContract(2))
+                    if (it.isNotEmpty()) {
+                        service.withdraw(it, 2).blockingGet()
+                        repository.delete(it, service.getContract(2))
+                    }
                 }
                 sendResult = SendResult.Sent()
             } catch (e: Exception) {
@@ -325,14 +331,14 @@ class LockedInfoViewModel(
                 if ((clickWithdrawInfo?.releaseHeight ?: 0) > 0) {
                     service.removeVoteOrApproval(
                         listOf(clickWithdrawInfo!!.id)
-                    )
+                    ).blockingGet()
                     LockRecordManager.updateVoteStatus(withRetry = true)
 
                 } else {
                     service.withdraw(
                         listOf(clickWithdrawInfo!!.id),
                         clickWithdrawInfo!!.type
-                    )
+                    ).blockingGet()
                 }
                 sendResult = SendResult.Sent()
                 val isOnlyWithdraw = clickWithdrawInfo!!.unlockHeight == 0L

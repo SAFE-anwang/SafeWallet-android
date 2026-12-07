@@ -148,7 +148,7 @@ class WithdrawNodeViewModel(
             withdrawList?.let { list ->
                 val checkedList = list.filter { it.checked }.map { it.id }
                 try {
-                    service.withdraw(checkedList)
+                    service.withdraw(checkedList).blockingGet()
                     sendResult = SendResult.Sent()
                     withdrawList = withdrawList?.filter { !it.checked } as MutableList<WithdrawModule.WithDrawInfo>?
                     emitState()

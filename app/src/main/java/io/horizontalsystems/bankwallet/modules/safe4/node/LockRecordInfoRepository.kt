@@ -22,7 +22,7 @@ class LockRecordInfoRepository(
 
     fun getEnableReleaseVotedRecordsPaged(creator: String, currentHeight: Long, limit: Int, offset: Int): List<LockRecordInfo> {
         val chainType = getChainType()
-        return lockRecordDao.getVotedRecordsPaged(norm(creator), chainType, limit, offset)
+        return lockRecordDao.getVotedRecordsPaged(norm(creator), chainType, currentHeight, limit, offset)
     }
 
     fun queryNeedUpdateRecords(creator: String): List<LockRecordInfo> {
@@ -49,7 +49,7 @@ class LockRecordInfoRepository(
 
     fun getEnableReleaseVoteTotal(creator: String, currentHeight: Long): Int {
         val chainType = getChainType()
-        return lockRecordDao.getEnableReleaseVoteTotal(norm(creator), chainType)
+        return lockRecordDao.getEnableReleaseVoteTotal(norm(creator), chainType, currentHeight)
     }
 
     fun getWithdrawEnableCount(creator: String, currentHeight: Long): Long {

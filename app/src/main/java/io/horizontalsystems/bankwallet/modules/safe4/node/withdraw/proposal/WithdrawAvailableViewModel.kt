@@ -128,7 +128,7 @@ class WithdrawAvailableViewModel(
             withdrawList?.let { list ->
                 val checkedList = list.filter { it.checked }.map { it.id }
                 try {
-                    service.withdraw(checkedList)
+                    service.withdraw(checkedList).blockingGet()
                     sendResult = SendResult.Sent()
                     withdrawList = list.filter { !it.checked }
                     emitState()

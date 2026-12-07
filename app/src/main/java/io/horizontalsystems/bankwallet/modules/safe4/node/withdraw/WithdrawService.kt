@@ -62,19 +62,31 @@ class WithdrawService(
     }
 
     fun withdraw(lockedId: List<Long>, type: Int = 0): Single<String> {
-        var result = Single.just("withdraw fail")
-        lockedId.chunked(50).forEach {
-            result = evmKitManager.withdrawByIds(it.map { it.toBigInteger() }, type)
+        require(lockedId.isNotEmpty()) { "withdraw ids empty" }
+        var lastHash = "withdraw fail"
+        lockedId.chunked(50).forEach { chunk ->
+            lastHash = evmKitManager.withdrawByIds(chunk.map { it.toBigInteger() }, type).blockingGet()
+            requireTxHash(lastHash, "withdraw")
         }
-        return result
+        return Single.just(lastHash)
     }
 
     fun removeVoteOrApproval(lockedId: List<Long>): Single<String> {
-        var result = Single.just("withdraw fail")
-        lockedId.chunked(50).forEach {
-            result = evmKitManager.removeVoteOrApproval(it.map { it.toBigInteger() })
+        require(lockedId.isNotEmpty()) { "release vote ids empty" }
+        var lastHash = "withdraw fail"
+        lockedId.chunked(50).forEach { chunk ->
+            // blockingGet: each chunk must actually send; previous code only kept the last Single
+            // and callers never subscribed, relying on Single.just() eager eval (easy to break).
+            lastHash = evmKitManager.removeVoteOrApproval(chunk.map { it.toBigInteger() }).blockingGet()
+            requireTxHash(lastHash, "removeVoteOrApproval")
         }
-        return result
+        return Single.just(lastHash)
+    }
+
+    private fun requireTxHash(hash: String?, action: String) {
+        if (hash.isNullOrBlank() || hash == "withdraw fail") {
+            throw IllegalStateException("$action failed: ${hash ?: "empty hash"}")
+        }
     }
 
 

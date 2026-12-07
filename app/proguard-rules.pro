@@ -340,8 +340,12 @@
 -keep class com.google.gson.reflect.TypeToken { *; }
 -keep class * extends com.google.gson.reflect.TypeToken { *; }
 
-# anwang web3j-safe4 types (safewallet3 only kept supernode; accountmanager lives under types.*)
+# anwang web3j-safe4 — contracts/SNVote/AccountManager use TypeReference inners;
+# without keep, vote-lock release / node withdraw show success but never send TX.
+-keep class com.anwang.Safe4 { *; }
+-keep class com.anwang.contracts.** { *; }
 -keep class com.anwang.types.** { *; }
+-keep class com.anwang.utils.** { *; }
 -keep class com.anwang.accountmanager.** { *; }
 
 # ============================================================

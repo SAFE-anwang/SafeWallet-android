@@ -150,10 +150,18 @@ class WithdrawVoteViewModel(
                 .filter { it.id != 0L && it.id !in pendingRemovalIds }
             android.util.Log.d("LockedInfoViewModel", "get cache data: page=$page, offset=$offset, result=${records.map { it.id }}")
             if (records.isNotEmpty()) {
+                val currentHeight = evmKit.lastBlockHeight ?: 0L
                 val lockInfo = records.map {
-                    WithdrawModule.WithDrawInfo(it.id, it.unlockHeight,
+                    val releaseHeight = it.releaseHeight ?: 0L
+                    WithdrawModule.WithDrawInfo(
+                        it.id,
+                        it.unlockHeight,
                         it.releaseHeight,
-                        NodeCovertFactory.formatSafe(it.value),  it.address, (it.releaseHeight ?: 0) < (evmKit.lastBlockHeight ?: 0))
+                        NodeCovertFactory.formatSafe(it.value),
+                        it.address,
+                        // releaseHeight reached (inclusive) — match DAO releaseHeight <= currentHeight
+                        releaseHeight > 0L && releaseHeight <= currentHeight
+                    )
                 }
                 initIfNeed()
                 // 按 id 去重，防止重组触发的重复加载导致列表重复
@@ -239,21 +247,26 @@ class WithdrawVoteViewModel(
 
     fun withdraw() {
         closeDialog()
+        if (isWithdrawing.getAndSet(true)) return
         sendResult = SendResult.Sending
         viewModelScope.launch(Dispatchers.IO) {
-            withdrawList?.let { list ->
-                val checkedList = list.filter { it.checked }.map { it.id }
-                try {
-                    val result = service.removeVoteOrApproval(checkedList)
-                    sendResult = SendResult.Sent()
-                    pendingRemovalIds.addAll(checkedList)
-                    withdrawList = list.filter { !it.checked } as MutableList
-                    emitState()
-                    LockRecordManager.updateVoteStatus(withRetry = true)
-                } catch (e: Exception) {
-                    Log.d("withdraw", "release withdraw error=$e")
-                    sendResult = SendResult.Failed(NodeCovertFactory.createCaution(e))
+            try {
+                val list = withdrawList ?: return@launch
+                val checkedList = list.filter { it.checked && it.enable }.map { it.id }
+                if (checkedList.isEmpty()) {
+                    throw IllegalStateException("No releasable lock selected")
                 }
+                service.removeVoteOrApproval(checkedList).blockingGet()
+                pendingRemovalIds.addAll(checkedList)
+                withdrawList = list.filter { it.id !in checkedList } as MutableList
+                emitState()
+                LockRecordManager.updateVoteStatus(withRetry = true)
+                sendResult = SendResult.Sent()
+            } catch (e: Exception) {
+                Log.e("withdraw", "release withdraw error=$e")
+                sendResult = SendResult.Failed(NodeCovertFactory.createCaution(e))
+            } finally {
+                isWithdrawing.set(false)
             }
         }
     }
@@ -261,25 +274,28 @@ class WithdrawVoteViewModel(
 
     fun withdrawAllEnable() {
         closeDialog()
+        if (isWithdrawing.getAndSet(true)) return
         sendResult = SendResult.Sending
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                var ids = repository.getEnableReleaseVoteRecordIds(
+                val ids = repository.getEnableReleaseVoteRecordIds(
                     evmKit.receiveAddress.hex,
                     evmKit.lastBlockHeight ?: 0
                 )
-                ids?.let {
-                    service.removeVoteOrApproval(it)
-
-                    pendingRemovalIds.addAll(it)
-                    withdrawList?.clear()
-                    emitState()
-                    LockRecordManager.updateVoteStatus(withRetry = true)
-                    sendResult = SendResult.Sent()
+                if (ids.isNullOrEmpty()) {
+                    throw IllegalStateException("No releasable vote locks")
                 }
+                service.removeVoteOrApproval(ids).blockingGet()
+                pendingRemovalIds.addAll(ids)
+                withdrawList?.clear()
+                emitState()
+                LockRecordManager.updateVoteStatus(withRetry = true)
+                sendResult = SendResult.Sent()
             } catch (e: Exception) {
-                android.util.Log.e("LockedInfoViewModel", "withdraw all record error=$e")
+                Log.e("LockedInfoViewModel", "withdraw all record error=$e")
                 sendResult = SendResult.Failed(NodeCovertFactory.createCaution(e))
+            } finally {
+                isWithdrawing.set(false)
             }
         }
     }

@@ -91,14 +91,15 @@ interface LockRecordDao {
     fun getLockedIds(contact: String, creator: String, chainType: Int): List<Long>
 
 
-    @Query("SELECT * FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0 " +
-            /*" AND unlockHeight > 0 " +*/
+    @Query("SELECT * FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType " +
+            "AND releaseHeight != 0 AND releaseHeight <= :currentHeight " +
             "ORDER BY id ASC " +
             "LIMIT :limit OFFSET :offset")
-    fun getVotedRecordsPaged(creator: String, chainType: Int, limit: Int, offset: Int): List<LockRecordInfo>
+    fun getVotedRecordsPaged(creator: String, chainType: Int, currentHeight: Long, limit: Int, offset: Int): List<LockRecordInfo>
 
-    @Query("SELECT COUNT(*) as total_count FROM LockRecordInfo WHERE  type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0")
-    fun getEnableReleaseVoteTotal(creator: String, chainType: Int): Int
+    @Query("SELECT COUNT(*) as total_count FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType " +
+            "AND releaseHeight != 0 AND releaseHeight <= :currentHeight")
+    fun getEnableReleaseVoteTotal(creator: String, chainType: Int, currentHeight: Long): Int
 
     @Query("SELECT id FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0 AND releaseHeight <= :currentHeight ")
     fun getEnableReleaseVoteLockedIds(creator: String, chainType: Int, currentHeight: Long): List<Long>
