@@ -163,21 +163,13 @@ fun SRC20MangerScreen(
                                 )
                             },
                             onDestroy = { token ->
-                                val walletList: List<Wallet> = App.walletManager.activeWallets
-                                var safeWallet: Wallet? = null
-                                for (it in walletList) {
-                                    if (it.coin.uid.contains(token.address, true)) {
-                                        safeWallet = it
-                                    }
-                                }
-                                safeWallet?.let {
-                                    navController.slideFromRight(
-                                        R.id.src20DestroyFragment,
-                                        SRC20Module.InputEdit(
-                                            it, token
-                                        )
-                                    )
-                                }
+                                // Use Safe4 parent wallet (same as edit/add/promotion). Token
+                                // balance is loaded on-chain in SRC20DestroyViewModel — requiring
+                                // the SRC20 to be enabled previously made release taps no-ops.
+                                navController.slideFromRight(
+                                    R.id.src20DestroyFragment,
+                                    SRC20Module.InputEdit(wallet, token)
+                                )
                             },
                             onCopy = { address ->
                                 TextHelper.copyText(address)

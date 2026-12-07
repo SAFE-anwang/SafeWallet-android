@@ -25,12 +25,13 @@ data class CustomToken(
     }
 
     fun getTypeForVersion(): DeployType {
-        return if (version?.contains("SRC20-mintable") == true) {
-            DeployType.SRC20Mintable
-        } else if (version?.contains("SRC20-burnable") == true) {
-            DeployType.SRC20Burnable
-        } else {
-            DeployType.SRC20
+        val v = version.orEmpty()
+        return when {
+            v.contains("SRC20-mintable", ignoreCase = true) -> DeployType.SRC20Mintable
+            v.contains("SRC20-burnable", ignoreCase = true) -> DeployType.SRC20Burnable
+            // API /list/token often omits version; fall back to on-chain/API type field.
+            v.isBlank() -> getDeployType()
+            else -> DeployType.SRC20
         }
     }
 

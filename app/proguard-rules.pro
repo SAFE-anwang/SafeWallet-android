@@ -318,7 +318,10 @@
 # R8 会把 Safe4NftToken.creator/address 等字段改名 → 列表过滤后为空。
 -keep class io.horizontalsystems.bankwallet.core.providers.nft.** { *; }
 -keep class io.horizontalsystems.bankwallet.modules.nftv2.** { *; }
-# anwang SRC721 SDK (deploy / mint / burn on SAFE4)
+# anwang SRC20 / SRC721 SDK (deploy / mint / burn on SAFE4)
+# Inner TypeReference classes ($1..) must not be renamed — otherwise
+# version()/burn() fail under R8 full mode and 资产管理「销毁」stay dead.
+-keep class com.anwang.src20.** { *; }
 -keep class com.anwang.src721.** { *; }
 
 # ============================================================

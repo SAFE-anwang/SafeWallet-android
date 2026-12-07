@@ -32,13 +32,13 @@ class SRC20DestroyViewModel(
     val address: String,
     val service: SRC20Service,
     val evmKitWrapper: EvmKitWrapper,
-    val balance: BigDecimal
+    initialBalance: BigDecimal = BigDecimal.ZERO
 ) : ViewModelUiState<DeployDestroyUIState>() {
 
     private val disposables = CompositeDisposable()
     private var additionalNumber: BigDecimal = BigDecimal.ZERO
     private var totalSupply: BigInteger = BigInteger.ZERO
-//    private var balance: BigInteger = BigInteger.ZERO
+    private var balance: BigDecimal = initialBalance
 
     var showConfirmationDialog = false
     var sendResult by mutableStateOf<SendResult?>(null)
@@ -48,6 +48,9 @@ class SRC20DestroyViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 totalSupply = service.totalSupply(type.type)
+                // Always prefer on-chain SRC20 balance (parent Safe4 wallet has no token adapter balance).
+                val raw = service.balance(evmKitWrapper.evmKit.receiveAddress.hex, type.type)
+                balance = NodeCovertFactory.valueConvert(raw)
             } catch (e: Exception) {
 
             }

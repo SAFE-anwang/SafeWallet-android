@@ -79,8 +79,10 @@ object SRC20Module {
                 SRC20DestroyViewModel::class.java -> {
                     val rpcBlockchainSafe4 =
                         adapter.evmKitWrapper.evmKit.blockchain as RpcBlockchainSafe4
-                    val service = SRC20Service(token.getDeployType(), rpcBlockchainSafe4.web3j, token.address)
-                    SRC20DestroyViewModel(token.getTypeForVersion(), token.symbol, token.address, service, adapter.evmKitWrapper, adapter.balanceData.total) as T
+                    val deployType = token.getTypeForVersion()
+                    val service = SRC20Service(deployType, rpcBlockchainSafe4.web3j, token.address)
+                    // Balance is loaded on-chain in the ViewModel; adapter may be the parent Safe4 wallet.
+                    SRC20DestroyViewModel(deployType, token.symbol, token.address, service, adapter.evmKitWrapper) as T
                 }
                 else -> {
                     throw  UnsupportedException(modelClass.name)

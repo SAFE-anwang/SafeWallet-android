@@ -267,10 +267,39 @@ class SRC20Service(
     fun getVersion(contract: String, chainId: String): String? {
         try {
             val src20 = SRC20(web3j, chainId.toLong(), contract)
-            return src20.version()
+            val version = src20.version()
+            if (!version.isNullOrBlank()) return version
         } catch (e: Exception) {
-            return null
+            Log.e("SRC20.getVersion", "contract=$contract error=$e")
         }
+        // Fallback when version() ABI decode fails (e.g. older R8 breakage / non-standard token).
+        return detectVersionFromBytecode(contract)
+    }
+
+    /**
+     * Infer mintable/burnable from runtime bytecode selectors when [getVersion] is unavailable.
+     * burn(uint256)=42966c68, mint(address,uint256)=40c10f19 — same approach as SRC721.isBurnable().
+     */
+    fun detectVersionFromBytecode(contract: String): String? {
+        return try {
+            val code = web3j.ethGetCode(contract, org.web3j.protocol.core.DefaultBlockParameterName.LATEST)
+                .send()
+                .code
+            when {
+                code.isNullOrBlank() || code == "0x" -> null
+                code.contains(BURN_SELECTOR, ignoreCase = true) -> "SRC20-burnable"
+                code.contains(MINT_SELECTOR, ignoreCase = true) -> "SRC20-mintable"
+                else -> "SRC20"
+            }
+        } catch (e: Exception) {
+            Log.e("SRC20.detectVersion", "contract=$contract error=$e")
+            null
+        }
+    }
+
+    companion object {
+        private const val BURN_SELECTOR = "42966c68"
+        private const val MINT_SELECTOR = "40c10f19"
     }
 
 

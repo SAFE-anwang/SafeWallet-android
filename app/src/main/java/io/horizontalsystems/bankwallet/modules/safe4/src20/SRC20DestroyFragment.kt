@@ -5,7 +5,6 @@ import android.app.Activity
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -77,7 +76,8 @@ class SRC20DestroyFragment: BaseComposeFragment() {
         val wallet = input?.wallet
         val customToken = input?.customToken
         if (wallet == null || customToken == null) {
-            navController.popBackStack(R.id.nodeListFragment, true)
+            // Missing nav args — pop once, don't wipe the whole Safe4 stack.
+            navController.popBackStack()
             return
         }
         val viewModel by viewModels<SRC20DestroyViewModel> { SRC20Module.FactoryEdit(wallet, customToken) }
