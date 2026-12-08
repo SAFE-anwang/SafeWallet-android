@@ -61,7 +61,9 @@ class SendBtcAdvancedSettingsViewModel(
             BlockchainType.BitcoinCash,
             BlockchainType.Litecoin,
             BlockchainType.ECash,
-            BlockchainType.Dash -> true
+            BlockchainType.Dash,
+            BlockchainType.Dogecoin,
+            BlockchainType.Safe -> true
             else -> false
         }
     }

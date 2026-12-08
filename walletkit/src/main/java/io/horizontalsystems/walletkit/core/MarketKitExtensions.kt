@@ -177,6 +177,7 @@ val Blockchain.description: String
         BlockchainType.Zcash -> "ZEC"
         BlockchainType.Litecoin -> "LTC (BIP44, BIP49, BIP84, BIP86)"
         BlockchainType.Dash -> "DASH"
+        BlockchainType.Dogecoin -> "DOGE"
         BlockchainType.Ethereum -> "ETH, ERC20 tokens"
         BlockchainType.BinanceSmartChain -> "BNB, BEP20 tokens"
         BlockchainType.Polygon -> "MATIC, ERC20 tokens"
@@ -266,6 +267,7 @@ private val blockchainOrderMap: Map<BlockchainType, Int> by lazy {
         BlockchainType.Thorchain,
         BlockchainType.Mayachain,
         BlockchainType.Dash,
+        BlockchainType.Dogecoin,
         BlockchainType.Litecoin,
         BlockchainType.BitcoinCash,
         BlockchainType.Avalanche,

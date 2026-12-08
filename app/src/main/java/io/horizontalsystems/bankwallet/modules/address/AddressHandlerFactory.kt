@@ -1,9 +1,11 @@
 package io.horizontalsystems.bankwallet.modules.address
 
+import com.anwang.safewallet.safekit.MainNetSafe
 import io.horizontalsystems.walletkit.core.supported
 import io.horizontalsystems.bitcoincash.MainNetBitcoinCash
 import io.horizontalsystems.bitcoinkit.MainNet
 import io.horizontalsystems.dashkit.MainNetDash
+import io.horizontalsystems.dogecoinkit.MainNetDogecoin
 import io.horizontalsystems.ecash.MainNetECash
 import io.horizontalsystems.litecoinkit.MainNetLitecoin
 import io.horizontalsystems.marketkit.models.BlockchainType
@@ -39,6 +41,11 @@ class AddressHandlerFactory(
                 val network = MainNetLitecoin()
                 addressHandlers.add(AddressHandlerBase58(network, blockchainType))
                 addressHandlers.add(AddressHandlerBech32(network, blockchainType))
+            }
+
+            BlockchainType.Dogecoin -> {
+                val network = MainNetDogecoin()
+                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
             }
 
             BlockchainType.Dash -> {
@@ -87,16 +94,16 @@ class AddressHandlerFactory(
                 addressHandlers.add(AddressHandlerZano())
             }
 
-            BlockchainType.Dogecoin -> {
-                addressHandlers.add(AddressHandlerPure(blockchainType))
+            BlockchainType.Safe -> {
+                val network = MainNetSafe()
+                addressHandlers.add(AddressHandlerBase58(network, blockchainType))
             }
 
+            BlockchainType.SafeFour,
             BlockchainType.Arc,
             BlockchainType.Mayachain,
             BlockchainType.Near,
-            BlockchainType.RobinhoodChain,
-            BlockchainType.Safe,
-            BlockchainType.SafeFour -> {
+            BlockchainType.RobinhoodChain -> {
                 addressHandlers.add(AddressHandlerEvm(blockchainType))
             }
 

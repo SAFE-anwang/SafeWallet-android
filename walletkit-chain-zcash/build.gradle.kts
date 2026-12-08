@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.jetbrains.kotlin.serialization)
@@ -25,6 +25,17 @@ android {
 
     buildFeatures {
         compose = true
+    }
+}
+
+configurations.configureEach {
+    resolutionStrategy {
+        // SDK module metadata still requests lightwallet-client:3.2.0-SNAPSHOT;
+        // pin to the same timestamped build as libs.versions.toml.
+        force("com.zodl.android:lightwallet-client:${libs.versions.zcashSdk.get()}")
+        force("com.zodl.android:zcash-android-sdk:${libs.versions.zcashSdk.get()}")
+        force("com.zodl.android:zcash-android-backend:${libs.versions.zcashSdk.get()}")
+        force("com.zodl.android:zcash-android-sdk-slipstream:${libs.versions.zcashSdk.get()}")
     }
 }
 

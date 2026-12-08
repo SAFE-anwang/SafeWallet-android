@@ -1,4 +1,4 @@
-﻿package io.horizontalsystems.walletkit.modules.managewallets
+package io.horizontalsystems.walletkit.modules.managewallets
 
 import androidx.lifecycle.viewModelScope
 import io.horizontalsystems.walletkit.R
@@ -71,9 +71,23 @@ class ManageWalletsViewModel(
 
     private fun sync(items: List<ManageWalletsService.Item>) {
         coinItems = items
-            .filter { it.token.blockchainType == selectedChainTab.blockchainType || selectedChainTab.blockchainType == null }
+            .filter { matchesSelectedTab(it.token.blockchainType) }
             .map { viewItem(it) }
         emitState()
+    }
+
+    /** Match safewallet3: Bitcoin tab also includes BCH/LTC/DASH/DOGE family coins. */
+    private fun matchesSelectedTab(type: BlockchainType): Boolean {
+        val selected = selectedChainTab.blockchainType ?: return true
+        if (type == selected) return true
+        if (selected == BlockchainType.Bitcoin) {
+            return type == BlockchainType.BitcoinCash
+                || type == BlockchainType.Litecoin
+                || type == BlockchainType.Dash
+                || type == BlockchainType.Dogecoin
+                || type == BlockchainType.ECash
+        }
+        return false
     }
 
     private fun viewItem(

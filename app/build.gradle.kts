@@ -604,6 +604,12 @@ configurations.all {
 
         force("junit:junit:4.13.2")
         force("commons-codec:commons-codec:1.15")
+
+        // See root build.gradle.kts — Zodl SDK POM asks for lightwallet-client:3.2.0-SNAPSHOT.
+        force("com.zodl.android:lightwallet-client:${libs.versions.zcashSdk.get()}")
+        force("com.zodl.android:zcash-android-sdk:${libs.versions.zcashSdk.get()}")
+        force("com.zodl.android:zcash-android-backend:${libs.versions.zcashSdk.get()}")
+        force("com.zodl.android:zcash-android-sdk-slipstream:${libs.versions.zcashSdk.get()}")
     }
 
     exclude(group = "com.google.protobuf", module = "protobuf-java")

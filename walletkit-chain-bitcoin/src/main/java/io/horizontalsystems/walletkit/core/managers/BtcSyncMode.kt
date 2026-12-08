@@ -6,12 +6,26 @@ import io.horizontalsystems.walletkit.entities.BtcRestoreMode
 import io.horizontalsystems.marketkit.models.BlockchainType
 
 private val blockchairSyncEnabledBlockchains =
-    listOf(BlockchainType.Bitcoin, BlockchainType.BitcoinCash, BlockchainType.Litecoin)
+    listOf(
+        BlockchainType.Bitcoin,
+        BlockchainType.BitcoinCash,
+        BlockchainType.Litecoin,
+        BlockchainType.Dash,
+        BlockchainType.Dogecoin,
+    )
 
 /** Maps the stored restore mode to the kit's sync mode; lives with the kits in the chain module. */
 fun BtcBlockchainManager.syncMode(blockchainType: BlockchainType, accountOrigin: AccountOrigin): SyncMode {
     if (accountOrigin == AccountOrigin.Created && blockchainType in blockchairSyncEnabledBlockchains) {
         return SyncMode.Blockchair()
+    }
+
+    // Dogecoin kit only supports Blockchair / Full (no Hybrid API restore like BTC).
+    if (blockchainType == BlockchainType.Dogecoin) {
+        return when (restoreMode(blockchainType)) {
+            BtcRestoreMode.Blockchair, BtcRestoreMode.Hybrid -> SyncMode.Blockchair()
+            BtcRestoreMode.Blockchain -> SyncMode.Full()
+        }
     }
 
     return when (restoreMode(blockchainType)) {

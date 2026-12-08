@@ -1,4 +1,4 @@
-﻿package io.horizontalsystems.walletkit.core.managers
+package io.horizontalsystems.walletkit.core.managers
 
 import io.horizontalsystems.walletkit.core.storage.BlockchainSettingsStorage
 import io.horizontalsystems.walletkit.entities.AccountOrigin
@@ -23,7 +23,13 @@ class BtcBlockchainManager(
         MutableSharedFlow<BlockchainType>(extraBufferCapacity = Int.MAX_VALUE)
     val transactionSortModeUpdatedFlow: Flow<BlockchainType> = _transactionSortModeUpdatedFlow
 
-    private val blockchairSyncEnabledBlockchains = listOf(BlockchainType.Bitcoin, BlockchainType.BitcoinCash, BlockchainType.Litecoin)
+    private val blockchairSyncEnabledBlockchains = listOf(
+        BlockchainType.Bitcoin,
+        BlockchainType.BitcoinCash,
+        BlockchainType.Litecoin,
+        BlockchainType.Dash,
+        BlockchainType.Dogecoin,
+    )
 
     val blockchainTypes by lazy {
         listOf(
@@ -32,6 +38,8 @@ class BtcBlockchainManager(
             BlockchainType.Litecoin,
             BlockchainType.Dash,
             BlockchainType.ECash,
+            BlockchainType.Dogecoin,
+            BlockchainType.Safe,
         )
     }
 

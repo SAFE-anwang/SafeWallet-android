@@ -1,4 +1,4 @@
-﻿package io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains
+package io.horizontalsystems.walletkit.modules.restoreaccount.restoreblockchains
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -66,7 +66,7 @@ class RestoreBlockchainsViewModel(
             item = item.blockchain,
             imageSource = imageSource,
             title = item.blockchain.name,
-            subtitle = item.blockchain.description,
+            subtitle = if (item.blockchain.uid == "dogecoin") "" else item.blockchain.description,
             enabled = item.enabled,
             hasSettings = item.hasSettings,
             hasInfo = false
