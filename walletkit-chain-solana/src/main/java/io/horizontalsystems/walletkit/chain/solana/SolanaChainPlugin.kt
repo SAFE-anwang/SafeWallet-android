@@ -2,6 +2,7 @@ package io.horizontalsystems.walletkit.chain.solana
 
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.ISendSolanaAdapter
+import io.horizontalsystems.walletkit.core.SolanaKitAccess
 import io.horizontalsystems.walletkit.core.chain.SendChainSettings
 import io.horizontalsystems.walletkit.modules.multiswap.sendtransaction.SendTransactionData
 import java.math.BigDecimal
@@ -43,6 +44,10 @@ class SolanaChainPlugin(
     private val alchemyApiKey: () -> String,
     private val jupiterApiKey: () -> String,
 ) : ChainPlugin {
+
+    init {
+        installSolanaKitAccess()
+    }
 
     // The raw SOL balance overstates what a transfer can carry: the network fee and the
     // rent-exempt reserve stay behind. The adapter's figure already accounts for both.
@@ -141,4 +146,13 @@ class SolanaChainPlugin(
 
     override fun backupSyncSourceName(): String = rpcSourceManager.rpcSource.name
 
+    private fun installSolanaKitAccess() {
+        SolanaKitAccess.provider = object : SolanaKitAccess.Provider {
+            override fun getAddress(account: Account): String? = try {
+                kitManager.getAddress(account.type)
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
 }

@@ -50,7 +50,10 @@ import androidx.appcompat.app.AlertDialog
 import io.horizontalsystems.core.SingleLiveEvent
 import io.horizontalsystems.core.findNavController
 import io.horizontalsystems.core.setNavigationResult
+import io.horizontalsystems.dapp.core.HSDAppAppMetaData
+import io.horizontalsystems.dapp.core.HSDAppRequest
 import io.horizontalsystems.marketkit.models.Blockchain
+import io.horizontalsystems.marketkit.models.BlockchainType
 import io.reactivex.Scheduler
 import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
@@ -95,7 +98,12 @@ class DAppBrowseFragment: BaseFragment(){
 
     /** Web3 JS Bridge for window.ethereum injection */
     private var web3Bridge: DAppWeb3Bridge? = null
+    /** Phantom-compatible bridge for window.solana (multi-chain dApps like PancakeSwap) */
+    private var solanaBridge: DAppSolanaBridge? = null
     private var isProviderInjected = false
+    private var isSolanaProviderInjected = false
+    /** Avoid repeatedly tearing down WC while Solana connect is retried. */
+    private var detachedWcForSolana = false
 
     var adapter: DAppHistoryAdapter? = null
 
@@ -139,11 +147,13 @@ class DAppBrowseFragment: BaseFragment(){
                         }
 
                         is SignEvent.Disconnect -> {
+                            // WalletConnect (eip155) drops when Pancake switches UI to Solana.
+                            // Keep injected providers and actively promote window.solana so
+                            // AppKit stops showing the WC connector on Solana network.
                             isConnecting = false
-                            isProviderInjected = false
                             autoConnect = true
-                            web3Bridge?.setAccounts(emptyList())
-                            viewModel?.disconnect()
+                            Log.d("DAppBrowse", "WC Disconnect — promoting Solana provider")
+                            promoteSolanaConnection(force = true)
                         }
 
                         is AuthEvent.OnRequest -> {
@@ -385,7 +395,104 @@ class DAppBrowseFragment: BaseFragment(){
                 requestedChain != null
             }
         )
+        initSolanaBridge(url)
         Log.d("Web3Bridge", "Bridge initialized for $url")
+    }
+
+    private fun initSolanaBridge(url: String) {
+        solanaBridge = DAppSolanaBridge(
+            onConnect = {
+                val bridge = solanaBridge
+                val address = bridge?.resolveWalletAddress()
+                if (address != null) bridge.setPublicKey(address)
+                address
+            },
+            onConnected = { pubkey ->
+                Log.i("SolanaBridge", "Solana connected pubkey=$pubkey — detach EVM provider in-page")
+                activity?.runOnUiThread {
+                    // Do NOT delete WalletConnect sessions here: that leaves Pancake with no
+                    // connector at all ("Connect Wallet"). AppKit binds Solana via Wallet
+                    // Standard (Phantom); only clear the injected EVM selectedAddress.
+                    softDetachEvmForSolana()
+                    if (::webView.isInitialized) {
+                        webView.evaluateJavascript(
+                            """
+                            try{
+                              window.__safeWalletDetachEvm&&window.__safeWalletDetachEvm();
+                              window.__safeWalletNotifyStandard&&window.__safeWalletNotifyStandard();
+                              window.__safeWalletReregisterStandard&&window.__safeWalletReregisterStandard();
+                            }catch(e){}
+                            """.trimIndent(),
+                            null
+                        )
+                    }
+                }
+            },
+            onSignRequest = { requestId, method, paramsJson ->
+                val bridge = solanaBridge ?: return@DAppSolanaBridge
+                activity?.runOnUiThread {
+                    openSolanaDAppRequest(url, requestId, method, paramsJson, bridge)
+                }
+            }
+        )
+    }
+
+    /**
+     * Clear injected EVM account state so AppKit does not keep showing the WC/EVM connector
+     * while the UI network is Solana. Keep WC sessions intact so switching back to BSC still works.
+     */
+    private fun softDetachEvmForSolana() {
+        if (detachedWcForSolana) return
+        detachedWcForSolana = true
+        try {
+            web3Bridge?.setAccounts(emptyList())
+            Log.d("SolanaBridge", "soft-detached EVM accounts for Solana (WC sessions kept)")
+        } catch (e: Exception) {
+            Log.e("SolanaBridge", "softDetachEvmForSolana error", e)
+            detachedWcForSolana = false
+        }
+    }
+
+    private fun openSolanaDAppRequest(
+        url: String,
+        requestId: Int,
+        method: String,
+        paramsJson: String,
+        bridge: DAppSolanaBridge,
+    ) {
+        try {
+            WCDelegate.dappRequestEvent = WCDelegate.DAppRequest(
+                id = requestId.toLong(),
+                method = method,
+                params = paramsJson,
+                chainId = DAppSolanaBridge.CHAIN_ID,
+                peerName = url,
+                peerUrl = url,
+                peerIcon = "",
+                blockchainType = BlockchainType.Solana,
+                chainName = "Solana",
+                onRespond = { id, result -> bridge.resolveRequest(id.toInt(), result) },
+                onReject = { id -> bridge.rejectRequest(id.toInt()) },
+            )
+            // Solana confirm UI (WcRequestPreScreen) reads sessionRequestEvent + WCHandlerSolana.
+            WCDelegate.sessionRequestEvent = HSDAppRequest(
+                topic = WCDelegate.DAPP_BRIDGE_TOPIC,
+                chainId = DAppSolanaBridge.CHAIN_ID,
+                method = method,
+                requestId = requestId.toLong(),
+                params = paramsJson,
+                peerMetaData = HSDAppAppMetaData(
+                    name = url,
+                    description = "",
+                    url = url,
+                    icons = emptyList(),
+                ),
+            )
+            findNavController().slideFromBottom(R.id.wcRequestFragment)
+        } catch (e: Exception) {
+            Log.e("SolanaBridge", "openSolanaDAppRequest error: ${e.message}", e)
+            bridge.rejectRequest(requestId, e.message ?: "Navigation error")
+        }
     }
 
     private fun injectWeb3Provider() {
@@ -598,6 +705,14 @@ class DAppBrowseFragment: BaseFragment(){
 
             }
 
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                // New document wipes injected JS; allow re-injection on onPageFinished.
+                isProviderInjected = false
+                isSolanaProviderInjected = false
+                detachedWcForSolana = false
+            }
+
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 // 页面加载成功，重置重试计数和连接状态
@@ -608,8 +723,9 @@ class DAppBrowseFragment: BaseFragment(){
                 if (url != null && url.isNotEmpty() && url != "about:blank") {
                     urlString = url
                 }
-                // Inject Web3 provider JS
+                // Inject Web3 + Solana providers
                 injectWeb3Provider()
+                injectSolanaProvider()
                 // Fallback auto-connect: onProgressChanged(100) may fire before urlString is set,
                 // so retry getSession() here now that urlString should be available.
                 if (autoConnect && urlString.isNotEmpty()) {
@@ -644,6 +760,12 @@ class DAppBrowseFragment: BaseFragment(){
                     result?.confirm(response)
                     return true
                 }
+                if (message != null && message.startsWith("_solanaBridge:")) {
+                    val jsonMessage = message.substring("_solanaBridge:".length)
+                    val response = solanaBridge?.postMessage(jsonMessage) ?: ""
+                    result?.confirm(response)
+                    return true
+                }
                 return super.onJsPrompt(view, url, message, defaultValue, result)
             }
 
@@ -670,9 +792,101 @@ class DAppBrowseFragment: BaseFragment(){
             webViewSettings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
         }
 
-        // Register Web3 bridge as JS interface
+        // Register Web3 + Solana bridges as JS interfaces
         web3Bridge?.let { bridge ->
             webView.addJavascriptInterface(bridge, "_safeWalletBridge")
+        }
+        solanaBridge?.let { bridge ->
+            webView.addJavascriptInterface(bridge, "_safeWalletSolanaBridge")
+        }
+    }
+
+    private fun injectSolanaProvider() {
+        if (isSolanaProviderInjected) return
+        isSolanaProviderInjected = true
+        val bridge = solanaBridge ?: return
+
+        webView.removeJavascriptInterface("_safeWalletSolanaBridge")
+        webView.addJavascriptInterface(bridge, "_safeWalletSolanaBridge")
+
+        bridge.setResponseCallback { jsonResponse ->
+            webView.post {
+                val escaped = jsonResponse.replace("\\", "\\\\")
+                    .replace("'", "\\'")
+                    .replace("\n", "\\n")
+                    .replace("\r", "")
+                webView.evaluateJavascript(
+                    "window._safeWalletSolanaOnResponse && window._safeWalletSolanaOnResponse('$escaped');",
+                    null
+                )
+            }
+        }
+
+        var selectedPubkey = ""
+        try {
+            val addr = bridge.resolveWalletAddress()
+            if (!addr.isNullOrBlank()) {
+                bridge.setPublicKey(addr)
+                selectedPubkey = addr
+            }
+        } catch (e: Exception) {
+            Log.e("SolanaBridge", "setPublicKey error: ${e.message}")
+        }
+
+        val script = bridge.buildProviderScript(selectedPubkey)
+        webView.evaluateJavascript(script) { injectResult ->
+            Log.d("SolanaBridge", "Provider evaluated: $injectResult")
+            webView.evaluateJavascript("window.solana && window.solana._safeWalletSolanaInjected") { hasProvider ->
+                val success = "true" == hasProvider
+                Log.d("SolanaBridge", "Provider verified: $hasProvider success=$success pubkey=$selectedPubkey")
+                if (!success) {
+                    isSolanaProviderInjected = false
+                } else if (selectedPubkey.isNotEmpty()) {
+                    // Staggered promote covers slow AppKit hydrate on second DApp open.
+                    webView.postDelayed({ promoteSolanaConnection(force = true) }, 800)
+                    webView.postDelayed({ promoteSolanaConnection(force = true) }, 2500)
+                    webView.postDelayed({ promoteSolanaConnection(force = true) }, 5000)
+                    webView.postDelayed({ promoteSolanaConnection(force = true) }, 8000)
+                }
+            }
+        }
+    }
+
+    /**
+     * After EVM WalletConnect drops (or on Solana inject / second open), ask the page
+     * to connect via window.solana / Wallet Standard and auto-pick Phantom on Solana UI.
+     */
+    private fun promoteSolanaConnection(force: Boolean = false) {
+        if (!::webView.isInitialized) return
+        webView.post {
+            val js = if (force) {
+                """
+                (function(){
+                  try {
+                    if (typeof window.__safeWalletForceAutoConnect === 'function') {
+                      window.__safeWalletForceAutoConnect('native');
+                    } else if (typeof window.__safeWalletPromoteSolana === 'function') {
+                      window.__safeWalletPromoteSolana(true);
+                    } else if (window.solana && window.solana.connect) {
+                      window.solana.connect({});
+                    }
+                  } catch (e) { console.warn('SafeWallet promoteSolana', e); }
+                })();
+                """.trimIndent()
+            } else {
+                """
+                (function(){
+                  try {
+                    if (typeof window.__safeWalletPromoteSolana === 'function') {
+                      window.__safeWalletPromoteSolana();
+                    } else if (window.solana && window.solana.connect) {
+                      window.solana.connect({});
+                    }
+                  } catch (e) { console.warn('SafeWallet promoteSolana', e); }
+                })();
+                """.trimIndent()
+            }
+            webView.evaluateJavascript(js, null)
         }
     }
 
