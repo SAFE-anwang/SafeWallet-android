@@ -7,15 +7,9 @@ import com.google.gson.JsonElement
 import com.google.gson.reflect.TypeToken
 import io.horizontalsystems.bankwallet.modules.safe4.kchart.KChartData
 import io.horizontalsystems.bankwallet.modules.safe4.safeprice.MarketPrice
-import io.horizontalsystems.bitcoincore.utils.NetworkUtils
 import io.horizontalsystems.ethereumkit.core.retryWhenError
 import io.horizontalsystems.ethereumkit.network.EtherscanService
 import io.reactivex.Single
-import kotlinx.android.parcel.Parcelize
-import okhttp3.logging.HttpLoggingInterceptor
-import retrofit2.Retrofit
-import retrofit2.adapter.rxjava2.RxJava2CallAdapterFactory
-import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
 import java.util.logging.Logger
@@ -44,13 +38,6 @@ class Safe4KChartService(
         ).create(SafeNetServiceApi::class.java)
     }
 
-
-    fun getApiKey(): Single<List<ApiKey>> {
-        return service.getApiKey().map {
-            parseApiKeyResponse(it)
-        }.retryWhenError(RequestError.RateLimitExceed::class)
-    }
-
     fun getKChart(token0: String, token1: String, interval: String): Single<List<KChartData>> {
         return service.getKChart(token0, token1, interval).map {
             parseKLineResponse(it)
@@ -61,34 +48,6 @@ class Safe4KChartService(
         return service.getPrice().map {
             parsePriceResponse(it)
         }.retryWhenError(RequestError.RateLimitExceed::class)
-    }
-
-    private fun parseResponse(response: JsonElement): List<RpcEndpoint> {
-        try {
-            val responseObj = response.asJsonArray
-            return gson.fromJson(
-                responseObj,
-                object : TypeToken<List<RpcEndpoint>>() {}.type
-            )
-        } catch (rateLimitExceeded: EtherscanService.RequestError.RateLimitExceed) {
-            throw rateLimitExceeded
-        } catch (err: Throwable) {
-            throw EtherscanService.RequestError.ResponseError("Unexpected response: $response")
-        }
-    }
-
-    private fun parseApiKeyResponse(response: JsonElement): List<ApiKey> {
-        try {
-            val responseObj = response.asJsonArray
-            return gson.fromJson(
-                responseObj,
-                object : TypeToken<List<ApiKey>>() {}.type
-            )
-        } catch (rateLimitExceeded: EtherscanService.RequestError.RateLimitExceed) {
-            throw rateLimitExceeded
-        } catch (err: Throwable) {
-            throw EtherscanService.RequestError.ResponseError("Unexpected response: $response")
-        }
     }
 
     private fun parseKLineResponse(response: JsonElement): List<KChartData> {
@@ -125,12 +84,6 @@ class Safe4KChartService(
     }
 
     private interface SafeNetServiceApi {
-        @GET("/v1/evm/rpc/endpoints")
-        fun getRpcEndpoint(): Single<JsonElement>
-
-        @GET("/v1/api_keys")
-        fun getApiKey(): Single<JsonElement>
-
         @GET("/list/market/klines")
         fun getKChart(
             @Query("token0") token0: String,
@@ -141,17 +94,4 @@ class Safe4KChartService(
         @GET("/list/market/prices")
         fun getPrice(): Single<JsonElement>
     }
-
-    data class RpcEndpoint(
-        val id: Int,
-        val endpoint: String,
-        val network: String,
-        val networkId: Int,
-        val type: String
-    )
-
-    data class ApiKey(
-        val name: String,
-        val key: List<String>
-    )
 }

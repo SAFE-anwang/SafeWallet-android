@@ -38,11 +38,14 @@ object ApiKeyUtil {
 
         try {
             val safeApiKeyService = SafeApiKeyService()
+            // Prefer remote RPC on startup; keep cache/local defaults when response is empty or fails.
             safeApiKeyService.getRpcEndpoint()
                 .subscribeOn(Schedulers.io())
-                .subscribe({
-                    saveRpcEndpoint(it)
-                    RpcSource.rpcList = it.map { RpcSource.RpcInfo(it.network, it.endpoint) }
+                .subscribe({ remote ->
+                    if (remote.isNotEmpty()) {
+                        saveRpcEndpoint(remote)
+                        RpcSource.rpcList = remote.map { RpcSource.RpcInfo(it.network, it.endpoint) }
+                    }
                 }, {
                     try {
                         getCacheRpcEndpoint()?.let { cache ->
@@ -55,9 +58,11 @@ object ApiKeyUtil {
                 })
             safeApiKeyService.getApiKey()
                 .subscribeOn(Schedulers.io())
-                .subscribe({
-                    saveApiKey(it)
-                    apiKeyList = it
+                .subscribe({ remote ->
+                    if (remote.isNotEmpty()) {
+                        saveApiKey(remote)
+                        apiKeyList = remote
+                    }
                 }, {
                 })
         } catch (t: Throwable) {

@@ -17,8 +17,8 @@ import java.util.logging.Logger
 /**
  * Safe4-specific APIs (not HS MarketKit).
  *
- * - api_keys / rpc: safewallet.anwang.com (same as safewallet2)
- * - market prices / klines: safe4.anwang.com (same host as Safe4KChartService / safewallet2 charts)
+ * - apiKeys / rpc services: safewallet.anwang.com (requires x-auth)
+ * - market prices / klines: safe4.anwang.com (same host as Safe4KChartService)
  *
  * Native SAFE4 (`safe4-coin`) spot price is NOT here — it comes from
  * MarketKit HsProvider.getSafeCoinPrices → safewallet.anwang.com/v1/coins?uids=safe-anwang
@@ -42,12 +42,14 @@ class SafeApiKeyService(
     else
         "https://safe4.anwang.com/"
 
+    private val walletAuthHeaders = mapOf("x-auth" to "KLFD&*jk42klO)dskdak#@")
+
     init {
         gson = GsonBuilder()
             .setLenient()
             .create()
 
-        walletService = RetrofitUtils.build(walletUrl).create(WalletApi::class.java)
+        walletService = RetrofitUtils.build(walletUrl, walletAuthHeaders).create(WalletApi::class.java)
         marketService = RetrofitUtils.build(marketUrl).create(MarketApi::class.java)
     }
 
@@ -139,10 +141,10 @@ class SafeApiKeyService(
     }
 
     private interface WalletApi {
-        @GET("/v1/evm/rpc/endpoints")
+        @GET("/v1/evm/rpc/services")
         fun getRpcEndpoint(): Single<JsonElement>
 
-        @GET("/v1/api_keys")
+        @GET("/v1/apiKeys")
         fun getApiKey(): Single<JsonElement>
     }
 
