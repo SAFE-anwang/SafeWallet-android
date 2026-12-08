@@ -1,6 +1,7 @@
 package io.horizontalsystems.walletkit.modules.swap.liquidity.util
 
 import io.horizontalsystems.ethereumkit.models.Chain
+import io.horizontalsystems.ethereumkit.network.TrustAllSsl
 import io.horizontalsystems.walletkit.core.App
 import org.web3j.protocol.Web3j
 import org.web3j.protocol.http.HttpService
@@ -19,6 +20,8 @@ object Connect {
             Chain.Ethereum -> ETH_ENDPOINT
             Chain.BinanceSmartChain -> BSC_ENDPOINT
             Chain.SafeFour, Chain.SafeFourTestNet -> {
+                // anwang.com cert chain is incomplete for Android trust store.
+                TrustAllSsl.apply(builder)
                 if (App.localStorage.isSafe4TestNet || chain == Chain.SafeFourTestNet) {
                     SAFE4_TESTNET_ENDPOINT
                 } else {

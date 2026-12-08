@@ -13,7 +13,7 @@ import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.walletkit.modules.swap.liquidity.util.Connect
 import io.horizontalsystems.marketkit.models.BlockchainType
-import io.reactivex.subjects.PublishSubject
+import io.reactivex.subjects.BehaviorSubject
 import org.web3j.abi.datatypes.Address
 import org.web3j.protocol.Web3j
 import java.io.File
@@ -86,7 +86,9 @@ class Safe4DAppService : Clearable {
     /** 写操作（登记/更新/删除）使用当前链绑定；读枚举请用 [snapshotManager]。 */
     private val dAppManager: DAppManager get() = chain().second
 
-    private val dAppsSubject = PublishSubject.create<List<ManagedDAppItem>>()
+    // BehaviorSubject so late ViewModel subscribers still receive the last list
+    // (PublishSubject dropped the init cache emission and left the manage page empty).
+    private val dAppsSubject = BehaviorSubject.createDefault<List<ManagedDAppItem>>(emptyList())
     private var cachedDApps = mutableListOf<ManagedDAppItem>()
 
     init {
@@ -105,9 +107,14 @@ class Safe4DAppService : Clearable {
                     syncChainDApps()
                 } catch (e: Exception) {
                     Log.e(TAG, "init chain sync error", e)
+                    emitCached()
                 }
             }.start()
         }
+    }
+
+    private fun emitCached() {
+        dAppsSubject.onNext(cachedDApps.toList())
     }
 
     /**
@@ -117,12 +124,23 @@ class Safe4DAppService : Clearable {
     private fun syncChainDApps() {
         val generation = syncGeneration
         val expectedChainType = currentChainType()
-        val currentWallet = getActiveSafe4Wallet() ?: return
+        val currentWallet = getActiveSafe4Wallet()
+        if (currentWallet == null) {
+            Log.w(TAG, "syncChainDApps: no active SAFE4 wallet")
+            emitCached()
+            return
+        }
 
         try {
-            val result = fetchMineChainDAppsWithIds(expectedChainType) ?: return
+            val result = fetchMineChainDAppsWithIds(expectedChainType)
+            if (result == null) {
+                Log.d(TAG, "syncChainDApps: fetch discarded/stale, emit cache")
+                emitCached()
+                return
+            }
             if (isStale(generation, expectedChainType)) {
                 Log.d(TAG, "syncChainDApps: stale after fetch, discard (gen=$generation)")
+                emitCached()
                 return
             }
             val chainDApps = result.dApps
@@ -139,6 +157,7 @@ class Safe4DAppService : Clearable {
 
             if (isStale(generation, expectedChainType)) {
                 Log.d(TAG, "syncChainDApps: stale before write, discard (gen=$generation)")
+                emitCached()
                 return
             }
 
@@ -149,12 +168,18 @@ class Safe4DAppService : Clearable {
             logDApps("syncChainDApps", cachedDApps)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to sync chain DApps", e)
-            if (isStale(generation, expectedChainType)) return
+            if (isStale(generation, expectedChainType)) {
+                emitCached()
+                return
+            }
         }
 
-        if (isStale(generation, expectedChainType)) return
+        if (isStale(generation, expectedChainType)) {
+            emitCached()
+            return
+        }
 
-        dAppsSubject.onNext(cachedDApps.toList())
+        emitCached()
 
         // Background fetch logos for all DApps (gitUrl is GitHub URL, actual logo is on-chain)
         cacheAllLogos(cachedDApps.toList(), expectedChainType)
@@ -364,7 +389,7 @@ class Safe4DAppService : Clearable {
 
     fun getActiveSafe4Wallet(): Wallet? {
         return App.walletManager.activeWallets.firstOrNull { wallet ->
-            wallet.token.blockchain.type is BlockchainType.SafeFour
+            wallet.token.blockchainType == BlockchainType.SafeFour
         }
     }
 
@@ -813,6 +838,7 @@ class Safe4DAppService : Clearable {
                 syncChainDApps()
             } catch (e: Exception) {
                 Log.e(TAG, "refresh error", e)
+                emitCached()
             }
         }.start()
     }

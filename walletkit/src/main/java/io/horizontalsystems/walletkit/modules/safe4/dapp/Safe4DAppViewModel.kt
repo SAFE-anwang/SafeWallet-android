@@ -30,6 +30,12 @@ class Safe4DAppViewModel(
     private val disposables = CompositeDisposable()
 
     init {
+        // Seed from in-memory cache immediately (BehaviorSubject also replays last value).
+        val cached = service.getCachedManagedDApps()
+        if (cached.isNotEmpty()) {
+            _uiState.value = Safe4DAppModule.UiState(dApps = cached, isLoading = true)
+        }
+
         service.getDAppsObservable()
             .subscribeIO { dApps ->
                 _uiState.value = _uiState.value.copy(
@@ -44,7 +50,7 @@ class Safe4DAppViewModel(
     }
 
     fun refresh() {
-        _uiState.value = _uiState.value.copy(isLoading = true)
+        _uiState.value = _uiState.value.copy(isLoading = true, error = null)
         service.refresh()
     }
 
