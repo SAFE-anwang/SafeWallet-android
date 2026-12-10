@@ -55,17 +55,28 @@ object LockRecordManager {
                         service?.setLockRecordRepository(repository)
                         service1?.setLockRecordRepository(repository)
                         service2?.setLockRecordRepository(repository)
-                        service?.start()
-                        service1?.start()
-                        service2?.start()
-                        scope.launch {
-                            service?.updateLockedInfo()
+                        // 各 type 独立启动：小额(type1)/中额(type2) 合约 RPC 失败时不能拖垮其它合约同步
+                        listOf(service to 0, service1 to 1, service2 to 2).forEach { (svc, t) ->
+                            try {
+                                svc?.start()
+                            } catch (e: Exception) {
+                                Log.e("LockRecordManager", "start type=$t failed", e)
+                            }
                         }
                         scope.launch {
-                            service1?.updateLockedInfo()
+                            try { service?.updateLockedInfo() } catch (e: Exception) {
+                                Log.e("LockRecordManager", "update type=0 failed", e)
+                            }
                         }
                         scope.launch {
-                            service2?.updateLockedInfo()
+                            try { service1?.updateLockedInfo() } catch (e: Exception) {
+                                Log.e("LockRecordManager", "update type=1 failed", e)
+                            }
+                        }
+                        scope.launch {
+                            try { service2?.updateLockedInfo() } catch (e: Exception) {
+                                Log.e("LockRecordManager", "update type=2 failed", e)
+                            }
                         }
                     } catch (e: Exception) {
                         Log.e("LockRecordManager", "getAllLockRecord error", e)
@@ -241,6 +252,22 @@ object LockRecordManager {
     fun emit() {
         // toggle 确保重复调用也能触发 collector（StateFlow 相同值不重复发射）
         _recordState.update { !it }
+    }
+
+    /** 打开锁仓记录页时强制重拉小额/中额，避免仅 updateLockedInfo（只更新已有行）导致永远缺记录。 */
+    fun resyncSmallLocks() {
+        scope.launch(Dispatchers.IO) {
+            try {
+                if (service1 == null || service2 == null || service == null) {
+                    getAllLockRecord()
+                    return@launch
+                }
+                service1?.resync()
+                service2?.resync()
+            } catch (e: Exception) {
+                Log.e("LockRecordManager", "resyncSmallLocks error", e)
+            }
+        }
     }
 
 

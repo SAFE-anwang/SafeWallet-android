@@ -107,25 +107,51 @@ class LockedInfoViewModel(
     private fun getTotal() {
         val old = lockRecordTotal
         lockRecordTotal = repository.getTotal(evmKit.receiveAddress.hex)
-        Log.d("LockedInfoViewModel", "total nun=$lockRecordTotal, old=$old}")
-        // 同步过程中 recordState 会多次触发；必须清空后从第 0 页重载，
-        // 否则 page 仍为 0 时反复 addAll 会造成同合约同 ID 重复。
-        if (lockRecordTotal != 0) {
-            loading.set(false)
-            page = 0
-            withdrawList?.clear()
-            getData()
-        } else {
+        val loaded = withdrawList?.size ?: 0
+        Log.d("LockedInfoViewModel", "total nun=$lockRecordTotal, old=$old, loaded=$loaded, page=$page")
+        if (lockRecordTotal == 0) {
             initIfNeed()
             withdrawList?.clear()
+            page = 0
+            emitState()
+            return
+        }
+        // type1/2 小额/中额合约常晚于 type0 写入 DB；其 id 较小会排在 ORDER BY id 前面。
+        // 若此时 page>0 只 emitState，小额记录会永远卡在已翻过的 offset 里。
+        if (lockRecordTotal > old || lockRecordTotal > loaded) {
+            rematerializeFromDb()
+        } else if (page == 0) {
+            getData()
+        } else {
             emitState()
         }
 //        getWithdrawEnableRecord()
     }
 
+    /**
+     * 从第 0 页重载 DB，直到追上当前总数（或页耗尽），保证后到的小额锁仓能进列表。
+     */
+    private fun rematerializeFromDb() {
+        loading.set(false)
+        page = 0
+        withdrawList = mutableListOf()
+        var guard = 0
+        val maxPages = ((lockRecordTotal + limit - 1) / limit).coerceAtLeast(1).coerceAtMost(100)
+        while (guard < maxPages && (withdrawList?.size ?: 0) < lockRecordTotal) {
+            val before = withdrawList?.size ?: 0
+            getData()
+            if ((withdrawList?.size ?: 0) <= before) break
+            guard++
+        }
+    }
+
     fun start() {
         viewModelScope.launch(Dispatchers.IO) {
+            // 先强制从链上重拉小额/中额（updateLockedInfo 不会拉取新 ID）
+            LockRecordManager.resyncSmallLocks()
             getTotal()
+            // 与 safewallet3 一致：再拉一页，避免首屏只显示 20 条
+            getData()
 //            getWithdrawEnableRecord()
             service.updateLockedInfo()
         }
@@ -276,11 +302,15 @@ class LockedInfoViewModel(
 
     fun onBottomReached() {
         viewModelScope.launch(Dispatchers.IO) {
+            val old = lockRecordTotal
             lockRecordTotal = repository.getTotal(evmKit.receiveAddress.hex)
-            if (lockRecordTotal != (withdrawList?.size ?: 0)) {
+            val loaded = withdrawList?.size ?: 0
+            if (lockRecordTotal > old && lockRecordTotal > loaded) {
+                // 翻页过程中小额同步完成：整表重载，避免低 id 落在已翻过的区间
+                rematerializeFromDb()
+            } else if (lockRecordTotal != loaded) {
                 getData()
             }
-
         }
     }
 

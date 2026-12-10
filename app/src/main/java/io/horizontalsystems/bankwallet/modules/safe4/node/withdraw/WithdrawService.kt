@@ -96,37 +96,46 @@ class WithdrawService(
         var page = page
         if (page == 0) {
             page = (repository?.getRecordNum(getContract(type), evmKitManager.evmKit.receiveAddress.hex) ?: 0) / itemsPerPage
-
         }
         if (maxNum == -1) {
-            maxNum = safe4.getAccountTotalAmount(safe4.address.hex, type).num.toInt()
+            try {
+                maxNum = safe4.getAccountTotalAmount(safe4.address.hex, type).num.toInt()
+            } catch (e: Exception) {
+                // 小额/中额合约偶发 RPC 失败时不要把同步钉死；保留 maxNum=-1 以便 resync 重试
+                Log.e("WithdrawService", "getAccountTotalAmount type=$type error=$e")
+                loading.set(false)
+                LockRecordManager.emit()
+                return
+            }
         }
-        Log.d("WithdrawService", "maxNum=$maxNum")
+        Log.d("WithdrawService", "type=$type maxNum=$maxNum page=$page localNum=${repository?.getRecordNum(getContract(type), evmKitManager.evmKit.receiveAddress.hex)}")
         if (maxNum <= 0) {
+            allLoaded.set(true)
             loading.set(false)
             itemsSubjectAvailable.onNext(lockedIdsItemsLocked)
             LockRecordManager.emit()
             return
         }
         var itemsCount = page * itemsPerPage
-        if (maxNum < itemsCount)  itemsCount = maxNum
+        if (maxNum < itemsCount) itemsCount = maxNum
         if (allLoaded.get()) {
             loading.set(false)
             LockRecordManager.emit()
             return
         }
-        // already vote
         val disableSingle =
             safe4.getTotalIDs(type, safe4.address.hex, itemsCount, itemsPerPage)
 
         disableSingle
             .subscribeOn(Schedulers.io())
-            .map {
-                it.map { id ->
-                    /*val info = safe4.getRecordByID(id.toLong(), type)
-                    val recordUseInfo = if (type == 0) safe4.getRecordUseInfo(id.toInt()) else null
-                    LockedRecord(id, info.amount, info.addr.value,  info.unlockHeight, recordUseInfo)*/
-                    getRecordInfo(id.toLong())
+            .map { ids ->
+                ids.mapNotNull { id ->
+                    try {
+                        getRecordInfo(id.toLong())
+                    } catch (e: Exception) {
+                        Log.e("WithdrawService", "getRecordInfo type=$type id=$id error=$e")
+                        null
+                    }
                 }
             }
             .doFinally {
@@ -134,10 +143,19 @@ class WithdrawService(
             }
             .subscribe({ records ->
                 Log.d("WithdrawService", "type=$type, ${records.map { it.lockedId }}")
-                allLoaded.set(records.isEmpty() || records.size < itemsPerPage)
-                val infos = records/*.filter {
-                    it.recordInfo.frozenAddr.value != zeroAddress && it.recordInfo.votedAddr.value != zeroAddress
-                }*/.map {
+                // 空页且未拉满总数：视为 RPC 抖动，不置 allLoaded，允许后续 resync
+                allLoaded.set(
+                    when {
+                        records.isNotEmpty() && records.size < itemsPerPage -> true
+                        records.isEmpty() && itemsCount >= maxNum -> true
+                        records.isEmpty() && itemsCount < maxNum -> {
+                            Log.w("WithdrawService", "type=$type empty page at start=$itemsCount maxNum=$maxNum, keep retryable")
+                            false
+                        }
+                        else -> false
+                    }
+                )
+                val infos = records.map {
                     WithdrawModule.WithDrawLockedInfo(it.lockedId.toLong(),
                         it.unlockHeight.toLong(),
                         it.recordInfo?.releaseHeight?.toLong(),
@@ -149,8 +167,10 @@ class WithdrawService(
                         if (it.recordInfo?.votedAddr?.value == zeroAddress || type > 0) null else it.unlockHeight > BigInteger.ZERO
                     )
                 }
+                // 先更新页码再 loadNext，避免仍用旧 loadedPageNumberLocked 导致重复/漏页
+                loadedPageNumberLocked = page
                 if (infos.isNotEmpty()) {
-                    Log.d("WithdrawService", "save=${infos.size}")
+                    Log.d("WithdrawService", "type=$type save=${infos.size}")
                     repository?.save(
                         infos.map {
                             LockRecordInfo(
@@ -170,12 +190,13 @@ class WithdrawService(
                     )
                     loadNext()
                 }
+                // 空页且未完成：不推进页码（否则会永久跳过该段 ID），留给 resync 重试
                 lockedIdsItemsLocked.addAll(infos)
                 itemsSubjectAvailable.onNext(lockedIdsItemsLocked)
                 LockRecordManager.emit()
-
-                loadedPageNumberLocked = page
             }, {
+                Log.e("WithdrawService", "loadLocked type=$type error=$it")
+                allLoaded.set(false)
                 LockRecordManager.emit()
             }).let {
                 disposables.add(it)
@@ -204,6 +225,17 @@ class WithdrawService(
     }
 
     fun start() {
+        loadLocked(0)
+    }
+
+    /** 强制从链上重新拉取本 type 的锁仓 ID（小额/中额打开页面时用）。 */
+    fun resync() {
+        cancel = false
+        allLoaded.set(false)
+        loading.set(false)
+        loadedPageNumberLocked = 0
+        maxNum = -1
+        lockedIdsItemsLocked.clear()
         loadLocked(0)
     }
 
