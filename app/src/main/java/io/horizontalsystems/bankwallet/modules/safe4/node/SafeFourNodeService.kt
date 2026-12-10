@@ -183,6 +183,8 @@ class SafeFourNodeService(
 						loadedPageNumber = page
 					}, {
 						Log.e(TAG, "error=$it")
+						// 失败也要通知 UI 结束「同步中」，避免一直停在等待态
+						itemsSubject.onNext(nodeItems)
 					}).let {
 						disposables.add(it)
 					}
@@ -191,6 +193,9 @@ class SafeFourNodeService(
 				reloadCountAll ++
 				loading.set(false)
 				loadItems(page)
+			} else {
+				loading.set(false)
+				itemsSubject.onNext(nodeItems)
 			}
 		}
 	}
@@ -273,6 +278,7 @@ class SafeFourNodeService(
 						loadedPageNumberMine = page
 					},{
 						Log.e(TAG, "error=$it")
+						mineItemsSubject.onNext(mineNodeItems)
 					}).let {
 						disposables.add(it)
 					}
@@ -281,6 +287,9 @@ class SafeFourNodeService(
 				reloadCountMine++
 				loadingMine.set(false)
 				loadItemsMine(page)
+			} else {
+				loadingMine.set(false)
+				mineItemsSubject.onNext(mineNodeItems)
 			}
 		}
 	}
@@ -362,6 +371,7 @@ class SafeFourNodeService(
 						loadedPageNumberPartner = page
 					},{
 						Log.e(TAG, "error=$it")
+						mineItemsSubject.onNext(mineNodeItems)
 					}).let {
 						disposables.add(it)
 					}

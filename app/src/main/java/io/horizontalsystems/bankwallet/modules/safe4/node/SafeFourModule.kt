@@ -120,7 +120,11 @@ class SafeFourModule {
             val nodeList: List<NodeViewItem>?,
             val mineList: List<NodeViewItem>?,
             val crowdfundingList: List<NodeViewItem>? = null,
-            val isRegisterNode: Pair<Boolean, Boolean> = Pair(false, false)
+            val isRegisterNode: Pair<Boolean, Boolean> = Pair(false, false),
+            /** 全量节点列表是否仍在首次同步（同步中勿显示「未创建」空态） */
+            val isNodeListSyncing: Boolean = true,
+            /** 「我的节点」是否仍在首次同步 */
+            val isMineListSyncing: Boolean = true,
     )
 
     companion object {

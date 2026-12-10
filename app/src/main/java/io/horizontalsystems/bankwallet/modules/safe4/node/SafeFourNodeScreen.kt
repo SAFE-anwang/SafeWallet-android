@@ -148,17 +148,19 @@ fun TabScreen(
 				state = pagerState,
 				userScrollEnabled = false
 		) { page ->
+			// 必须把 uiState 传给子页：仅传 viewModel 时参数引用不变，Compose 会跳过重组，
+			// 导致同步结束后仍停在「请等待同步」。
 			when (tabs[page].first) {
 				0 -> {
-					SafeFourNodeScreen(viewModel, navController)
+					SafeFourNodeScreen(viewModel, uiState, navController)
 				}
 
 				1 -> {
-					SafeFourNodeScreen(viewModel, navController, true)
+					SafeFourNodeScreen(viewModel, uiState, navController, isMine = true)
 				}
 
 				2 -> {
-					SafeFourNodeScreen(viewModel, navController, isCrowdfunding = true)
+					SafeFourNodeScreen(viewModel, uiState, navController, isCrowdfunding = true)
 				}
 			}
 			
@@ -169,39 +171,45 @@ fun TabScreen(
 @Composable
 fun SafeFourNodeScreen(
 		viewModel: SafeFourNodeViewModel,
+		uiState: SafeFourModule.SafeFourNodeUiState,
 		navController: NavController,
 		isMine: Boolean = false,
 		isCrowdfunding: Boolean = false
 ) {
-	val uiState = viewModel.uiState
 	val nodeList = when {
 		isCrowdfunding -> uiState.crowdfundingList
 		isMine -> uiState.mineList
 		else -> uiState.nodeList
+	}
+	val isSyncing = when {
+		isMine -> uiState.isMineListSyncing
+		isCrowdfunding -> uiState.isNodeListSyncing
+		else -> uiState.isNodeListSyncing
 	}
 	val isRegisterNode = uiState.isRegisterNode
 	Column(modifier = Modifier.background(color = ComposeAppTheme.colors.tyler)) {
 		Scaffold(
 				backgroundColor = ComposeAppTheme.colors.tyler,
 		) { paddingValues ->
-			if (nodeList.isNullOrEmpty()) {
+			if (nodeList == null || (isSyncing && nodeList.isEmpty())) {
+				// 首次同步且尚无数据：与交易/SRC20 等页一致显示等待同步，避免误显示「未创建」
 				Column(Modifier.padding(paddingValues)) {
-					if (nodeList == null) {
-						ListEmptyView(
-								text = stringResource(R.string.Transactions_WaitForSync),
-								icon = R.drawable.ic_clock
-						)
-					} else {
-						ListEmptyView(
-								text = stringResource(
-										when {
-											isCrowdfunding -> R.string.Safe_Four_No_Master_Node
-											viewModel.isSuperNode() -> R.string.Safe_Four_No_Super_Node
-											else -> R.string.Safe_Four_No_Master_Node
-										}),
-								icon = R.drawable.ic_no_data
-						)
-					}
+					ListEmptyView(
+							text = stringResource(R.string.Transactions_WaitForSync),
+							icon = R.drawable.ic_clock
+					)
+				}
+			} else if (nodeList.isEmpty()) {
+				Column(Modifier.padding(paddingValues)) {
+					ListEmptyView(
+							text = stringResource(
+									when {
+										isCrowdfunding -> R.string.Safe_Four_No_Master_Node
+										viewModel.isSuperNode() -> R.string.Safe_Four_No_Super_Node
+										else -> R.string.Safe_Four_No_Master_Node
+									}),
+							icon = R.drawable.ic_no_data
+					)
 				}
 			} else {
 				val listState = rememberLazyListState()

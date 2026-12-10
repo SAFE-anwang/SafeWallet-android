@@ -55,6 +55,10 @@ class SafeFourNodeViewModel(
     private var nodes: List<NodeInfo>? = null
     private var mineNodes: List<NodeInfo>? = null
     private var crowdfundingNodes: List<NodeInfo>? = null
+    /** 链上全量列表首次回调前为 true，避免空缓存误显示「未创建」 */
+    private var isNodeListSyncing = true
+    /** 「我的节点」首次回调前为 true */
+    private var isMineListSyncing = true
 
     /** 主节点众筹判定：founders 质押总额未满创建额（1000 SAFE） */
     private fun isCrowdfunding(node: NodeInfo): Boolean {
@@ -92,6 +96,7 @@ class SafeFourNodeViewModel(
                     nodes = distinctNodes
                     crowdfundingNodes = distinctNodes.filter { node -> isCrowdfunding(node) }
                             .sortedByDescending { node -> node.founders.sumOf { it.amount } }
+                    isNodeListSyncing = false
                     emitState()
                 }
                 .let {
@@ -108,6 +113,7 @@ class SafeFourNodeViewModel(
         nodeService.mineNodeItemsObservable
                 .subscribeIO {
                     mineNodes = it
+                    isMineListSyncing = false
                     emitState()
                 }
                 .let {
@@ -155,13 +161,22 @@ class SafeFourNodeViewModel(
             // type: 0=超级节点，1=主节点
             val chainType = if (App.localStorage.isSafe4TestNet) 1 else 0
             val cacheDatas = App.appDatabase.nodeInfoDao().getNodeInfoList(if (isSuperNode) 0 else 1, chainType)
-            nodes = cacheDatas
-            mineNodes = cacheDatas.filter { it.creator.lowercase() == ethereumKit.receiveAddress.hex.lowercase() }
-            if (!isSuperNode) {
-                crowdfundingNodes = cacheDatas.filter { isCrowdfunding(it) }
-                        .sortedByDescending { node -> node.founders.sumOf { it.amount } }
+            // 仅在有缓存时预填列表；空缓存保持 null + syncing，显示「请等待同步」而非「未创建」
+            if (cacheDatas.isNotEmpty()) {
+                nodes = cacheDatas
+                val mine = cacheDatas.filter {
+                    it.creator.lowercase() == ethereumKit.receiveAddress.hex.lowercase()
+                }
+                // 我的节点仍等链上首次回调再结束 syncing，避免缓存不全时误判为空
+                if (mine.isNotEmpty()) {
+                    mineNodes = mine
+                }
+                if (!isSuperNode) {
+                    crowdfundingNodes = cacheDatas.filter { isCrowdfunding(it) }
+                            .sortedByDescending { node -> node.founders.sumOf { it.amount } }
+                }
+                emitState()
             }
-            emitState()
         }
     }
 
@@ -190,7 +205,9 @@ class SafeFourNodeViewModel(
         mineList = toViewItems(
             if (this.query.isNullOrBlank()) mineNodes else mineNodes?.filter { node -> matchQuery(node) }
         ),
-        isRegisterNode = isRegisterNode
+        isRegisterNode = isRegisterNode,
+        isNodeListSyncing = isNodeListSyncing,
+        isMineListSyncing = isMineListSyncing,
     )
 
     private fun toViewItems(nodes: List<NodeInfo>?): List<NodeViewItem>? {
