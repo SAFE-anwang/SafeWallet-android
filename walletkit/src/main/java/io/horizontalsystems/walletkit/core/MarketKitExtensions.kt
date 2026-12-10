@@ -232,7 +232,20 @@ fun Blockchain.nep141TokenUrl(contractId: String) = "https://nearblocks.io/token
 fun Blockchain.assetUrl(code: String, issuer: String) = "https://stellar.expert/explorer/public/asset/$code-$issuer"
 
 val BlockchainType.imageUrl: String
-    get() = "https://cdn.blocksdecoded.com/blockchain-icons/32px/$uid@3x.png"
+    get() = when (this) {
+        // CDN blockchain-icons has no dogecoin asset (404); coin-icons does.
+        BlockchainType.Dogecoin -> "https://cdn.blocksdecoded.com/coin-icons/32px/dogecoin@3x.png"
+        else -> "https://cdn.blocksdecoded.com/blockchain-icons/32px/$uid@3x.png"
+    }
+
+/** Bundled drawable when CDN has no reliable blockchain icon (SAFE / DOGE). */
+val BlockchainType.localIconRes: Int?
+    get() = when (this) {
+        BlockchainType.Safe,
+        BlockchainType.SafeFour -> R.drawable.safe
+        BlockchainType.Dogecoin -> R.drawable.ic_dogecoin
+        else -> null
+    }
 
 val BlockchainType.restoreSettingTypes: List<RestoreSettingType>
     get() = when (this) {
@@ -308,6 +321,7 @@ val BlockchainType.tokenIconPlaceholder: Int
         BlockchainType.Near -> R.drawable.near_nep141
         BlockchainType.SafeFour,
         BlockchainType.Safe -> R.drawable.ic_safe_20
+        BlockchainType.Dogecoin -> R.drawable.ic_dogecoin
         else -> R.drawable.coin_placeholder
     }
 

@@ -6,6 +6,7 @@ import io.horizontalsystems.walletkit.core.alternativeImageUrl
 import io.horizontalsystems.walletkit.core.badge
 import io.horizontalsystems.walletkit.core.description
 import io.horizontalsystems.walletkit.core.imageUrl
+import io.horizontalsystems.walletkit.core.localIconRes
 import io.horizontalsystems.walletkit.core.stats.StatEvent
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
@@ -77,7 +78,8 @@ class SelectBlockchainsViewModel(
         val blockchain = token.blockchain
         return CoinViewItem(
             item = token,
-            imageSource = ImageSource.Remote(blockchain.type.imageUrl, R.drawable.ic_platform_placeholder_32),
+            imageSource = blockchain.type.localIconRes?.let { ImageSource.Local(it) }
+                ?: ImageSource.Remote(blockchain.type.imageUrl, R.drawable.ic_platform_placeholder_32),
             title = blockchain.name,
             subtitle = blockchain.description,
             enabled = false
