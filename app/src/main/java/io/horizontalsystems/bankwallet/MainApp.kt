@@ -150,7 +150,8 @@ class MainApp : App() {
         ChainRegistry.register(DogecoinChainPlugin())
         ChainRegistry.register(SafeChainPlugin())
         // Registration order defines the tail of BlockchainType.supported:
-        // bitcoin, bitcoinCash, ecash, litecoin, dash, dogecoin, safe(SAFE3), monero, zano, zcash, …
+        // bitcoin, bitcoinCash, ecash, litecoin, dash, dogecoin, monero, zano, zcash, …
+        // (SAFE3 stays registered for adapters but is filtered out of `supported`; Coin Manager lists it last.)
         ChainRegistry.register(MoneroChainPlugin({ App.instance }, { App.moneroNodeManager }))
         ChainRegistry.register(ZanoChainPlugin({ App.zanoNodeManager }, { App.backgroundManager }))
         ChainRegistry.register(ZcashChainPlugin({ App.instance }, { App.zcashEndpointManager }, { App.localStorage }))

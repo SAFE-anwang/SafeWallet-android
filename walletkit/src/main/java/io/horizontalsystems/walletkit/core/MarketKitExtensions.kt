@@ -840,6 +840,7 @@ val TokenType.meta: String?
         else -> null
     }
 
+/** Restore / general supported chains. SAFE3 is excluded (matches safewallet3); see supportedCoinManager. */
 val BlockchainType.Companion.supported: List<BlockchainType>
     get() = listOf(
         BlockchainType.Ethereum,
@@ -855,11 +856,11 @@ val BlockchainType.Companion.supported: List<BlockchainType>
         BlockchainType.Gnosis,
         BlockchainType.Fantom,
     ).plus(ChainRegistry.all.map { it.blockchainType }).distinct()
+        .filter { it != BlockchainType.Safe }
 
 /** Tab order for Coin Manager: SAFE first, SAFE3 last (matches safewallet3). */
 val BlockchainType.Companion.supportedCoinManager: List<BlockchainType>
     get() = supported
-        .filter { it != BlockchainType.Safe }
         .sortedWith(
             compareBy<BlockchainType> { it != BlockchainType.SafeFour }
                 .thenBy { it.order }

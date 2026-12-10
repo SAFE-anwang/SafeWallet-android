@@ -42,8 +42,8 @@ class FullCoinsProvider(
     }
 
     private fun updatePredefinedTokens() {
-        // Include SAFE3 (BlockchainType.Safe) so Coin Manager can list it even though
-        // it is not a ChainRegistry-backed chain in `supported`.
+        // Include SAFE3 (BlockchainType.Safe) via supportedCoinManager; restore list uses
+        // `supported` which excludes SAFE3 (matches safewallet3).
         val allowedBlockchainTypes =
             BlockchainType.supportedCoinManager.filter {
                 !filterByAccountSupport || it.supports(activeAccount.type)
