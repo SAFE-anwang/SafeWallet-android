@@ -50,8 +50,14 @@ class LockRecordInfoRepository(
 
     fun getEnableReleaseVoteTotal(creator: String, currentHeight: Long): Int {
         val chainType = getChainType()
-        // currentHeight 保留参数兼容调用方；总数与列表一致：releaseHeight != 0
+        // 列表总数：所有已投票待释放（releaseHeight != 0）
         return lockRecordDao.getEnableReleaseVoteTotal(norm(creator), chainType)
+    }
+
+    /** 当前高度下真正可释放提现的条数（releaseHeight < currentHeight）。 */
+    fun getEnableReleaseVoteReadyCount(creator: String, currentHeight: Long): Int {
+        val chainType = getChainType()
+        return lockRecordDao.getEnableReleaseVoteReadyCount(norm(creator), chainType, currentHeight)
     }
 
     fun getWithdrawEnableCount(creator: String, currentHeight: Long): Long {

@@ -70,7 +70,8 @@ class WithdrawVoteViewModel(
         val list = withdrawList?.toList()
         return WithdrawModule.WithDrawNodeUiState(
             list?.sortedBy { !it.enable },
-            list?.filter { it.checked }?.isNotEmpty() ?: false,
+            // 仅已勾选且可释放的记录才能点提现，避免未到期记录误提交
+            list?.any { it.checked && it.enable } == true,
             showConfirmationDialog,
             canWithdrawAll
         )
@@ -127,6 +128,11 @@ class WithdrawVoteViewModel(
             emitState()
             return
         }
+        // 提现进行中不要整表重载，否则会丢掉用户勾选导致提交空列表
+        if (isWithdrawing.get()) {
+            emitState()
+            return
+        }
         // 同步刷新时不要清空已加载分页；总数增加时整表重载，避免漏掉后写入的投票锁仓
         if (lockRecordTotal > old || lockRecordTotal > loaded) {
             rematerializeFromDb()
@@ -138,6 +144,7 @@ class WithdrawVoteViewModel(
     }
 
     private fun rematerializeFromDb() {
+        val checkedIds = withdrawList?.filter { it.checked }?.mapTo(HashSet()) { it.id } ?: emptySet()
         loading.set(false)
         page = 0
         withdrawList = mutableListOf()
@@ -148,6 +155,12 @@ class WithdrawVoteViewModel(
             getData()
             if ((withdrawList?.size ?: 0) <= before) break
             guard++
+        }
+        if (checkedIds.isNotEmpty()) {
+            withdrawList = withdrawList?.map {
+                it.copy(checked = it.id in checkedIds && it.enable)
+            } as MutableList<WithdrawModule.WithDrawInfo>?
+            emitState()
         }
     }
 
@@ -182,8 +195,8 @@ class WithdrawVoteViewModel(
                         it.releaseHeight,
                         NodeCovertFactory.formatSafe(it.value),
                         it.address,
-                        // 可提现：释放高度已到达；列表本身仍展示未到期记录（与 safewallet3 一致）
-                        releaseHeight > 0L && releaseHeight <= currentHeight
+                        // 与 safewallet3 / 链上一致：currentHeight > releaseHeight 才可释放
+                        releaseHeight > 0L && releaseHeight < currentHeight
                     )
                 }
                 initIfNeed()
@@ -214,7 +227,12 @@ class WithdrawVoteViewModel(
             try {
                 val allRecordTotal = service.getRecordTotal()
                 val localRecordTotal = repository.getTotal(evmKit.receiveAddress.hex)
-                canWithdrawAll = localRecordTotal >= allRecordTotal && repository.getEnableReleaseVoteTotal(evmKit.receiveAddress.hex, evmKit.lastBlockHeight ?: 0) > 0
+                val readyCount = repository.getEnableReleaseVoteReadyCount(
+                    evmKit.receiveAddress.hex,
+                    evmKit.lastBlockHeight ?: 0
+                )
+                // 仅当存在真正可释放（高度已过）的投票锁仓时才允许一键全部提现
+                canWithdrawAll = localRecordTotal >= allRecordTotal && readyCount > 0
                 emitState()
             } catch (e: Exception) {
                 android.util.Log.e("LockedInfoViewModel", "checkWithdraw all state error=$e")
@@ -271,17 +289,26 @@ class WithdrawVoteViewModel(
     fun withdraw() {
         closeDialog()
         if (isWithdrawing.getAndSet(true)) return
+        // 在异步前快照勾选 ID，避免同步 rematerialize 清掉 checked 导致提交空列表
+        val checkedList = withdrawList
+            ?.filter { it.checked && it.enable }
+            ?.map { it.id }
+            .orEmpty()
+        if (checkedList.isEmpty()) {
+            isWithdrawing.set(false)
+            sendResult = SendResult.Failed(
+                NodeCovertFactory.createCaution(IllegalStateException("No releasable lock selected"))
+            )
+            return
+        }
         sendResult = SendResult.Sending
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val list = withdrawList ?: return@launch
-                val checkedList = list.filter { it.checked && it.enable }.map { it.id }
-                if (checkedList.isEmpty()) {
-                    throw IllegalStateException("No releasable lock selected")
-                }
-                service.removeVoteOrApproval(checkedList).blockingGet()
+                Log.d("withdraw", "release vote locks ids=$checkedList height=${evmKit.lastBlockHeight}")
+                val hash = service.removeVoteOrApproval(checkedList).blockingGet()
+                Log.d("withdraw", "release vote ok hash=$hash")
                 pendingRemovalIds.addAll(checkedList)
-                withdrawList = list.filter { it.id !in checkedList } as MutableList
+                withdrawList = withdrawList?.filter { it.id !in checkedList } as MutableList?
                 emitState()
                 LockRecordManager.updateVoteStatus(withRetry = true)
                 sendResult = SendResult.Sent()
@@ -308,7 +335,9 @@ class WithdrawVoteViewModel(
                 if (ids.isNullOrEmpty()) {
                     throw IllegalStateException("No releasable vote locks")
                 }
-                service.removeVoteOrApproval(ids).blockingGet()
+                Log.d("withdraw", "release all vote locks ids=$ids height=${evmKit.lastBlockHeight}")
+                val hash = service.removeVoteOrApproval(ids).blockingGet()
+                Log.d("withdraw", "release all vote ok hash=$hash")
                 pendingRemovalIds.addAll(ids)
                 withdrawList?.clear()
                 emitState()

@@ -101,8 +101,11 @@ interface LockRecordDao {
     @Query("SELECT COUNT(*) as total_count FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0")
     fun getEnableReleaseVoteTotal(creator: String, chainType: Int): Int
 
-    // 实际可释放提现的 ID：releaseHeight 已到达当前高度
-    @Query("SELECT id FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0 AND releaseHeight <= :currentHeight ")
+    // 实际可释放提现的 ID：与 safewallet3 / SafeFourLockedService 一致，需 currentHeight > releaseHeight
+    @Query("SELECT id FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0 AND releaseHeight < :currentHeight ")
     fun getEnableReleaseVoteLockedIds(creator: String, chainType: Int, currentHeight: Long): List<Long>
+
+    @Query("SELECT COUNT(*) FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0 AND releaseHeight < :currentHeight")
+    fun getEnableReleaseVoteReadyCount(creator: String, chainType: Int, currentHeight: Long): Int
 
 }
