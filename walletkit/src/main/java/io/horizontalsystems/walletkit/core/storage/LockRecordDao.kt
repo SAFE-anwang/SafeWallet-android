@@ -91,16 +91,17 @@ interface LockRecordDao {
     fun getLockedIds(contact: String, creator: String, chainType: Int): List<Long>
 
 
-    @Query("SELECT * FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType " +
-            "AND releaseHeight != 0 AND releaseHeight <= :currentHeight " +
+    // 与 safewallet3 一致：列表展示所有已投票待释放记录（releaseHeight != 0），
+    // 是否可提现由 UI enable 判断；不要用 currentHeight 过滤，否则未到期记录（如 id 924279）会整条消失。
+    @Query("SELECT * FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0 " +
             "ORDER BY id ASC " +
             "LIMIT :limit OFFSET :offset")
-    fun getVotedRecordsPaged(creator: String, chainType: Int, currentHeight: Long, limit: Int, offset: Int): List<LockRecordInfo>
+    fun getVotedRecordsPaged(creator: String, chainType: Int, limit: Int, offset: Int): List<LockRecordInfo>
 
-    @Query("SELECT COUNT(*) as total_count FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType " +
-            "AND releaseHeight != 0 AND releaseHeight <= :currentHeight")
-    fun getEnableReleaseVoteTotal(creator: String, chainType: Int, currentHeight: Long): Int
+    @Query("SELECT COUNT(*) as total_count FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0")
+    fun getEnableReleaseVoteTotal(creator: String, chainType: Int): Int
 
+    // 实际可释放提现的 ID：releaseHeight 已到达当前高度
     @Query("SELECT id FROM LockRecordInfo WHERE type = 0 AND creator=:creator AND chainType = :chainType AND releaseHeight != 0 AND releaseHeight <= :currentHeight ")
     fun getEnableReleaseVoteLockedIds(creator: String, chainType: Int, currentHeight: Long): List<Long>
 

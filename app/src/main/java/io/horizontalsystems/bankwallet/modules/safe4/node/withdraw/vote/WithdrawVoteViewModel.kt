@@ -118,20 +118,43 @@ class WithdrawVoteViewModel(
             pendingRemovalIds.removeAll { it !in dbIds }
         }
         lockRecordTotal = (repository.getEnableReleaseVoteTotal(evmKit.receiveAddress.hex, evmKit.lastBlockHeight?: 0L) - pendingRemovalIds.size).coerceAtLeast(0)
-        android.util.Log.d("LockedInfoViewModel", "total nun=$lockRecordTotal, old=$old}")
-        if (lockRecordTotal != 0) {
-            loading.set(false)
-            page = 0
+        val loaded = withdrawList?.size ?: 0
+        android.util.Log.d("LockedInfoViewModel", "vote total=$lockRecordTotal, old=$old, loaded=$loaded, page=$page")
+        if (lockRecordTotal == 0) {
+            initIfNeed()
             withdrawList?.clear()
+            page = 0
+            emitState()
+            return
+        }
+        // 同步刷新时不要清空已加载分页；总数增加时整表重载，避免漏掉后写入的投票锁仓
+        if (lockRecordTotal > old || lockRecordTotal > loaded) {
+            rematerializeFromDb()
+        } else if (page == 0) {
             getData()
         } else {
-            initIfNeed()
             emitState()
+        }
+    }
+
+    private fun rematerializeFromDb() {
+        loading.set(false)
+        page = 0
+        withdrawList = mutableListOf()
+        var guard = 0
+        val maxPages = ((lockRecordTotal + limit - 1) / limit).coerceAtLeast(1).coerceAtMost(100)
+        while (guard < maxPages && (withdrawList?.size ?: 0) < lockRecordTotal) {
+            val before = withdrawList?.size ?: 0
+            getData()
+            if ((withdrawList?.size ?: 0) <= before) break
+            guard++
         }
     }
 
     fun start() {
         viewModelScope.launch(Dispatchers.IO) {
+            getTotal()
+            getData()
             service.updateLockedInfo()
         }
         checkWithdrawAllState()
@@ -159,7 +182,7 @@ class WithdrawVoteViewModel(
                         it.releaseHeight,
                         NodeCovertFactory.formatSafe(it.value),
                         it.address,
-                        // releaseHeight reached (inclusive) — match DAO releaseHeight <= currentHeight
+                        // 可提现：释放高度已到达；列表本身仍展示未到期记录（与 safewallet3 一致）
                         releaseHeight > 0L && releaseHeight <= currentHeight
                     )
                 }

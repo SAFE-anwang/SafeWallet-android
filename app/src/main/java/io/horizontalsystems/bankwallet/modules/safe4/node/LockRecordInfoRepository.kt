@@ -22,7 +22,8 @@ class LockRecordInfoRepository(
 
     fun getEnableReleaseVotedRecordsPaged(creator: String, currentHeight: Long, limit: Int, offset: Int): List<LockRecordInfo> {
         val chainType = getChainType()
-        return lockRecordDao.getVotedRecordsPaged(norm(creator), chainType, currentHeight, limit, offset)
+        // currentHeight 仅供调用方兼容；列表口径与 safewallet3 一致，不按高度过滤
+        return lockRecordDao.getVotedRecordsPaged(norm(creator), chainType, limit, offset)
     }
 
     fun queryNeedUpdateRecords(creator: String): List<LockRecordInfo> {
@@ -49,7 +50,8 @@ class LockRecordInfoRepository(
 
     fun getEnableReleaseVoteTotal(creator: String, currentHeight: Long): Int {
         val chainType = getChainType()
-        return lockRecordDao.getEnableReleaseVoteTotal(norm(creator), chainType, currentHeight)
+        // currentHeight 保留参数兼容调用方；总数与列表一致：releaseHeight != 0
+        return lockRecordDao.getEnableReleaseVoteTotal(norm(creator), chainType)
     }
 
     fun getWithdrawEnableCount(creator: String, currentHeight: Long): Long {
