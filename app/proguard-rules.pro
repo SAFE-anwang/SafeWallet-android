@@ -257,9 +257,22 @@
 -keep class io.horizontalsystems.litecoinkit.** { *; }
 -keep class io.horizontalsystems.bitcoincash.** { *; }
 -keep class io.horizontalsystems.ecash.** { *; }
+# DOGE / SAFE3 Network classes MUST keep their simpleName.
+# bitcoincore Network loads checkpoints as:
+#   Checkpoint("${javaClass.simpleName}.checkpoint")
+# so MainNetDogecoin / MainNetSafe renamed by R8 (e.g. h77 / i77) look for
+# h77.checkpoint and sync never starts. BTC/LTC/DASH/BCH/eCash were already kept;
+# these two kits were missed and showed up as "无法同步" only in release.
+-keep class io.horizontalsystems.dogecoinkit.** { *; }
+-keep class com.anwang.safewallet.safekit.** { *; }
+# SAFE <-> ERC20/BEP20 bridge (WSAFE); Gson + TypeReference inners
+-keep class io.horizontalsystems.wsafekit.** { *; }
 -keep class io.horizontalsystems.hodler.** { *; }
 -keep class io.horizontalsystems.hdwalletkit.** { *; }
 -keep class io.horizontalsystems.feeratekit.** { *; }
+
+# dapp-core (WalletConnect peer metadata / session models)
+-keep class io.horizontalsystems.dapp.** { *; }
 
 # --- third-party SDKs the kits wrap (their own JSON DTOs) -----
 # stellar-kit and solana-kit delegate parsing to these. Missing them
