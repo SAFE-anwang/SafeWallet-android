@@ -43,6 +43,9 @@ fun evmTransactionSource(blockchainType: BlockchainType, appConfigProvider: IApp
         BlockchainType.Gnosis -> TransactionSource.gnosis(appConfigProvider.etherscanApiKey)
         BlockchainType.Fantom -> TransactionSource.fantom(appConfigProvider.etherscanApiKey)
         BlockchainType.ZkSync -> TransactionSource.zkSync(appConfigProvider.blockscoutApiKey)
+        // Etherscan V2 serves both via chainid (Robinhood=4663, Arc=5042).
+        BlockchainType.RobinhoodChain -> TransactionSource.robinhoodChain(appConfigProvider.etherscanApiKey)
+        BlockchainType.Arc -> TransactionSource.arc(appConfigProvider.etherscanApiKey)
         BlockchainType.SafeFour -> {
             val isTestNet = App.localStorage.isSafe4TestNet
             Chain.isSafe4TestMode = isTestNet
@@ -80,6 +83,8 @@ fun chainstackTransactionSource(
         BlockchainType.Gnosis -> "https://gnosisscan.io"
         BlockchainType.Fantom -> "https://ftmscan.com"
         BlockchainType.ZkSync -> "https://era.zksync.network"
+        BlockchainType.RobinhoodChain -> "https://robin.etherscan.io"
+        BlockchainType.Arc -> "https://arc.etherscan.io"
         else -> return null
     }
     return TransactionSource.chainstack(rpcSource.uris.map { it.toString() }, txBaseUrl)
@@ -103,6 +108,17 @@ fun chainstackRpcSource(
         BlockchainType.Fantom -> RpcSource.fantomRpcHttp()
         BlockchainType.Base -> RpcSource.baseRpcHttp()
         BlockchainType.ZkSync -> RpcSource.zkSyncRpcHttp()
+        BlockchainType.RobinhoodChain -> RpcSource.Http(
+            listOf(URI("https://rpc.mainnet.chain.robinhood.com")),
+            null
+        )
+        BlockchainType.Arc -> RpcSource.Http(
+            listOf(
+                URI("https://arc-rpc.publicnode.com"),
+                URI("https://arc.drpc.org"),
+            ),
+            null
+        )
         else -> null
     }
 }
