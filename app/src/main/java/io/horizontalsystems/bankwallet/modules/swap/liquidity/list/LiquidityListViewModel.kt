@@ -92,6 +92,8 @@ class LiquidityListViewModel(
 
     private var viewState: ViewState = ViewState.Loading
     private var isRefreshing = false
+    /** True when at least one BSC/ETH/SAFE RPC query failed after retries. */
+    private var queryFailed = false
 
     private val amountValidator = AmountValidator()
     var amountCaution: HSCaution? = null
@@ -130,6 +132,7 @@ class LiquidityListViewModel(
 
     val removeErrorMessage = SingleLiveEvent<String?>()
     val removeSuccessMessage = SingleLiveEvent<String>()
+    val queryErrorMessage = SingleLiveEvent<String>()
 
     private var amount = ""
     private var secondaryInfo: String = ""
@@ -267,6 +270,7 @@ class LiquidityListViewModel(
         liquidityItemsSafe4.clear()
         /*getLiquidityJob = */viewModelScope.launch(Dispatchers.IO) {
             isRefreshing = true
+            queryFailed = false
             emitState()
             var requestError = false
             val list = mutableListOf<LiquidityViewItem>()
@@ -279,14 +283,18 @@ class LiquidityListViewModel(
                 val tokenEntityB = resolveTokenAddress(pair.second, safe4TokenEntityList)
                 if (tokenEntityA.isNotEmpty() && tokenEntityB.isNotEmpty()) {
                     try {
-                        retryIO(maxRetries = 3, baseDelayMs = 2000, tag = "V2-Safe4-${pair.first.coin.code}/${pair.second.coin.code}") {
+                        retryIO(
+                            maxRetries = 3,
+                            tag = "V2-Safe4-${pair.first.coin.code}/${pair.second.coin.code}",
+                            tab = LiquidityListModule.Tab.SAFE4
+                        ) {
                             getLiquidity(pair.first, tokenEntityA, pair.second, tokenEntityB, LiquidityListModule.Tab.SAFE4)
                         }?.let {
                             liquidityItemsSafe4.add(it)
                             listSafe4.add(liquidityViewItemFactory.viewItem(it))
                         }
                     } catch (e: Exception) {
-                        requestError = true
+                        if (isNetworkError(e)) requestError = true
                         Log.e("LiquidityListVM", "V2 Safe4 ${pair.first.coin.code}/${pair.second.coin.code} failed: ${e.message}")
                     }
                 }
@@ -300,14 +308,18 @@ class LiquidityListViewModel(
                 val tokenEntityB = resolveTokenAddress(pair.second, tokenEntityList)
                 if (tokenEntityA.isNotEmpty() && tokenEntityB.isNotEmpty()) {
                     try {
-                        retryIO(maxRetries = 3, baseDelayMs = 2000, tag = "V2-BSC-${pair.first.coin.code}/${pair.second.coin.code}") {
+                        retryIO(
+                            maxRetries = 3,
+                            tag = "V2-BSC-${pair.first.coin.code}/${pair.second.coin.code}",
+                            tab = LiquidityListModule.Tab.BSC
+                        ) {
                             getLiquidity(pair.first, tokenEntityA, pair.second, tokenEntityB, LiquidityListModule.Tab.BSC)
                         }?.let {
                             liquidityItemsBSC.add(it)
                             list.add(liquidityViewItemFactory.viewItem(it))
                         }
                     } catch (e: Exception) {
-                        requestError = true
+                        if (isNetworkError(e)) requestError = true
                         Log.e("LiquidityListVM", "V2 BSC ${pair.first.coin.code}/${pair.second.coin.code} failed: ${e.message}")
                     }
                 }
@@ -320,20 +332,33 @@ class LiquidityListViewModel(
                 val tokenEntityB = resolveTokenAddress(pair.second, ethTokenEntityList)
                 if (tokenEntityA.isNotEmpty() && tokenEntityB.isNotEmpty()) {
                     try {
-                        retryIO(maxRetries = 3, baseDelayMs = 2000, tag = "V2-ETH-${pair.first.coin.code}/${pair.second.coin.code}") {
+                        retryIO(
+                            maxRetries = 3,
+                            tag = "V2-ETH-${pair.first.coin.code}/${pair.second.coin.code}",
+                            tab = LiquidityListModule.Tab.ETH
+                        ) {
                             getLiquidity(pair.first, tokenEntityA, pair.second, tokenEntityB, LiquidityListModule.Tab.ETH)
                         }?.let {
                             liquidityItemsEth.add(it)
                             listEth.add(liquidityViewItemFactory.viewItem(it))
                         }
                     } catch (e: Exception) {
-                        requestError = true
+                        if (isNetworkError(e)) requestError = true
                         Log.e("LiquidityListVM", "V2 ETH ${pair.first.coin.code}/${pair.second.coin.code} failed: ${e.message}")
                     }
                 }
             }
             if (requestError) {
+                queryFailed = true
                 Log.w("LiquidityListVM", "Some V2 liquidity pairs failed after all retries")
+                val msg = if (App.languageManager.currentLanguage == "zh") {
+                    "部分流动性查询失败，请下拉刷新重试"
+                } else {
+                    "Some liquidity queries failed. Pull to refresh."
+                }
+                withContext(Dispatchers.Main) {
+                    queryErrorMessage.value = msg
+                }
             }
             viewState = ViewState.Success
             liquidityViewItemsEth = listEth.toList()
@@ -459,7 +484,8 @@ class LiquidityListViewModel(
             viewState = viewState,
             isRefreshing = isRefreshing,
             removePercent,
-            amountCaution = amountCaution
+            amountCaution = amountCaution,
+            queryFailed = queryFailed
         )
 
         viewModelScope.launch {
@@ -472,6 +498,23 @@ class LiquidityListViewModel(
             LiquidityListModule.Tab.BSC -> web3jBsc
             LiquidityListModule.Tab.ETH -> web3jEth
             LiquidityListModule.Tab.SAFE4 -> web3jSafe4
+        }
+    }
+
+    private fun reconnectWeb3j(selectTab: LiquidityListModule.Tab) {
+        when (selectTab) {
+            LiquidityListModule.Tab.BSC -> {
+                try { web3jBsc.shutdown() } catch (_: Exception) {}
+                web3jBsc = Connect.reconnect(Chain.BinanceSmartChain)
+            }
+            LiquidityListModule.Tab.ETH -> {
+                try { web3jEth.shutdown() } catch (_: Exception) {}
+                web3jEth = Connect.reconnect(Chain.Ethereum)
+            }
+            LiquidityListModule.Tab.SAFE4 -> {
+                try { web3jSafe4.shutdown() } catch (_: Exception) {}
+                web3jSafe4 = Connect.reconnect(getSafeChain())
+            }
         }
     }
 
@@ -594,7 +637,11 @@ class LiquidityListViewModel(
 
                 // BSC V3 positions
                 try {
-                    val bscPositions = retryIO(maxRetries = 3, tag = "BSC-V3-query") {
+                    val bscPositions = retryIO(
+                        maxRetries = 3,
+                        tag = "BSC-V3-query",
+                        tab = LiquidityListModule.Tab.BSC
+                    ) {
                         queryV3Positions(web3jBsc, LiquidityListModule.Tab.BSC)
                     }
                     v3PositionItemsBSC.clear()
@@ -602,7 +649,12 @@ class LiquidityListViewModel(
                         val walletA = bscWalletsByAddress[pos.token0Address.lowercase()]
                         val walletB = bscWalletsByAddress[pos.token1Address.lowercase()]
                         if (walletA != null && walletB != null) {
-                            val tokenAmounts = retryIO(maxRetries = 2, baseDelayMs = 1000, tag = "BSC-V3-amounts") {
+                            val tokenAmounts = retryIO(
+                                maxRetries = 2,
+                                baseDelayMs = 1000,
+                                tag = "BSC-V3-amounts",
+                                tab = LiquidityListModule.Tab.BSC
+                            ) {
                                 computeV3Amounts(web3jBsc, pos, walletA.decimal, walletB.decimal, Chain.BinanceSmartChain)
                             }
                             v3PositionItemsBSC.add(buildV3PositionItem(pos, walletA, walletB, tokenAmounts.first, tokenAmounts.second))
@@ -610,12 +662,17 @@ class LiquidityListViewModel(
                     }
                     v3ViewItemsBSC = v3PositionItemsBSC.map { liquidityViewItemFactory.viewItemV3(it) }
                 } catch (e: Exception) {
+                    if (isNetworkError(e)) queryFailed = true
                     Log.e("LiquidityListVM", "Error querying BSC V3: ${e.message}")
                 }
 
                 // ETH V3 positions
                 try {
-                    val ethPositions = retryIO(maxRetries = 3, tag = "ETH-V3-query") {
+                    val ethPositions = retryIO(
+                        maxRetries = 3,
+                        tag = "ETH-V3-query",
+                        tab = LiquidityListModule.Tab.ETH
+                    ) {
                         queryV3Positions(web3jEth, LiquidityListModule.Tab.ETH)
                     }
                     v3PositionItemsEth.clear()
@@ -623,7 +680,12 @@ class LiquidityListViewModel(
                         val walletA = ethWalletsByAddress[pos.token0Address.lowercase()]
                         val walletB = ethWalletsByAddress[pos.token1Address.lowercase()]
                         if (walletA != null && walletB != null) {
-                            val tokenAmounts = retryIO(maxRetries = 2, baseDelayMs = 1000, tag = "ETH-V3-amounts") {
+                            val tokenAmounts = retryIO(
+                                maxRetries = 2,
+                                baseDelayMs = 1000,
+                                tag = "ETH-V3-amounts",
+                                tab = LiquidityListModule.Tab.ETH
+                            ) {
                                 computeV3Amounts(web3jEth, pos, walletA.decimal, walletB.decimal, Chain.Ethereum)
                             }
                             v3PositionItemsEth.add(buildV3PositionItem(pos, walletA, walletB, tokenAmounts.first, tokenAmounts.second))
@@ -631,6 +693,7 @@ class LiquidityListViewModel(
                     }
                     v3ViewItemsEth = v3PositionItemsEth.map { liquidityViewItemFactory.viewItemV3(it) }
                 } catch (e: Exception) {
+                    if (isNetworkError(e)) queryFailed = true
                     Log.e("LiquidityListVM", "Error querying ETH V3: ${e.message}")
                 }
 
@@ -707,11 +770,14 @@ class LiquidityListViewModel(
 
     /**
      * Retry an IO operation with exponential backoff.
+     * Non-network errors (e.g. missing pool decode) are not retried.
+     * On network failure, rotates to the next RPC endpoint when [tab] is set.
      */
     private suspend fun <T> retryIO(
         maxRetries: Int = 3,
-        baseDelayMs: Long = 2000,
+        baseDelayMs: Long = 1500,
         tag: String = "retryIO",
+        tab: LiquidityListModule.Tab? = null,
         block: () -> T
     ): T {
         var lastException: Exception? = null
@@ -720,14 +786,45 @@ class LiquidityListViewModel(
                 return block()
             } catch (e: Exception) {
                 lastException = e
-                if (attempt < maxRetries) {
-                    val waitMs = baseDelayMs * attempt
-                    Log.w(tag, "Attempt $attempt/$maxRetries failed: ${e.message}, retrying in ${waitMs}ms")
-                    delay(waitMs)
+                if (!isNetworkError(e) || attempt >= maxRetries) {
+                    throw e
                 }
+                tab?.let { reconnectWeb3j(it) }
+                val waitMs = baseDelayMs * attempt
+                Log.w(tag, "Attempt $attempt/$maxRetries failed: ${e.message}, retrying in ${waitMs}ms")
+                delay(waitMs)
             }
         }
         throw lastException!!
+    }
+
+    private fun isNetworkError(e: Throwable): Boolean {
+        var cur: Throwable? = e
+        while (cur != null) {
+            when (cur) {
+                is java.io.IOException,
+                is java.net.SocketTimeoutException,
+                is java.net.UnknownHostException,
+                is java.net.ConnectException,
+                is java.util.concurrent.TimeoutException -> return true
+            }
+            val msg = cur.message?.lowercase().orEmpty()
+            if (msg.contains("timeout") ||
+                msg.contains("unable to resolve") ||
+                msg.contains("failed to connect") ||
+                msg.contains("connection reset") ||
+                msg.contains("connection refused") ||
+                msg.contains("ssl") ||
+                msg.contains("503") ||
+                msg.contains("502") ||
+                msg.contains("429") ||
+                msg.contains("rate limit")
+            ) {
+                return true
+            }
+            cur = cur.cause
+        }
+        return false
     }
 
     /**
@@ -1252,7 +1349,8 @@ data class LiquidityUiState(
     val viewState: ViewState,
     val isRefreshing: Boolean,
     val selectPercent: Int,
-    val amountCaution: HSCaution? = null
+    val amountCaution: HSCaution? = null,
+    val queryFailed: Boolean = false
 )
 
 

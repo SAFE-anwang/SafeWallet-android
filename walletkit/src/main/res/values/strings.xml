@@ -2745,6 +2745,7 @@
 
     <string name="liquidity_remove_title">Remove Liquidity</string>
     <string name="Liquidity_NoAlert">You don\'t have an added liquidity.</string>
+    <string name="Liquidity_QueryFailed">Network error while loading liquidity. Pull to refresh.</string>
     <string name="Liquidity_Num">Liquidity Num:</string>
     <string name="Liquidity_Total">Total:</string>
     <string name="Liquidity_Remove_Confirm">Are you sure remove liquidity?</string>

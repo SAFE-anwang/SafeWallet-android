@@ -2137,6 +2137,7 @@
     <string name="liquidity_setting_price_max">最大价格</string>
     <string name="liquidity_remove_title">移除流动性</string>
     <string name="Liquidity_NoAlert">您还没有添加流动性</string>
+    <string name="Liquidity_QueryFailed">网络异常，流动性查询失败，请下拉刷新重试</string>
     <string name="Liquidity_Num">流动性数量:</string>
     <string name="Liquidity_Total">总共:</string>
     <string name="Liquidity_Remove_Confirm">确定移除流动性吗?</string>

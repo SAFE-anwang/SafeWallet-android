@@ -23,9 +23,13 @@ object LiquidityPair {
             "getPairReservesForPancakeSwap",
             "${tokenA.symbol} ${tokenB.symbol} ${pairAddress}"
         )
-        val reserves = GetReserves.getReserves(web3j, pairAddress)
+        val reserves = GetReserves.getReserves(web3j, pairAddress) ?: return null
         val r0 = reserves[0]
         val r1 = reserves[1]
+        // Zero reserves usually means the pair was never initialized — treat as no liquidity.
+        if (r0.signum() == 0 && r1.signum() == 0) {
+            return null
+        }
         val sortedTokenAddresses = PairAddress.sort(tokenA.address, tokenB.address)
         val token0 = if (sortedTokenAddresses[0] == tokenA.address) tokenA else tokenB
         val token1 = if (sortedTokenAddresses[1] == tokenB.address) tokenB else tokenA

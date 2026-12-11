@@ -86,6 +86,11 @@ class LiquidityListFragment : BaseFragment() {
                     }
                     findNavController().popBackStack()
                 })
+                mainViewModel.queryErrorMessage.observe(viewLifecycleOwner, Observer {
+                    it?.let {
+                        Toast.makeText(App.instance, it, Toast.LENGTH_LONG).show()
+                    }
+                })
                 setContent {
                     ComposeAppTheme {
                         LiquidityForAccount(
@@ -207,7 +212,11 @@ fun LiquidityForAccount(
                                 removeCallback
                             )
                         } else {
-                            LiquidityItemsEmpty(navController, viewModel)
+                            LiquidityItemsEmpty(
+                                navController,
+                                viewModel,
+                                queryFailed = uiState.queryFailed
+                            )
                         }
                     }
 
