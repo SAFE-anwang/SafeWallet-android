@@ -31,6 +31,7 @@ import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.core.stats.statAccountType
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.evmfee.ButtonsGroupWithShade
+import io.horizontalsystems.walletkit.modules.manageaccount.backupkey.BackupKeyPage
 import io.horizontalsystems.walletkit.modules.manageaccounts.ManageAccountsModule
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
@@ -64,8 +65,10 @@ data class CreateAccountStandardPage(val input: ManageAccountsModule.Input?) : H
         val popUpToInclusiveId = input?.popOffOnSuccess ?: CreateAccountPage::class
         val inclusive = input?.popOffInclusive ?: true
         CreateAccountIntroScreen(
+            navigation = navigation,
+            popUpToInclusiveId = popUpToInclusiveId,
+            inclusive = inclusive,
             onBackClick = { navigation.removeLastOrNull() },
-            onFinish = { navigation.removeLastUntil(popUpToInclusiveId, inclusive) },
         )
     }
 
@@ -73,8 +76,10 @@ data class CreateAccountStandardPage(val input: ManageAccountsModule.Input?) : H
 
 @Composable
 private fun CreateAccountIntroScreen(
+    navigation: HSNavigation,
+    popUpToInclusiveId: kotlin.reflect.KClass<out HSPage>,
+    inclusive: Boolean,
     onBackClick: () -> Unit,
-    onFinish: () -> Unit
 ) {
     val viewModel = viewModel<CreateAccountViewModel>(factory = CreateAccountModule.Factory())
     val view = LocalView.current
@@ -93,13 +98,19 @@ private fun CreateAccountIntroScreen(
             )
             delay(300)
 
-            onFinish.invoke()
             viewModel.onSuccessMessageShown()
 
             stat(
                 page = if (advancedOptionsEnabled) StatPage.NewWalletAdvanced else StatPage.NewWallet,
                 event = StatEvent.CreateWallet(accountType.statAccountType)
             )
+
+            // Force mnemonic backup before the new wallet can be used (matches safewallet3).
+            val account = viewModel.createdAccount
+            navigation.removeLastUntil(popUpToInclusiveId, inclusive)
+            if (account != null) {
+                navigation.slideFromRight(BackupKeyPage(account))
+            }
         }
     }
 

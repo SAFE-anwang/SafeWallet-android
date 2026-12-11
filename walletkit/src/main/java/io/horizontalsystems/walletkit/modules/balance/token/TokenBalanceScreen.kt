@@ -57,6 +57,7 @@ import io.horizontalsystems.walletkit.modules.balance.ui.BalanceActionButton
 import io.horizontalsystems.walletkit.modules.balance.ui.ZcashMigrationBottomSheet
 import io.horizontalsystems.walletkit.modules.coin.CoinPage
 import io.horizontalsystems.walletkit.modules.multiswap.SwapPage
+import io.horizontalsystems.walletkit.modules.manageaccount.dialogs.BackupRequiredSheet
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.receive.ReceivePage
 import io.horizontalsystems.walletkit.modules.send.v2.SendV2Page
@@ -170,16 +171,22 @@ fun TokenBalanceScreen(
     ) {
         val onClickReceive = {
             val wallet = viewModel.wallet
-            val chainReceivePage = ChainRegistry[wallet.token.blockchainType]?.receivePage(wallet)
-            if (chainReceivePage != null) {
-                navigation.slideFromRight(chainReceivePage)
-            } else {
-                navigation.slideFromRight(
-                    ReceivePage(ReceivePage.Input(wallet))
+            if (!wallet.account.hasAnyBackup) {
+                navigation.slideFromBottom(
+                    BackupRequiredSheet(BackupRequiredSheet.Input(wallet.account))
                 )
+                stat(page = StatPage.TokenPage, event = StatEvent.Open(StatPage.BackupRequired))
+            } else {
+                val chainReceivePage = ChainRegistry[wallet.token.blockchainType]?.receivePage(wallet)
+                if (chainReceivePage != null) {
+                    navigation.slideFromRight(chainReceivePage)
+                } else {
+                    navigation.slideFromRight(
+                        ReceivePage(ReceivePage.Input(wallet))
+                    )
+                }
+                stat(page = StatPage.TokenPage, event = StatEvent.OpenReceive(wallet.token))
             }
-
-            stat(page = StatPage.TokenPage, event = StatEvent.OpenReceive(wallet.token))
         }
 
         val transactionItems = uiState.transactions
@@ -379,9 +386,15 @@ fun TokenBalanceScreen(
 
                     try {
                         val wallet = viewModel.getWalletForTronReceive()
-                        navigation.slideFromRight(
-                            ReceivePage(ReceivePage.Input(wallet))
-                        )
+                        if (!wallet.account.hasAnyBackup) {
+                            navigation.slideFromBottom(
+                                BackupRequiredSheet(BackupRequiredSheet.Input(wallet.account))
+                            )
+                        } else {
+                            navigation.slideFromRight(
+                                ReceivePage(ReceivePage.Input(wallet))
+                            )
+                        }
                     } catch (e: IllegalStateException) {
                         Toast.makeText(context, e.message, Toast.LENGTH_SHORT).show()
                     }

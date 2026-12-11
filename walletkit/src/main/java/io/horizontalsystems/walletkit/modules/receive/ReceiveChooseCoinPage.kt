@@ -11,6 +11,7 @@ import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.core.stats.stat
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.manageaccount.dialogs.BackupRequiredSheet
 import io.horizontalsystems.walletkit.modules.nav3.HSNavigation
 import io.horizontalsystems.walletkit.modules.nav3.HSPage
 import io.horizontalsystems.walletkit.modules.receive.ui.AddressFormatSelectScreen
@@ -134,6 +135,14 @@ private fun onSelectWallet(
     navigation: HSNavigation,
     isTransparentAddress: Boolean = false,
 ) {
+    if (!wallet.account.hasAnyBackup) {
+        navigation.slideFromBottom(
+            BackupRequiredSheet(BackupRequiredSheet.Input(wallet.account))
+        )
+        stat(page = StatPage.ReceiveTokenList, event = StatEvent.Open(StatPage.BackupRequired))
+        return
+    }
+
     navigation.slideFromRight(
         ReceivePage(ReceivePage.Input(
             wallet,
