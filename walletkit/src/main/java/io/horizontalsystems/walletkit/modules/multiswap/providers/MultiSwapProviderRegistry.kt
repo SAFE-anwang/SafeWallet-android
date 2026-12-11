@@ -19,8 +19,6 @@ object MultiSwapProviderRegistry {
         USwapProvider(UProvider.Exolix),
         USwapProvider(UProvider.Cce),
         USwapProvider(UProvider.Swapuz),
-        USwapProvider(UProvider.Lizex),
-        USwapProvider(UProvider.Bitania),
         USwapProvider(UProvider.XSwap),
         USwapProvider(UProvider.Barter),
         USwapProvider(UProvider.Circle),
@@ -58,6 +56,9 @@ object MultiSwapProviderRegistry {
             RetiredSwapProvider(ONEINCH_PROVIDER_ID, "1inch", SwapProviderType.DEX, singleTransactionSwap = true),
             RetiredSwapProvider(UNISWAP_V3_PROVIDER_ID, "Uniswap V3", SwapProviderType.DEX, singleTransactionSwap = true),
             RetiredSwapProvider(PANCAKE_V3_PROVIDER_ID, "PancakeSwap V3", SwapProviderType.DEX, singleTransactionSwap = true),
+            // Centralized venues removed from the quote list; ids stay for past swap history.
+            RetiredSwapProvider("u_${UProvider.Lizex.id}", UProvider.Lizex.title, SwapProviderType.CEX, singleTransactionSwap = false),
+            RetiredSwapProvider("u_${UProvider.Bitania.id}", UProvider.Bitania.title, SwapProviderType.CEX, singleTransactionSwap = false),
         )
 
     /**
