@@ -2637,14 +2637,14 @@
     <string name="Safe4_DApp_Name_Label">DApp Name</string>
     <string name="Safe4_DApp_Name_Placeholder">Enter DApp name</string>
     <string name="Safe4_DApp_URL_Label">DApp URL</string>
-    <string name="Safe4_DApp_URL_Placeholder">Enter DApp URL</string>
+    <string name="Safe4_DApp_URL_Placeholder">https://example.com</string>
     <string name="Safe4_DApp_URL_Exists">This URL has already been registered, please use a different URL</string>
     <string name="Safe4_DApp_Desc_Label">Description</string>
     <string name="Safe4_DApp_Desc_Placeholder">Enter DApp description</string>
     <string name="Safe4_DApp_Category_Label">Category</string>
     <string name="Safe4_DApp_Category_Placeholder">e.g. DeFi, NFT, Game</string>
     <string name="Safe4_DApp_IconURL_Label">GIT URL</string>
-    <string name="Safe4_DApp_IconURL_Placeholder">Enter icon URL</string>
+    <string name="Safe4_DApp_IconURL_Placeholder">https://example.com/icon.png</string>
     <string name="Safe4_DApp_ContractAddr_Label">Contract Address</string>
     <string name="Safe4_DApp_ContractAddr_Hint">Please enter a valid contract address</string>
     <string name="Safe4_DApp_Register_Sending">Registering DApp</string>
@@ -2652,7 +2652,7 @@
     <string name="Safe4_DApp_Update_Sending">Updating DApp</string>
     <string name="Safe4_DApp_Update_Success">DApp updated successfully</string>
     <string name="Safe4_DApp_OfficialUrl_Label">Official Website</string>
-    <string name="Safe4_DApp_OfficialUrl_Placeholder">Enter official website URL</string>
+    <string name="Safe4_DApp_OfficialUrl_Placeholder">https://example.com</string>
     <string name="Safe4_DApp_OfficialEmail_Label">Official Email</string>
     <string name="Safe4_DApp_OfficialEmail_Placeholder">Enter official email</string>
     <string name="Safe4_DApp_OfficialAccount_Label">Register Account Address</string>

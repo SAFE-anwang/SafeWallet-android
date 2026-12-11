@@ -109,22 +109,25 @@ class Safe4DAppRegisterViewModel(
             if (state.urlError != null) return false
             if (state.isEditing) {
                 val original = input.existingDApp ?: return false
+                val normalizedUrl = ensureHttpsUrl(state.url)
+                val normalizedIconUrl = ensureHttpsUrl(state.iconUrl)
+                val normalizedOfficialUrl = ensureHttpsUrl(state.officialUrl)
                 // Must have name (>=8 chars) and url, and at least one field changed
                 return state.name.length >= 8 &&
-                        state.url.isNotBlank() &&
+                        normalizedUrl.isNotBlank() &&
                         (state.name != original.name ||
-                        state.url != original.url ||
+                        normalizedUrl != ensureHttpsUrl(original.url) ||
                         state.description != original.description ||
-                        state.iconUrl != original.iconUrl ||
+                        normalizedIconUrl != ensureHttpsUrl(original.iconUrl) ||
                         state.contractAddr != original.contractAddr ||
-                        state.officialUrl != original.officialUrl ||
+                        normalizedOfficialUrl != ensureHttpsUrl(original.officialUrl) ||
                         state.officialEmail != original.officialEmail ||
                         state.officialAccount != original.officialAccount ||
                         state.keyword != original.keyword)
             }
             // Register: name >= 8 chars, desc >= 12 chars, url and contractAddr not blank
             return state.name.length >= 8 &&
-                    state.url.isNotBlank() &&
+                    ensureHttpsUrl(state.url).isNotBlank() &&
                     state.description.length >= 12 &&
                     state.contractAddr.isNotBlank()
         }
@@ -176,8 +179,37 @@ class Safe4DAppRegisterViewModel(
     fun updateUrl(url: String) {
         _registerState.value = _registerState.value.copy(url = url, urlError = null)
         saveDraft()
-        // Check URL uniqueness in background (skip if editing and URL unchanged from original)
-        checkUrlUniqueness(url)
+        // Check uniqueness against the URL that will actually be registered (with https://).
+        checkUrlUniqueness(ensureHttpsUrl(url))
+    }
+
+    /** Apply https:// when the field loses focus so the UI shows the final URL. */
+    fun normalizeUrlOnBlur() {
+        val current = _registerState.value.url
+        if (current.isBlank()) return
+        val normalized = ensureHttpsUrl(current)
+        if (normalized == current) return
+        _registerState.value = _registerState.value.copy(url = normalized, urlError = null)
+        saveDraft()
+        checkUrlUniqueness(normalized)
+    }
+
+    fun normalizeIconUrlOnBlur() {
+        val current = _registerState.value.iconUrl
+        if (current.isBlank()) return
+        val normalized = ensureHttpsUrl(current)
+        if (normalized == current) return
+        _registerState.value = _registerState.value.copy(iconUrl = normalized)
+        saveDraft()
+    }
+
+    fun normalizeOfficialUrlOnBlur() {
+        val current = _registerState.value.officialUrl
+        if (current.isBlank()) return
+        val normalized = ensureHttpsUrl(current)
+        if (normalized == current) return
+        _registerState.value = _registerState.value.copy(officialUrl = normalized)
+        saveDraft()
     }
 
     private var urlCheckJob: kotlinx.coroutines.Job? = null
@@ -185,7 +217,7 @@ class Safe4DAppRegisterViewModel(
     private fun checkUrlUniqueness(url: String) {
         urlCheckJob?.cancel()
         // Skip if editing and URL matches the original DApp's URL
-        val originalUrl = input.existingDApp?.url.orEmpty()
+        val originalUrl = ensureHttpsUrl(input.existingDApp?.url.orEmpty())
         if (url.isBlank() || url == originalUrl) return
 
         urlCheckJob = viewModelScope.launch(Dispatchers.IO) {
@@ -199,6 +231,21 @@ class Safe4DAppRegisterViewModel(
             } catch (e: Exception) {
                 Log.d("Safe4DAppRegisterViewModel", "URL existence check failed: ${e.message}")
             }
+        }
+    }
+
+    /**
+     * DApp runUrl must use https://. Empty input stays empty;
+     * http:// is upgraded; bare hosts get https:// prepended.
+     */
+    private fun ensureHttpsUrl(url: String): String {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return trimmed
+        val lower = trimmed.lowercase()
+        return when {
+            lower.startsWith("https://") -> "https://${trimmed.substring(8)}"
+            lower.startsWith("http://") -> "https://${trimmed.substring(7)}"
+            else -> "https://$trimmed"
         }
     }
 
@@ -322,10 +369,13 @@ class Safe4DAppRegisterViewModel(
 
     fun submit() {
         val state = _registerState.value
+        val normalizedUrl = ensureHttpsUrl(state.url)
+        val normalizedIconUrl = ensureHttpsUrl(state.iconUrl)
+        val normalizedOfficialUrl = ensureHttpsUrl(state.officialUrl)
 
-        var hasError = false
         var nameError: Int? = null
         var descError: Int? = null
+        var hasError = false
 
         if (state.name.length < 8) {
             nameError = R.string.Safe4_DApp_Name_TooShort
@@ -335,14 +385,19 @@ class Safe4DAppRegisterViewModel(
             descError = R.string.Safe4_DApp_Desc_TooShort
             hasError = true
         }
-        if (state.url.isBlank()) {
+        if (normalizedUrl.isBlank()) {
             hasError = true
         }
 
-        if (hasError) {
-            _registerState.value = state.copy(nameError = nameError, descError = descError)
-            return
-        }
+        // Always show https://-prefixed URL fields in the form.
+        _registerState.value = state.copy(
+            url = normalizedUrl,
+            iconUrl = normalizedIconUrl,
+            officialUrl = normalizedOfficialUrl,
+            nameError = nameError,
+            descError = descError
+        )
+        if (hasError) return
 
         viewModelScope.launch(Dispatchers.IO) {
             sendResult = SendResult.Sending
@@ -351,11 +406,11 @@ class Safe4DAppRegisterViewModel(
                     service.updateDApp(
                         id = input.existingDApp.id,
                         name = state.name,
-                        url = state.url,
+                        url = normalizedUrl,
                         description = state.description,
-                        iconUrl = state.iconUrl,
+                        iconUrl = normalizedIconUrl,
                         contractAddr = state.contractAddr,
-                        officialUrl = state.officialUrl,
+                        officialUrl = normalizedOfficialUrl,
                         officialEmail = state.officialEmail,
                         officialAccount = state.officialAccount,
                         keyword = state.keyword,
@@ -364,11 +419,11 @@ class Safe4DAppRegisterViewModel(
                 } else {
                     service.registerDApp(
                         name = state.name,
-                        url = state.url,
+                        url = normalizedUrl,
                         description = state.description,
-                        iconUrl = state.iconUrl,
+                        iconUrl = normalizedIconUrl,
                         contractAddr = state.contractAddr,
-                        officialUrl = state.officialUrl,
+                        officialUrl = normalizedOfficialUrl,
                         officialEmail = state.officialEmail
                     )
                     service.clearDraftDApp()

@@ -1846,14 +1846,14 @@
     <string name="Safe4_DApp_Name_Label">DApp 名称</string>
     <string name="Safe4_DApp_Name_Placeholder">请输入DApp名称</string>
     <string name="Safe4_DApp_URL_Label">DApp URL</string>
-    <string name="Safe4_DApp_URL_Placeholder">请输入DApp链接地址</string>
+    <string name="Safe4_DApp_URL_Placeholder">https://example.com</string>
     <string name="Safe4_DApp_URL_Exists">该URL已被注册，请使用其他URL</string>
     <string name="Safe4_DApp_Desc_Label">DApp 描述</string>
     <string name="Safe4_DApp_Desc_Placeholder">请输入DApp描述信息</string>
     <string name="Safe4_DApp_Category_Label">分类</string>
     <string name="Safe4_DApp_Category_Placeholder">如: DeFi, NFT, Game</string>
     <string name="Safe4_DApp_IconURL_Label">GIT URL</string>
-    <string name="Safe4_DApp_IconURL_Placeholder">请输入图标链接地址</string>
+    <string name="Safe4_DApp_IconURL_Placeholder">https://example.com/icon.png</string>
     <string name="Safe4_DApp_ContractAddr_Label">合约地址</string>
     <string name="Safe4_DApp_ContractAddr_Hint">请正确填写合约地址</string>
     <string name="Safe4_DApp_Register_Sending">正在注册 DApp</string>
@@ -1861,7 +1861,7 @@
     <string name="Safe4_DApp_Update_Sending">正在更新 DApp</string>
     <string name="Safe4_DApp_Update_Success">DApp 更新成功</string>
     <string name="Safe4_DApp_OfficialUrl_Label">官方网站</string>
-    <string name="Safe4_DApp_OfficialUrl_Placeholder">请输入官方网站链接</string>
+    <string name="Safe4_DApp_OfficialUrl_Placeholder">https://example.com</string>
     <string name="Safe4_DApp_OfficialEmail_Label">官方邮箱</string>
     <string name="Safe4_DApp_OfficialEmail_Placeholder">请输入官方邮箱</string>
     <string name="Safe4_DApp_OfficialAccount_Label">注册账户地址</string>

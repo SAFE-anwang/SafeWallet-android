@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -134,12 +135,13 @@ fun Safe4DAppRegisterScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            // URL
+            // URL (auto-prefix https:// on blur / submit if missing)
             FormField(
                 value = state.url,
                 label = stringResource(R.string.Safe4_DApp_URL_Label),
                 placeholder = stringResource(R.string.Safe4_DApp_URL_Placeholder),
                 onValueChange = { viewModel.updateUrl(it) },
+                onFocusLost = { viewModel.normalizeUrlOnBlur() },
                 error = state.urlError
             )
 
@@ -161,7 +163,8 @@ fun Safe4DAppRegisterScreen(
                 value = state.iconUrl,
                 label = stringResource(R.string.Safe4_DApp_IconURL_Label),
                 placeholder = stringResource(R.string.Safe4_DApp_IconURL_Placeholder),
-                onValueChange = { viewModel.updateIconUrl(it) }
+                onValueChange = { viewModel.updateIconUrl(it) },
+                onFocusLost = { viewModel.normalizeIconUrlOnBlur() }
             )
 
             Spacer(Modifier.height(16.dp))
@@ -171,7 +174,8 @@ fun Safe4DAppRegisterScreen(
                 value = state.officialUrl,
                 label = stringResource(R.string.Safe4_DApp_OfficialUrl_Label),
                 placeholder = stringResource(R.string.Safe4_DApp_OfficialUrl_Placeholder),
-                onValueChange = { viewModel.updateOfficialUrl(it) }
+                onValueChange = { viewModel.updateOfficialUrl(it) },
+                onFocusLost = { viewModel.normalizeOfficialUrlOnBlur() }
             )
 
             Spacer(Modifier.height(16.dp))
@@ -269,6 +273,7 @@ private fun FormField(
     label: String,
     placeholder: String,
     onValueChange: (String) -> Unit,
+    onFocusLost: (() -> Unit)? = null,
     error: Int? = null
 ) {
     Column {
@@ -298,7 +303,13 @@ private fun FormField(
                         color = ComposeAppTheme.colors.grey50
                     )
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { focusState ->
+                        if (!focusState.isFocused) {
+                            onFocusLost?.invoke()
+                        }
+                    },
                 textStyle = ComposeAppTheme.typography.body.copy(
                     color = ComposeAppTheme.colors.leah
                 ),
