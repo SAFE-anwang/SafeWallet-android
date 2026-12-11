@@ -85,10 +85,8 @@ fun CrossPayTabBody(
         proceed()
     }
 
-    // The same picker the swap screen opens for its "You Get" side, so both flows offer an
-    // identical token universe, minus the wallet's own asset. A pick the provider cannot
-    // route surfaces on the quote row as "Token not supported" instead of being filtered
-    // out up front.
+    // Same picker as swap's "You Get" side, but narrowed to tokens CrossPay can actually
+    // pay out (provider route + destination chain support), minus the wallet's own asset.
     val selectTokenTitle = stringResource(R.string.CrossPay_ChooseCoin)
     val openCoinSelect = navigation.slideFromBottomForResult<Token>(
         {
@@ -98,6 +96,7 @@ fun CrossPayTabBody(
                     selectTokenTitle,
                     allowExternalReceive = true,
                     excludeToken = true,
+                    filterCrossPaySupported = true,
                 )
             )
         }

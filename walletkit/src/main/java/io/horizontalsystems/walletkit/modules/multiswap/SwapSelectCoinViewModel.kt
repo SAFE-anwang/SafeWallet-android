@@ -18,6 +18,7 @@ import io.horizontalsystems.walletkit.core.supports
 import io.horizontalsystems.walletkit.entities.CurrencyValue
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.modules.balance.BalanceSorter
+import io.horizontalsystems.walletkit.modules.crosspay.CrossPayManager
 import io.horizontalsystems.walletkit.modules.multiswap.SwapSelectCoinViewModel.Companion.RECENT_LIMIT
 import io.horizontalsystems.walletkit.modules.receive.FullCoinsProvider
 import io.horizontalsystems.marketkit.models.BlockchainType
@@ -25,6 +26,7 @@ import io.horizontalsystems.marketkit.models.FullCoin
 import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,6 +40,8 @@ class SwapSelectCoinViewModel(
     // CrossPay: paying out in the very asset that funds the payment is a plain send, so
     // the source asset is hidden — in every derivation/address-format variant
     private val excludeOtherSelectedToken: Boolean,
+    // CrossPay receive picker: hide tokens the provider cannot pay out for this source
+    private val filterCrossPaySupported: Boolean,
 ) : ViewModel() {
     // Account-scoped state is resolved per call, not snapshotted at construction:
     // the picker can outlive an account switch, and a long-lived snapshot would mix
@@ -125,7 +129,7 @@ class SwapSelectCoinViewModel(
             // recent ids are stored globally, so after an account switch they may name
             // tokens the now-active account can't hold
             ids.mapNotNull { id -> TokenQuery.fromId(id)?.let { marketKit.token(it) } }
-                .filter { supportedByAccount(it) && !isExcluded(it) }
+                .filter { supportedByAccount(it) && isSelectable(it) }
                 .map { coinBalanceItem(it, activeWallets) }
         }
 
@@ -137,6 +141,7 @@ class SwapSelectCoinViewModel(
     }
 
     private suspend fun loadSections() = withContext(Dispatchers.Default) {
+        ensureCrossPayProviderReady()
         val activeWallets = App.walletManager.activeWallets
 
         // Recent — tokens the user picked previously while searching
@@ -144,14 +149,14 @@ class SwapSelectCoinViewModel(
 
         // Your Tokens — all enabled tokens, sorted as on the main Wallet screen
         yourTokens = activeWallets
-            .filterNot { isExcluded(it.token) }
+            .filter { isSelectable(it.token) }
             .map { coinBalanceItem(it.token, activeWallets) }
             .sortedByCriteria(BalanceSorter.VALUE_CRITERIA)
 
         // Popular Tokens — context-aware list (built from the opposite token), minus
         // tokens the active account can't hold (they'd be dead bubbles)
         popular = SwapPopularTokens.build(marketKit, otherSelectedToken)
-            .filter { supportedByAccount(it) && !isExcluded(it) }
+            .filter { supportedByAccount(it) && isSelectable(it) }
             .map { CoinBalanceItem(it, null, null) }
 
         // Top Tokens — top 25 by market cap, excluding everything in Popular and Your Tokens
@@ -170,7 +175,7 @@ class SwapSelectCoinViewModel(
                 externallyReceivableTokens(fullCoin)
             }
             val representative = eligible
-                .filterNot { isExcluded(it) }
+                .filter { isSelectable(it) }
                 .map { CoinBalanceItem(it, null, null) }
                 .sortedByCriteria(
                     listOf(SortCriterion.CodeNativeFirst, SortCriterion.BlockchainOrder, SortCriterion.Badge)
@@ -185,6 +190,7 @@ class SwapSelectCoinViewModel(
     }
 
     private suspend fun search(q: String): List<CoinBalanceItem> = withContext(Dispatchers.Default) {
+        ensureCrossPayProviderReady()
         val activeWallets = App.walletManager.activeWallets
         val coinsProvider = currentCoinsProvider()
 
@@ -199,7 +205,7 @@ class SwapSelectCoinViewModel(
                     }
                 }
                 .flatten()
-                .filterNot { isExcluded(it) }
+                .filter { isSelectable(it) }
                 .map { token ->
                     val wallet = activeWallets.firstOrNull { it.token == token }
                     val balance = wallet?.let {
@@ -220,7 +226,7 @@ class SwapSelectCoinViewModel(
         } else {
             marketKit.fullCoins(q, 100)
                 .flatMap { fullCoin -> fullCoin.tokens }
-                .filter { it.blockchainType in BlockchainType.supported && !isExcluded(it) }
+                .filter { it.blockchainType in BlockchainType.supported && isSelectable(it) }
                 .map { token -> CoinBalanceItem(token, null, null) }
         }
     }
@@ -257,6 +263,31 @@ class SwapSelectCoinViewModel(
             token.blockchainType == other.blockchainType
     }
 
+    private fun isSelectable(token: Token): Boolean =
+        !isExcluded(token) && isCrossPaySupported(token)
+
+    private fun isCrossPaySupported(token: Token): Boolean {
+        if (!filterCrossPaySupported) return true
+        val tokenIn = otherSelectedToken ?: return CrossPayManager.supportsDestination(token)
+        val provider = CrossPayManager.resolveProvider() ?: return false
+        return CrossPayManager.supportsPair(provider, tokenIn, token)
+    }
+
+    // Provider.supports() needs the token map; CrossPay's tab usually started it already,
+    // but opening the picker first still waits on cache/network so the list is accurate.
+    private suspend fun ensureCrossPayProviderReady() {
+        if (!filterCrossPaySupported) return
+        val provider = CrossPayManager.resolveProvider() ?: return
+        try {
+            provider.start()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            // Filtering falls back to whatever map/chain state start() left; quoting still
+            // reports pair errors if the list is incomplete.
+        }
+    }
+
     private fun supportedByAccount(token: Token): Boolean {
         // externally receivable tokens are still narrowed to the chain-default variant,
         // so recents saved by other sessions (e.g. BTC BIP44) stay canonical here too
@@ -289,10 +320,16 @@ class SwapSelectCoinViewModel(
         private val otherSelectedToken: Token?,
         private val allowExternalReceive: Boolean,
         private val excludeOtherSelectedToken: Boolean,
+        private val filterCrossPaySupported: Boolean = false,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return SwapSelectCoinViewModel(otherSelectedToken, allowExternalReceive, excludeOtherSelectedToken) as T
+            return SwapSelectCoinViewModel(
+                otherSelectedToken,
+                allowExternalReceive,
+                excludeOtherSelectedToken,
+                filterCrossPaySupported,
+            ) as T
         }
     }
 

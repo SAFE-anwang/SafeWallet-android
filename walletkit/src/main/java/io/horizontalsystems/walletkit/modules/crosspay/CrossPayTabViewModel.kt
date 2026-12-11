@@ -132,11 +132,8 @@ class CrossPayTabViewModel(
 
     // The swap screen's auto-pick, verbatim: the top entry of the context-aware Popular
     // Tokens list (native source → its chain's USDT, else USDT-ETH; token source → its
-    // chain's native coin). Keeps CrossPay and swap presenting one behavior; a popular
-    // token the provider cannot route just shows "not supported" on the quote row. The one
-    // exception is a destination chain CrossPay never pays out on (a USDC-on-Stellar or
-    // RLUSD-on-XRP wallet would otherwise open the tab on its own chain's native coin and an
-    // error), so the pick skips those.
+    // chain's native coin). Destination chains CrossPay never pays out on are skipped so
+    // the tab does not open already showing a quote error.
     private fun defaultTokenOut(): Token? =
         SwapPopularTokens.build(App.marketKit, tokenIn).firstOrNull { CrossPayManager.supportsDestination(it) }
 

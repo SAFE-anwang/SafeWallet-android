@@ -17,7 +17,8 @@ data class SwapSelectCoinPage(val input: Input) : HSPage() {
             input.token,
             input.title,
             input.allowExternalReceive,
-            input.excludeToken
+            input.excludeToken,
+            input.filterCrossPaySupported,
         )
     }
 
@@ -27,6 +28,8 @@ data class SwapSelectCoinPage(val input: Input) : HSPage() {
         val title: String,
         val allowExternalReceive: Boolean = false,
         val excludeToken: Boolean = false,
+        /** CrossPay receive side: keep only tokens the active provider can pay out. */
+        val filterCrossPaySupported: Boolean = false,
     )
 
 }
@@ -38,10 +41,16 @@ private fun SwapSelectCoinScreen(
     title: String?,
     allowExternalReceive: Boolean,
     excludeToken: Boolean,
+    filterCrossPaySupported: Boolean,
 ) {
     val resultEventBus = LocalResultEventBus.current
     val viewModel = viewModel<SwapSelectCoinViewModel>(
-        factory = SwapSelectCoinViewModel.Factory(token, allowExternalReceive, excludeToken)
+        factory = SwapSelectCoinViewModel.Factory(
+            token,
+            allowExternalReceive,
+            excludeToken,
+            filterCrossPaySupported,
+        )
     )
     val uiState = viewModel.uiState
 
