@@ -5,6 +5,7 @@ import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.Clearable
+import io.horizontalsystems.walletkit.core.managers.ActiveAccountState
 import io.horizontalsystems.walletkit.core.subscribeIO
 import io.horizontalsystems.walletkit.entities.DataState
 import io.horizontalsystems.walletkit.modules.dapp.DAppItem
@@ -15,6 +16,11 @@ import io.reactivex.disposables.Disposable
 import io.reactivex.subjects.BehaviorSubject
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class DAppService(
     val service: DAppApiService,
@@ -41,6 +47,8 @@ class DAppService(
 
     private var dAppDataDisposable: Disposable? = null
     private var recommendsDisposable: Disposable? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var lastActiveAccountId: String? = App.accountManager.activeAccount?.id
 
     private var filterDAppType = FilterDAppType.ALL
 
@@ -61,6 +69,16 @@ class DAppService(
 
         if (safe4DAppService != null) {
             Safe4DAppModule.addChainChangeListener(chainChangeListener)
+        }
+        // Unpromoted DApps are creator-only; rematch mineIds when the active wallet changes.
+        scope.launch {
+            App.accountManager.activeAccountStateFlow.collect { state ->
+                val accountId = (state as? ActiveAccountState.ActiveAccount)?.account?.id
+                if (accountId == lastActiveAccountId) return@collect
+                lastActiveAccountId = accountId
+                Log.d(TAG, "active account changed -> rematch chain DApps")
+                rematchChainDApps()
+            }
         }
         syncData()
     }
@@ -98,8 +116,10 @@ class DAppService(
     /**
      * Merge on-chain Safe4 DApps into the market list.
      *
-     * Only promoted DApps (on-chain logo uploaded) appear in Market > Dapp.
-     * Unpromoted ones stay in SAFE4 专区 manage only.
+     * Visibility (matches safewallet3):
+     * - Promoted (on-chain logo uploaded) → visible to every wallet in Market > Dapp
+     * - Unpromoted (no logo) → only visible when current Safe4 address is the creator
+     *   (id ∈ [Safe4DAppService.fetchMineDAppIds]); other wallets must not see them
      *
      * Must run after API/default items are loaded; call on an IO scheduler.
      */
@@ -108,6 +128,7 @@ class DAppService(
         try {
             val chainDApps = safe4Service.fetchAllChainDApps()
             Log.d(TAG, "mergeChainDApps: chain returned ${chainDApps.size} dApps")
+            val mineIds = safe4Service.fetchMineDAppIds()
 
             val existingKeys = allDAppList.map { "${it.name}|${it.dlink}" }.toSet()
             val chainItems = chainDApps.mapNotNull { info ->
@@ -121,8 +142,9 @@ class DAppService(
                     Log.e(TAG, "Failed to check logo for DApp $id", e)
                     false
                 }
-                if (!hasLogo) {
-                    Log.d(TAG, "mergeChainDApps: skip unpromoted id=$id name=${info.name}")
+                // No logo and not issued by this wallet → hide from Market Dapp list
+                if (!hasLogo && id !in mineIds) {
+                    Log.d(TAG, "mergeChainDApps: skip unpromoted non-mine id=$id name=${info.name}")
                     return@mapNotNull null
                 }
                 DAppItem(
@@ -186,9 +208,23 @@ class DAppService(
         dAppItemsObservable.onNext(DataState.Success(filteredItems(f)))
     }
 
+    /**
+     * Drop previously merged SAFE chain DApps and re-merge for the current wallet.
+     * Keeps HTTP/DEX items; only creator visibility for unpromoted apps needs refresh.
+     */
+    private fun rematchChainDApps() {
+        if (safe4DAppService == null) return
+        synchronized(allDAppList) {
+            allDAppList.removeAll { it.subType.equals(SAFE4_SUBTYPE, ignoreCase = true) }
+            mergeChainDApps()
+        }
+        setFilterType(filterDAppType)
+    }
+
     override fun clear() {
         dAppDataDisposable?.dispose()
         Safe4DAppModule.removeChainChangeListener(chainChangeListener)
+        scope.cancel()
     }
 
     fun search(name: String) {
@@ -196,11 +232,12 @@ class DAppService(
             .doOnSubscribe { searchItemsObservable.onNext(DataState.Loading) }
             .subscribeIO({ apiItems ->
                 val merged = onlyDex(apiItems).toMutableList()
-                // Include promoted on-chain SAFE DApps that match the query
+                // Include on-chain SAFE DApps that match the query (same visibility as mergeChainDApps)
                 val q = name.trim()
                 if (q.isNotEmpty() && safe4DAppService != null) {
                     try {
                         val existing = merged.map { "${it.name}|${it.dlink}" }.toSet()
+                        val mineIds = safe4DAppService.fetchMineDAppIds()
                         safe4DAppService.fetchAllChainDApps().forEach { info ->
                             val n = info.name.orEmpty()
                             val url = info.runUrl.orEmpty()
@@ -215,7 +252,7 @@ class DAppService(
                             } catch (_: Exception) {
                                 false
                             }
-                            if (!hasLogo) return@forEach
+                            if (!hasLogo && id !in mineIds) return@forEach
                             merged.add(
                                 DAppItem(
                                     type = "SAFE",
