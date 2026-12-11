@@ -32,8 +32,9 @@ class ZcashSyncStateTest {
     }
 
     @Test
-    fun `progress without a block estimate is ignored`() {
-        assertNull(ZcashSyncState.fromProgress(AdapterState.Syncing(), progressPercent = 42, blocksRemaining = null))
+    fun `progress without a block estimate still publishes percent`() {
+        val refined = ZcashSyncState.fromProgress(AdapterState.Syncing(), progressPercent = 42, blocksRemaining = null)
+        assertEquals(AdapterState.Syncing(progress = 42, blocksRemained = null), refined)
     }
 
     @Test
@@ -89,14 +90,22 @@ class ZcashSyncStateTest {
     }
 
     @Test
-    fun `catch-up needs a known distance`() {
+    fun `synced wallet with unknown distance stays synced`() {
+        // Height flicker must not demote Synced back to Syncing and hide the balance.
         val state = ZcashSyncState.fromStatus(Synchronizer.Status.SYNCING, null, AdapterState.Synced, blocksBehind = null)
-        assertTrue(state is AdapterState.Syncing)
+        assertEquals(AdapterState.Synced, state)
     }
 
     @Test
-    fun `a wallet not yet synced keeps syncing however close`() {
+    fun `a first sync within catch-up of the tip counts as synced`() {
+        // Slipstream can sit in SYNCING after the scan tip is caught without emitting SYNCED.
         val state = ZcashSyncState.fromStatus(Synchronizer.Status.SYNCING, null, AdapterState.Syncing(), blocksBehind = 1L)
+        assertEquals(AdapterState.Synced, state)
+    }
+
+    @Test
+    fun `a first sync still far behind keeps syncing`() {
+        val state = ZcashSyncState.fromStatus(Synchronizer.Status.SYNCING, null, AdapterState.Syncing(), blocksBehind = 11L)
         assertTrue(state is AdapterState.Syncing)
     }
 }

@@ -1,6 +1,7 @@
 package io.horizontalsystems.walletkit.chain.zcash
 
 import android.content.Context
+import io.horizontalsystems.walletkit.core.AdapterState
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.chain.SendChainSettings
 import io.horizontalsystems.walletkit.modules.multiswap.sendtransaction.SendTransactionData
@@ -119,6 +120,7 @@ class ZcashChainPlugin(
         )
 
     override suspend fun onAppStart() {
+        migrateSdkDatabasesIfNeeded()
         val manager = endpointManager()
         manager.endpointPinger = { urls ->
             ZcashEndpointPinger.ping(context(), urls) { url ->
@@ -126,6 +128,21 @@ class ZcashChainPlugin(
             }
         }
         manager.autoSelectFastestEndpointOnStartup()
+    }
+
+    /**
+     * Pre-NU7 Slipstream DBs cannot scan past height 3,543,405. Wipe them once when moving onto
+     * an NU7-capable SDK so wallets re-init instead of spinning forever on a consensus mismatch.
+     */
+    private fun migrateSdkDatabasesIfNeeded() {
+        val storage = localStorage()
+        if (storage.zcashSdkEpoch >= ZCASH_SDK_EPOCH) return
+        val ids = storage.zcashAccountIds.toList()
+        ids.forEach { accountId ->
+            runCatching { ZcashAdapter.clear(accountId) }
+                .onFailure { Timber.e(it, "Failed to erase Zcash DB for %s during SDK epoch migrate", accountId) }
+        }
+        storage.zcashSdkEpoch = ZCASH_SDK_EPOCH
     }
 
     override suspend fun onEnterForeground() = reselectFastestIfUnsynced(retryIfNoSwitch = false)
@@ -137,6 +154,26 @@ class ZcashChainPlugin(
     // recovers with a fresh start. Foreground/refresh skip that: they can fire on a
     // transient blip where a forced rebuild would churn.
     override suspend fun onSyncStalled() = reselectFastestIfUnsynced(retryIfNoSwitch = true)
+
+    /**
+     * NotSynced plus hung Connecting/Syncing (no progress or scanned-height movement).
+     * A lightwalletd stream that stalls without throwing never reaches NotSynced; the default
+     * gate would leave that wallet spinning forever.
+     */
+    override fun hasUnsyncedWallet(): Boolean {
+        return App.walletManager.activeWallets
+            .filter { it.token.blockchainType == blockchainType }
+            .any { wallet ->
+                val adapter = App.adapterManager.getAdapterForWallet<ZcashAdapter>(wallet)
+                    ?: return@any false
+                when (adapter.balanceState) {
+                    is AdapterState.NotSynced -> true
+                    is AdapterState.Connecting -> adapter.isSyncProgressStalled(CONNECTING_STALL_MS)
+                    is AdapterState.Syncing -> adapter.isSyncProgressStalled(SYNCING_STALL_MS)
+                    else -> false
+                }
+            }
+    }
 
     /**
      * Switches to the fastest reachable endpoint when the current one has stopped working.
@@ -307,6 +344,15 @@ class ZcashChainPlugin(
         return cache[accountId] ?: mutex.withLock {
             cache[accountId] ?: withContext(NonCancellable + Dispatchers.IO) { derive() }.also { cache[accountId] = it }
         }
+    }
+
+    companion object {
+        // Connecting without reaching the server for a minute is a dead endpoint, not a cold start.
+        private const val CONNECTING_STALL_MS = 60_000L
+        // A restore can sit in Syncing for hours while heights move; only a frozen stream counts.
+        private const val SYNCING_STALL_MS = 5 * 60_000L
+        // Zodl 6.0.0 / NU7. Bump when a future SDK major again requires a local DB wipe.
+        private const val ZCASH_SDK_EPOCH = 6
     }
 }
 

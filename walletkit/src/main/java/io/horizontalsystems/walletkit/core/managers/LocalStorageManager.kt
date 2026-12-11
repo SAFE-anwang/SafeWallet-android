@@ -222,6 +222,12 @@ class LocalStorageManager(
             preferences.edit().putStringSet("zcashMigrationTransactionIds", value).apply()
         }
 
+    override var zcashSdkEpoch: Int
+        get() = preferences.getInt("zcashSdkEpoch", 0)
+        set(value) {
+            preferences.edit().putInt("zcashSdkEpoch", value).apply()
+        }
+
     override var baseCurrencyCode: String?
         get() = preferences.getString(BASE_CURRENCY_CODE, null)
         set(value) {

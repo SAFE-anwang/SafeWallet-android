@@ -9,17 +9,14 @@ plugins {
     alias(libs.plugins.ksp) apply false
 }
 
-// Zodl Zcash SDK POMs declare lightwallet-client as mutable 3.2.0-SNAPSHOT.
-// Sonatype often drops SNAPSHOT maven-metadata while keeping the timestamped
-// artifacts we pin in libs.versions.toml / verification-metadata.xml — force
-// every com.zodl.android module onto that unique build so resolve cannot ask
-// for floating -SNAPSHOT metadata.
+// Force every com.zodl.android module onto the version in libs.versions.toml so
+// transitive POMs (which may still name a floating -SNAPSHOT) cannot drift.
 subprojects {
     configurations.configureEach {
         resolutionStrategy.eachDependency {
             if (requested.group == "com.zodl.android") {
                 useVersion(libs.versions.zcashSdk.get())
-                because("Pin Zodl Zcash artifacts to timestamped snapshot ${libs.versions.zcashSdk.get()}")
+                because("Pin Zodl Zcash artifacts to ${libs.versions.zcashSdk.get()}")
             }
         }
     }

@@ -82,6 +82,8 @@ interface ILocalStorage {
     var privateSendProviderIdsSyncTime: Long
     var zcashAccountIds: Set<String>
     var zcashMigrationTransactionIds: Set<String>
+    /** Bumped with Zodl SDK majors that require wiping local Zcash DBs (e.g. NU7). */
+    var zcashSdkEpoch: Int
     var autoLockInterval: AutoLockInterval
     var chartIndicatorsEnabled: Boolean
     var amountInputType: AmountInputType?

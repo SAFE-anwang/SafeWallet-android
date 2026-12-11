@@ -83,7 +83,9 @@ marketKit = "73387dd"
 solanaKit = "d5a3b0f"
 tronKit = "4033245"
 thorchainKit = "568a089"
-zcashSdk = "3.2.0-20260908.101839-1"
+# 6.0.0 is NU7-ready (mainnet height 3543405, Nov 2026). The prior 3.2.0-20260908
+# snapshot stops before NU7 and cannot finish sync on current lightwalletd tips.
+zcashSdk = "6.0.0"
 
 # Binance
 binanceConnector = "3.4.1"

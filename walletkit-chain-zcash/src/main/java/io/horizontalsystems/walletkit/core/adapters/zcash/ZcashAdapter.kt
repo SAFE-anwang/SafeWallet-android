@@ -300,6 +300,24 @@ class ZcashAdapter(
     }
 
     override fun refresh() {
+        // Re-evaluate catch-up from the latest heights; pull-to-refresh used to be a no-op,
+        // so a hung SYNCING near the tip never recovered without killing the process.
+        synchronized(syncStateLock) {
+            lastStatus?.let { status ->
+                syncState = ZcashSyncState.fromStatus(status, lastProcessorError, syncState, blocksBehind())
+            }
+        }
+        noteSyncActivity(force = true)
+    }
+
+    /**
+     * True when Connecting/Syncing has not advanced (progress or scanned height) for [staleMs].
+     * Used by the stall watcher so a live hung lightwalletd stream can fail over.
+     */
+    fun isSyncProgressStalled(staleMs: Long): Boolean {
+        val state = syncState
+        if (state !is AdapterState.Syncing && state !is AdapterState.Connecting) return false
+        return System.currentTimeMillis() - lastSyncActivityAt >= staleMs
     }
 
     override suspend fun getTransactions(
@@ -624,12 +642,22 @@ class ZcashAdapter(
     @Volatile
     private var lastStatus: Synchronizer.Status? = null
 
+    @Volatile
+    private var lastSyncActivityAt: Long = System.currentTimeMillis()
+
+    @Volatile
+    private var lastObservedProgress: Float = -1f
+
+    @Volatile
+    private var lastObservedScannedHeight: Long? = null
+
     private fun onStatus(status: Synchronizer.Status) {
         synchronized(syncStateLock) {
             lastStatus = status
             if (status == Synchronizer.Status.SYNCED) lastProcessorError = null
             syncState = ZcashSyncState.fromStatus(status, lastProcessorError, syncState, blocksBehind())
         }
+        if (status == Synchronizer.Status.SYNCED) noteSyncActivity(force = true)
     }
 
     // A wallet kept synced while it catches up shows syncing once it falls further behind;
@@ -657,14 +685,29 @@ class ZcashAdapter(
                 syncState = it
             }
         }
+        noteSyncActivity(progress = currentSyncProgress)
     }
 
     @Suppress("UNUSED_PARAMETER")
     private fun onProcessorInfo(processorInfo: CompactBlockProcessor.ProcessorInfo) {
         _lastBlockUpdatedFlow.tryEmit(Unit)
         refreshCatchUp()
+        noteSyncActivity(scannedHeight = synchronizer.fullyScannedHeight.value?.value)
         // Confirmations and expiry move with the chain tip alone.
         refreshShieldBalance()
+    }
+
+    private fun noteSyncActivity(
+        progress: Float? = null,
+        scannedHeight: Long? = null,
+        force: Boolean = false,
+    ) {
+        val progressMoved = progress != null && progress != lastObservedProgress
+        val heightMoved = scannedHeight != null && scannedHeight != lastObservedScannedHeight
+        if (!force && !progressMoved && !heightMoved) return
+        if (progressMoved) lastObservedProgress = progress!!
+        if (heightMoved) lastObservedScannedHeight = scannedHeight
+        lastSyncActivityAt = System.currentTimeMillis()
     }
 
     private fun calculateBlocksRemaining(): Long? {
@@ -673,7 +716,8 @@ class ZcashAdapter(
         val totalBlocks = latestHeight - birthday
         if (totalBlocks <= 0 || currentSyncProgress <= 0f) return null
 
-        return max(1L, (totalBlocks * (1 - currentSyncProgress)).toLong())
+        // Allow 0 once download reports complete; clamping to 1 left "1 block left" forever.
+        return max(0L, (totalBlocks * (1 - currentSyncProgress)).toLong())
     }
 
     private fun onBalance(balance: AccountBalance) {
@@ -844,6 +888,9 @@ class ZcashAdapter(
                 // Accounts created before the Slipstream migration still have a classic-engine database
                 Synchronizer.erase(App.instance, ZcashNetwork.Mainnet, alias)
             }
+            // Drop the ExistingWallet mark so the next init uses New/Restore with the birthday
+            // instead of opening an erased DB as an existing wallet that never advances.
+            App.localStorage.zcashAccountIds -= accountId
         }
 
         suspend fun getTransparentAddress(account: WalletAccount, lightWalletEndpoint: LightWalletEndpoint): String =

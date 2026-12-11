@@ -16,14 +16,14 @@ import io.horizontalsystems.walletkit.core.AdapterState
 internal object ZcashSyncState {
 
     /**
-     * How far behind the network a synced wallet may fall while it scans new blocks and still
-     * count as synced. The SDK reports SYNCING for every new block, for half a minute to a few
-     * minutes each time; showing that would hide the balance and block every send form.
+     * How far behind the network a wallet may be while still counting as synced. The SDK reports
+     * SYNCING for every new block (and can sit in SYNCING after the scan tip is caught without
+     * ever emitting SYNCED); treating a short lag as synced keeps the balance usable.
      */
     const val CATCH_UP_BLOCKS = 10L
 
     /**
-     * @param current the state before this status, so a synced wallet catching up stays synced
+     * @param current the state before this status, so a synced wallet with unknown distance stays synced
      * @param blocksBehind network height minus fully scanned height, or null when unknown
      */
     fun fromStatus(
@@ -45,8 +45,17 @@ internal object ZcashSyncState {
         Synchronizer.Status.INITIALIZING -> AdapterState.Syncing()
     }
 
+    /**
+     * Within [CATCH_UP_BLOCKS] of the tip counts as synced even on a first sync — Slipstream can
+     * remain in SYNCING after the scan is effectively done. A null distance does not demote an
+     * already-synced wallet (height flicker during catch-up).
+     */
     fun isCatchingUp(current: AdapterState?, blocksBehind: Long?): Boolean =
-        current == AdapterState.Synced && blocksBehind != null && blocksBehind <= CATCH_UP_BLOCKS
+        when {
+            blocksBehind != null && blocksBehind <= CATCH_UP_BLOCKS -> true
+            current == AdapterState.Synced && blocksBehind == null -> true
+            else -> false
+        }
 
     /**
      * The state once a processor error arrives, or null to keep [current]. Slipstream publishes
@@ -58,8 +67,11 @@ internal object ZcashSyncState {
 
     /** Returns the refined state, or null when the progress update must be ignored. */
     fun fromProgress(current: AdapterState, progressPercent: Int, blocksRemaining: Long?): AdapterState? {
-        if (blocksRemaining == null) return null
         if (current !is AdapterState.Syncing) return null
-        return AdapterState.Syncing(progress = progressPercent, blocksRemained = blocksRemaining)
+        // Publish percent even without a block estimate so the UI leaves the indeterminate spinner.
+        return AdapterState.Syncing(
+            progress = progressPercent,
+            blocksRemained = blocksRemaining ?: current.blocksRemained,
+        )
     }
 }
