@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -52,9 +53,12 @@ fun HSTopAppBar(
     title: String,
     menuItems: List<IMenuItem>,
     onBack: (() -> Unit)?,
-    backIcon: Int?
+    backIcon: Int?,
+    // HSScaffold already applies statusBars padding; keep TopAppBar from double-padding.
+    windowInsets: WindowInsets = WindowInsets(0, 0, 0, 0),
 ) {
     TopAppBar(
+        windowInsets = windowInsets,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = ComposeAppTheme.colors.tyler,
             titleContentColor = ComposeAppTheme.colors.leah,

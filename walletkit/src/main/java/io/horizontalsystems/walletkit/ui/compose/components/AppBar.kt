@@ -4,19 +4,18 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.material.TopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -103,32 +102,42 @@ fun AppBar(
             )
         }
     }
-    Column {
-        Spacer(modifier = Modifier.height(24.dp))
+    // Prefer real status-bar insets over a fixed 24.dp spacer (edge-to-edge).
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(backgroundColor)
+            .windowInsetsPadding(WindowInsets.statusBars)
+    ) {
         AppBar(
             title = titleComposable,
             navigationIcon = navigationIcon,
             menuItems = menuItems,
-            backgroundColor = backgroundColor
+            backgroundColor = backgroundColor,
+            windowInsets = WindowInsets(0, 0, 0, 0)
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppBar(
     title: @Composable () -> Unit,
     navigationIcon: @Composable (() -> Unit)? = null,
     menuItems: List<IMenuItem> = listOf(),
     stateIcon: @Composable (() -> Unit)? = null,
-    windowInsets: WindowInsets = TopAppBarDefaults.windowInsets,
+    windowInsets: WindowInsets = WindowInsets.statusBars,
     backgroundColor: Color = ComposeAppTheme.colors.tyler
 ) {
+    // Pad for status bar outside the fixed 64.dp toolbar so title/actions are not cramped.
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(backgroundColor)
+            .windowInsetsPadding(windowInsets)
+    ) {
     TopAppBar(
         modifier = Modifier
-            .windowInsetsPadding(windowInsets)
             .height(64.dp),
-        windowInsets = windowInsets,
         title = title,
         backgroundColor = backgroundColor,
         navigationIcon = navigationIcon?.let {
@@ -185,6 +194,7 @@ fun AppBar(
         },
         elevation = 0.dp
     )
+    }
 }
 
 @Composable

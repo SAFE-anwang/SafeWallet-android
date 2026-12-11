@@ -3,8 +3,12 @@
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
@@ -65,7 +69,12 @@ fun ChooseContactScreen(
 
     val items = viewModel.items
 
+    // Enter-address push often leaves status-bar insets unapplied on Material Scaffold topBar;
+    // pad the whole screen so title stays below the system status bar.
     Scaffold(
+        modifier = Modifier
+            .fillMaxSize()
+            .windowInsetsPadding(WindowInsets.statusBars),
         backgroundColor = ComposeAppTheme.colors.tyler,
         topBar = {
             var searchMode by remember { mutableStateOf(false) }
@@ -126,7 +135,8 @@ fun ChooseContactScreen(
                             }
                         )
                     )
-                }
+                },
+                windowInsets = WindowInsets(0, 0, 0, 0),
             )
         }
     ) {
