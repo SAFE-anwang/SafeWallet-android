@@ -36,6 +36,7 @@ import io.horizontalsystems.ethereumkit.models.Chain
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.TokenEntity
 import io.horizontalsystems.marketkit.models.TokenType
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.walletkit.core.managers.getEvmKitManager
 import io.reactivex.disposables.CompositeDisposable
 import kotlinx.coroutines.Dispatchers
@@ -970,7 +971,8 @@ class LiquidityListViewModel(
                     inputParameters
                 )
 
-                val credentials = Credentials.create(evmKitWrapper.signer!!.privateKey.toString(16))
+                val credentials = credentialsFromSigner(evmKitWrapper)
+                val chainId = chain.id.toLong()
                 val gasPrice = web3j.ethGasPrice().send().gasPrice
                 var nonce = web3j.ethGetTransactionCount(recipient, DefaultBlockParameterName.LATEST)
                     .send().transactionCount
@@ -997,7 +999,8 @@ class LiquidityListViewModel(
                         BigInteger.ZERO,
                         nonce,
                         gasPrice,
-                        BigInteger("500000")
+                        BigInteger("500000"),
+                        chainId,
                     )
                     Log.i("V3Remove", "decreaseLiquidity hash=$decreaseHash")
 
@@ -1037,7 +1040,8 @@ class LiquidityListViewModel(
                     BigInteger.ZERO,
                     nonce,
                     gasPrice,
-                    BigInteger("300000")
+                    BigInteger("300000"),
+                    chainId,
                 )
                 Log.i("V3Remove", "collect hash=$collectHash")
 
@@ -1062,7 +1066,8 @@ class LiquidityListViewModel(
                             BigInteger.ZERO,
                             nonce.add(BigInteger.ONE),
                             gasPrice,
-                            BigInteger("200000")
+                            BigInteger("200000"),
+                            chainId,
                         )
                         Log.i("V3Remove", "burn hash=$burnHash")
                     } else {
@@ -1278,13 +1283,17 @@ class LiquidityListViewModel(
                 val gasPrice: BigInteger = web3j.ethGasPrice()
                         .send()
                         .getGasPrice()
+                // 必须传真实 chainId：默认 1 会让 SAFE4/BSC 签名恢复出错误 sender → invalid sender
                 val hash = TransactionContractSend.send(
-                        web3j, Credentials.create(evmKitWrapper.signer!!.privateKey.toString(16)),
-                        routerAddress,
+                    web3j,
+                    credentialsFromSigner(evmKitWrapper),
+                    routerAddress,
                     encode,
-                    BigInteger.ZERO, nonce,
-                    gasPrice,  // GAS PRICE : 5GWei
-                    BigInteger("500000") // GAS LIMIT
+                    BigInteger.ZERO,
+                    nonce,
+                    gasPrice,
+                    BigInteger("500000"),
+                    chainId.toLong(),
                 )
                 // 0xab43576d55e54c3c51ecff56b030cd83945ec7ee0892539953a8ee467570a73d
                 // 0xab43576d55e54c3c51ecff56b030cd83945ec7ee0892539953a8ee467570a73d
@@ -1315,6 +1324,15 @@ class LiquidityListViewModel(
         }
     }
 
+
+    /**
+     * web3j Credentials 需要 64 位 hex 私钥；[BigInteger.toString](16) 会丢掉前导 0，
+     * 短私钥在部分账户上会恢复成错误地址。
+     */
+    private fun credentialsFromSigner(evmKitWrapper: EvmKitWrapper): Credentials {
+        val keyHex = evmKitWrapper.signer!!.privateKey.toString(16).padStart(64, '0')
+        return Credentials.create(keyHex)
+    }
 
     private fun buildSignJson(
         name: String,
