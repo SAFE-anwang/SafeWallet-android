@@ -27,12 +27,13 @@ private val switchableChains = listOf(
 fun loadEvmTransactionSourcePreferenceFromStorage() {
     try {
         val mmkv = MMKV.defaultMMKV() ?: return
+        // Unset → paid Chainstack (same default as EvmSyncSourceManager for these EVM chains).
         val stored = mmkv.decodeInt(KEY_TRANSACTION_SOURCE, -1).let { v ->
-            if (v >= 0) v else mmkv.decodeInt(KEY_TRANSACTION_SOURCE_LEGACY, ID_ETHERSCAN)
+            if (v >= 0) v else mmkv.decodeInt(KEY_TRANSACTION_SOURCE_LEGACY, ID_CHAINSTACK)
         }
         EvmTransactionSourcePreference.useChainstack = stored == ID_CHAINSTACK
     } catch (_: Throwable) {
-        EvmTransactionSourcePreference.useChainstack = false
+        EvmTransactionSourcePreference.useChainstack = true
     }
 }
 

@@ -1,6 +1,7 @@
 package io.horizontalsystems.walletkit.core.managers
 
 import android.net.Uri
+import io.horizontalsystems.ethereumkit.models.RpcSource
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.providers.IAppConfigProvider
 import io.horizontalsystems.walletkit.core.storage.BlockchainSettingsStorage
@@ -50,7 +51,14 @@ class EvmSyncSourceManager(
                 )
             )
 
+            // Paid Chainstack first (remote ApiKeyUtil cache, else built-in auth URL) —
+            // matches Ethereum. Public nodes remain as fallbacks.
             BlockchainType.BinanceSmartChain -> listOf(
+                evmSyncSource(
+                    blockchainType,
+                    "Chainstack",
+                    listOf(RpcSource.bscRpcHttp().uris.first())
+                ),
                 evmSyncSource(
                     blockchainType,
                     "Binance",
@@ -81,6 +89,11 @@ class EvmSyncSourceManager(
             BlockchainType.Polygon -> listOf(
                 evmSyncSource(
                     blockchainType,
+                    "Chainstack",
+                    listOf(RpcSource.polygonRpcHttp().uris.first())
+                ),
+                evmSyncSource(
+                    blockchainType,
                     "Polygon RPC",
                     listOf(URI("https://polygon.drpc.org"), URI("https://1rpc.io/matic"))
                 ),
@@ -94,6 +107,11 @@ class EvmSyncSourceManager(
             BlockchainType.Avalanche -> listOf(
                 evmSyncSource(
                     blockchainType,
+                    "Chainstack",
+                    listOf(RpcSource.avaxNetworkHttp().uris.first())
+                ),
+                evmSyncSource(
+                    blockchainType,
                     "Avax Network",
                     listOf(URI("https://api.avax.network/ext/bc/C/rpc"))
                 ),
@@ -105,6 +123,11 @@ class EvmSyncSourceManager(
             )
 
             BlockchainType.Optimism -> listOf(
+                evmSyncSource(
+                    blockchainType,
+                    "Chainstack",
+                    listOf(RpcSource.optimismRpcHttp().uris.first())
+                ),
                 evmSyncSource(
                     blockchainType,
                     "Optimism",
@@ -222,6 +245,11 @@ class EvmSyncSourceManager(
             BlockchainType.ArbitrumOne -> listOf(
                 evmSyncSource(
                     blockchainType,
+                    "Chainstack",
+                    listOf(RpcSource.arbitrumOneRpcHttp().uris.first())
+                ),
+                evmSyncSource(
+                    blockchainType,
                     "Arbitrum",
                     listOf(URI("https://arb1.arbitrum.io/rpc"))
                 ),
@@ -246,6 +274,11 @@ class EvmSyncSourceManager(
             )
 
             BlockchainType.Fantom -> listOf(
+                evmSyncSource(
+                    blockchainType,
+                    "Chainstack",
+                    listOf(RpcSource.fantomRpcHttp().uris.first())
+                ),
                 evmSyncSource(
                     blockchainType,
                     "Fantom Chain",
