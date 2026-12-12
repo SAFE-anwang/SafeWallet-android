@@ -118,12 +118,19 @@ class MainActivity : BaseActivity() {
         // When DAppBrowse is open it covers MainFragment, so Nav3.HandleWcEvent (Compose) is
         // paused and would only show the confirm sheet after returning to the home tab. Open the
         // Fragment dialog from the Activity instead so it stacks above the WebView immediately.
+        // Also clear SessionSettled here: leaving it queued makes Nav3 toast "Connected" on the
+        // home tab after the DApp page is closed.
         viewModel.wcEvent.observe(this) { wcEvent ->
-            if (wcEvent is HSDAppEvent.SessionRequest && MainModule.isOpenDapp) {
-                if (navController.currentDestination?.id != R.id.wcRequestFragment) {
-                    navController.slideFromBottom(R.id.wcRequestFragment)
+            if (!MainModule.isOpenDapp || wcEvent == null) return@observe
+            when (wcEvent) {
+                is HSDAppEvent.SessionRequest -> {
+                    if (navController.currentDestination?.id != R.id.wcRequestFragment) {
+                        navController.slideFromBottom(R.id.wcRequestFragment)
+                    }
+                    viewModel.onWcEventHandled()
                 }
-                viewModel.onWcEventHandled()
+                is HSDAppEvent.SessionSettled -> viewModel.onWcEventHandled()
+                else -> {}
             }
         }
 

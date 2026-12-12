@@ -311,10 +311,13 @@ private fun HandleWcEvent(
         }
 
         // DAppBrowse covers MainFragment (this Compose tree is paused). MainActivity opens
-        // WCRequestFragment above the WebView and clears the event — do not push a Nav3 sheet
-        // here or it only becomes visible after returning to the home tab.
+        // WCRequestFragment above the WebView and clears SessionRequest / SessionSettled —
+        // do not push a Nav3 sheet or toast "Connected" here or it only becomes visible after
+        // returning to the home tab.
         if (MainModule.isOpenDapp &&
-            (event is HSDAppEvent.SessionRequest || event is HSDAppEvent.SessionProposal)
+            (event is HSDAppEvent.SessionRequest ||
+                event is HSDAppEvent.SessionProposal ||
+                event is HSDAppEvent.SessionSettled)
         ) {
             return@LaunchedEffect
         }
