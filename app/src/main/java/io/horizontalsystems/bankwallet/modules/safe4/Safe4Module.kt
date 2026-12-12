@@ -656,6 +656,14 @@ object Safe4Module {
     }
 
     fun handlerSafe4LineInfo(navController: NavController) {
+        openSafe4LineLockRecords(navController, showUnlockedOnly = false)
+    }
+
+    fun handlerSafe4LineUnlockInfo(navController: NavController) {
+        openSafe4LineLockRecords(navController, showUnlockedOnly = true)
+    }
+
+    private fun openSafe4LineLockRecords(navController: NavController, showUnlockedOnly: Boolean) {
         val context = App.instance
         val walletList: List<Wallet> = App.walletManager.activeWallets
         var safeWallet: Wallet? = null
@@ -669,11 +677,11 @@ object Safe4Module {
             return
         }
         val balanceAdapterRepository = balanceAdapterRepository()
-        val state =  balanceAdapterRepository.state(safeWallet)
-        if (state is AdapterState.Synced){
+        val state = balanceAdapterRepository.state(safeWallet)
+        if (state is AdapterState.Synced) {
             navController.slideFromRight(
                 R.id.safe4LineLockFragment,
-                SafeFourModule.LineLockInput(safeWallet)
+                SafeFourModule.LineLockInput(safeWallet, showUnlockedOnly = showUnlockedOnly)
             )
         } else {
             Toast.makeText(context, getString(R.string.Balance_Syncing), Toast.LENGTH_SHORT).show()

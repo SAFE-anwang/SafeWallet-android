@@ -59,7 +59,10 @@ object LineLockSafeModule {
     }
 
 
-    class LinLockInfoFactory(private val wallet: Wallet) : ViewModelProvider.Factory {
+    class LinLockInfoFactory(
+        private val wallet: Wallet,
+        private val showUnlockedOnly: Boolean = false,
+    ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
 
@@ -78,6 +81,7 @@ object LineLockSafeModule {
                 wallet,
                 tokenTransactionsService,
                 TransactionViewItemFactory(App.evmLabelManager, App.contactsRepository, App.balanceHiddenManager, App.localStorage),
+                showUnlockedOnly = showUnlockedOnly,
             ) as T
         }
     }
@@ -99,9 +103,15 @@ object LineLockSafeModule {
         val transactions: List<LineLockInfo>?
     )
 
-    data class  LineLockInfo(
+    data class LineLockInfo(
         val value: String,
         val days: Int,
-        val address: String
+        val address: String,
+        /** When set (unlock records page), shown instead of month count. */
+        val unlockDateText: String? = null,
+        /** Full transaction hash for unlock records; used for display. */
+        val transactionId: String? = null,
+        /** Block explorer URL for the unlock transaction. */
+        val explorerUrl: String? = null,
     )
 }

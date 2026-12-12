@@ -159,9 +159,8 @@ class SafeFourModule {
 
     @Parcelize
     data class LineLockInput(
-            val wallet: @RawValue Wallet
-    ): Parcelable {
-
-    }
+            val wallet: @RawValue Wallet,
+            val showUnlockedOnly: Boolean = false,
+    ): Parcelable
 
 }

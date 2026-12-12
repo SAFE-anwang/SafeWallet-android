@@ -4,53 +4,53 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.Icon
 import androidx.compose.material.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.viewModels
 import androidx.navigation.NavController
-import androidx.navigation.navGraphViewModels
 import io.horizontalsystems.bankwallet.R
+import io.horizontalsystems.bankwallet.modules.safe4.linelocksafe.LineLockSafeModule
+import io.horizontalsystems.bankwallet.modules.safe4.node.SafeFourModule
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.BaseComposeFragment
 import io.horizontalsystems.walletkit.core.getInput
-import io.horizontalsystems.bankwallet.modules.safe4.linelocksafe.LineLockSafeModule
-import io.horizontalsystems.bankwallet.modules.safe4.node.SafeFourModule
-import io.horizontalsystems.walletkit.modules.transactions.TransactionCell
+import io.horizontalsystems.walletkit.core.shorten
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.AppBar
-import io.horizontalsystems.walletkit.ui.compose.components.HeaderStick
 import io.horizontalsystems.walletkit.ui.compose.components.HsBackButton
 import io.horizontalsystems.walletkit.ui.compose.components.ListEmptyView
 import io.horizontalsystems.walletkit.ui.compose.components.RowUniversal
 import io.horizontalsystems.walletkit.ui.compose.components.SectionItemPosition
 import io.horizontalsystems.walletkit.ui.compose.components.SectionUniversalItem
 import io.horizontalsystems.walletkit.ui.compose.components.body_bran
-import io.horizontalsystems.walletkit.ui.compose.components.body_jacob
+import io.horizontalsystems.walletkit.ui.compose.components.body_issykBlue
+import io.horizontalsystems.walletkit.ui.compose.components.body_leah
 import io.horizontalsystems.walletkit.ui.compose.components.sectionItemBorder
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_grey
+import io.horizontalsystems.walletkit.ui.compose.components.subhead2_jacob
+import io.horizontalsystems.walletkit.ui.helpers.LinkHelper
 
 class LineLockInfoFragment : BaseComposeFragment() {
 
@@ -63,11 +63,15 @@ class LineLockInfoFragment : BaseComposeFragment() {
             navController.popBackStack(R.id.sendSafe4LockFragment, true)
             return
         }
-        val viewModel by viewModels<LineLockInfoViewModel> { LineLockSafeModule.LinLockInfoFactory(wallet) }
+        val showUnlockedOnly = input?.showUnlockedOnly == true
+        val viewModel by viewModels<LineLockInfoViewModel> {
+            LineLockSafeModule.LinLockInfoFactory(wallet, showUnlockedOnly)
+        }
 
         LineLockInfoScreen(
             viewModel,
-            navController
+            navController,
+            showUnlockedOnly = showUnlockedOnly,
         )
     }
 }
@@ -75,15 +79,23 @@ class LineLockInfoFragment : BaseComposeFragment() {
 @Composable
 fun LineLockInfoScreen(
     viewModel: LineLockInfoViewModel,
-    navController: NavController
+    navController: NavController,
+    showUnlockedOnly: Boolean = false,
 ) {
     val uiState = viewModel.uiState
+    val context = LocalContext.current
+    val openExplorer: (String) -> Unit = { url ->
+        LinkHelper.openLinkInAppBrowser(context, url)
+    }
 
     Scaffold(
         backgroundColor = ComposeAppTheme.colors.tyler,
         topBar = {
             AppBar(
-                title = stringResource(id = R.string.Safe4_Lock_Info),
+                title = stringResource(
+                    id = if (showUnlockedOnly) R.string.SAFE4_Line_Lock_Unlock_Records
+                    else R.string.Safe4_Lock_Info
+                ),
                 navigationIcon = {
                     HsBackButton(onClick = { navController.popBackStack() })
                 }
@@ -100,7 +112,10 @@ fun LineLockInfoScreen(
                     )
                 } else {
                     ListEmptyView(
-                        text = stringResource(R.string.SAFE4_Line_Lock_No_Data),
+                        text = stringResource(
+                            if (showUnlockedOnly) R.string.SAFE4_Line_Lock_Unlock_No_Data
+                            else R.string.SAFE4_Line_Lock_No_Data
+                        ),
                         icon = R.drawable.ic_outgoingraw
                     )
                 }
@@ -112,7 +127,11 @@ fun LineLockInfoScreen(
                     Spacer(Modifier.height(10.dp))
                     body_bran(
                         modifier = Modifier.padding(horizontal = 16.dp),
-                        text = stringResource(R.string.Safe4_Lock_Total_Amount, uiState.lockedAmount)
+                        text = stringResource(
+                            if (showUnlockedOnly) R.string.Safe4_Unlock_Total_Amount
+                            else R.string.Safe4_Lock_Total_Amount,
+                            uiState.lockedAmount
+                        )
                     )
                     Spacer(Modifier.height(16.dp))
                 }
@@ -176,28 +195,16 @@ fun LineLockInfoScreen(
 
                             RowUniversal(
                                 modifier = Modifier
-                                    .fillMaxSize()
+                                    .fillMaxWidth()
                                     .then(clipModifier)
                                     .then(borderModifier)
-                                    .background(ComposeAppTheme.colors.lawrence)
+                                    .background(ComposeAppTheme.colors.lawrence),
+                                verticalPadding = 12.dp,
+                                onClick = item.explorerUrl?.let { url ->
+                                    { openExplorer(url) }
+                                },
                             ) {
-                                Column (
-                                    modifier = Modifier
-                                        .padding(horizontal = 8.dp)
-                                        .wrapContentHeight(),
-                                ) {
-                                    Row {
-                                        Image(
-                                            painter = painterResource(R.drawable.ic_lock_20),
-                                            contentDescription = null
-                                        )
-                                        body_bran(text = item.value)
-                                        Spacer(Modifier.weight(1f))
-                                        body_jacob(text = stringResource(R.string.SAFE4_Line_Lock_Day, item.days))
-                                    }
-                                    Spacer(Modifier.height(6.dp))
-                                    body_bran(text = item.address)
-                                }
+                                LockRecordRow(item)
                             }
                         }
                     }
@@ -208,6 +215,62 @@ fun LineLockInfoScreen(
                 }
 
             }
+        }
+    }
+}
+
+@Composable
+private fun LockRecordRow(item: LineLockSafeModule.LineLockInfo) {
+    val isUnlockRecord = item.unlockDateText != null
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Image(
+            painter = painterResource(
+                if (isUnlockRecord) R.drawable.ic_unlock_20 else R.drawable.ic_lock_20
+            ),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            body_leah(
+                text = item.value,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(4.dp))
+            if (isUnlockRecord && item.transactionId != null) {
+                body_issykBlue(
+                    text = stringResource(R.string.TransactionInfo_Id) + " " + item.transactionId.shorten(8),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            } else {
+                subhead2_grey(
+                    text = item.address.shorten(8),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        if (isUnlockRecord) {
+            subhead2_jacob(
+                text = item.unlockDateText.orEmpty(),
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        } else {
+            body_bran(
+                text = stringResource(R.string.SAFE4_Line_Lock_Day, item.days),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

@@ -3058,6 +3058,9 @@
     <string name="SAFE4_Line_Lock">SAFE Lock</string>
     <string name="SAFE4_Line_Lock_No_Data">You don\'t have any linear lock up records yet</string>
     <string name="SAFE4_Line_Lock_Day">%d month</string>
+    <string name="SAFE4_Line_Lock_Unlock_Records">Unlock Records</string>
+    <string name="SAFE4_Line_Lock_Unlock_No_Data">No unlock records yet</string>
+    <string name="Safe4_Unlock_Total_Amount">%s unlocked in total</string>
     <string name="SAFE4_Line_Lock_Amount_Hint">At least 0.01 coin per lock up amount</string>
 
     <!-- safe 4  end-->

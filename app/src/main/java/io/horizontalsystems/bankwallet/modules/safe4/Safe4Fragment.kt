@@ -174,6 +174,17 @@ private fun Safe4Sections(
                     }
                 }
             )
+        },{
+            HsSettingCell(
+                R.string.SAFE4_Line_Lock_Unlock_Records,
+                R.mipmap.ic_app_color,
+                showAlert = false,
+                onClick = {
+                    if (!RepeatClickUtils.isRepeat) {
+                        Safe4Module.handlerSafe4LineUnlockInfo(navController)
+                    }
+                }
+            )
         })
     )
 
