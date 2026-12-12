@@ -373,6 +373,14 @@ class EvmKitWrapper(
         }
     }
 
+    fun src20WithdrawByIds(token: String, ids: List<BigInteger>): Single<String> {
+        return if (signer != null) {
+            evmKit.src20WithdrawByIds(signer.privateKey, token, ids)
+        } else {
+            Single.error(Exception())
+        }
+    }
+
     fun createSuperNode(
             value: BigInteger,
             isUnion: Boolean,

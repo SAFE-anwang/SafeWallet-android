@@ -775,6 +775,22 @@
         android:name="io.horizontalsystems.bankwallet.modules.safe4.src20.SRC20DestroyFragment" />
 
     <fragment
+        android:id="@+id/src20LinearLockTokenListFragment"
+        android:name="io.horizontalsystems.bankwallet.modules.safe4.src20.linelock.SRC20LinearLockTokenListFragment" />
+
+    <fragment
+        android:id="@+id/src20LinearLockSendFragment"
+        android:name="io.horizontalsystems.bankwallet.modules.safe4.src20.linelock.SRC20LinearLockSendFragment" />
+
+    <fragment
+        android:id="@+id/src20LinearLockRecordsFragment"
+        android:name="io.horizontalsystems.bankwallet.modules.safe4.src20.linelock.SRC20LinearLockRecordsFragment" />
+
+    <fragment
+        android:id="@+id/src20LinearLockWithdrawFragment"
+        android:name="io.horizontalsystems.bankwallet.modules.safe4.src20.linelock.SRC20LinearLockWithdrawFragment" />
+
+    <fragment
         android:id="@+id/dappRevokeFragment"
         android:name="io.horizontalsystems.bankwallet.modules.safe4.revokemanager.RevokeCashFragment" >
     </fragment>

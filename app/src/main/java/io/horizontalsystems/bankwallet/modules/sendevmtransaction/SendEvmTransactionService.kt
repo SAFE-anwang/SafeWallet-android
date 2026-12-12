@@ -156,20 +156,7 @@ class SendEvmTransactionService(
                 .let { disposable.add(it) }
             return
         }
-        if (txConfig.transactionData.times != -1) {
-            evmKitWrapper.sendSafe4LineLock(txConfig.transactionData)
-                .subscribeIO({
-                    sendState = SendState.Sent(it.hexStringToByteArray())
-                    logger.info("line lock success $it")
-                }, { error ->
-                    if (!error.isCoroutineCancellation()) {
-                        sendState = SendState.Failed(error)
-                        logger.warning("failed", error)
-                    }
-                })
-                .let { disposable.add(it) }
-            return
-        }
+        // SRC20 linear/batch lock must run before native SAFE4 line-lock (times != -1).
         if (sendEvmData.transactionData.isSRC20Lock) {
             evmKitWrapper.src20Lock(txConfig.transactionData)
                 .subscribeIO({
@@ -179,6 +166,20 @@ class SendEvmTransactionService(
                     if (!error.isCoroutineCancellation()) {
                         sendState = SendState.Failed(error)
                         logger.warning("src20 lock failed", error)
+                    }
+                })
+                .let { disposable.add(it) }
+            return
+        }
+        if (txConfig.transactionData.times != -1) {
+            evmKitWrapper.sendSafe4LineLock(txConfig.transactionData)
+                .subscribeIO({
+                    sendState = SendState.Sent(it.hexStringToByteArray())
+                    logger.info("line lock success $it")
+                }, { error ->
+                    if (!error.isCoroutineCancellation()) {
+                        sendState = SendState.Failed(error)
+                        logger.warning("failed", error)
                     }
                 })
                 .let { disposable.add(it) }

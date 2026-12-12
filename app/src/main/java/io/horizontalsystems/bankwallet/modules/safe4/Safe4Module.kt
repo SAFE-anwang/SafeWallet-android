@@ -29,6 +29,7 @@ import io.horizontalsystems.bankwallet.modules.safe4.safe2wsafe.SafeConvertSendA
 import io.horizontalsystems.bankwallet.modules.safe4.safe2wsafe.SafeConvertSendFragment
 import io.horizontalsystems.bankwallet.modules.nftv2.src721.SRC721Module
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SRC20Module
+import io.horizontalsystems.bankwallet.modules.safe4.src20.linelock.SRC20LinearLockModule
 import io.horizontalsystems.bankwallet.modules.safe4.swap.SAFE4SwapFragment
 import io.horizontalsystems.bankwallet.modules.safe4.swap.Safe4SwapViewModel
 import io.horizontalsystems.bankwallet.modules.sendevm.SendEvmModule
@@ -465,6 +466,49 @@ object Safe4Module {
         }
     }
 
+
+    private fun requireSafe4NativeWallet(navController: NavController): Wallet? {
+        val context = navController.context
+        val safeWallet = App.walletManager.activeWallets.firstOrNull {
+            it.token.blockchain.type is BlockchainType.SafeFour &&
+                it.coin.uid == "safe4-coin" &&
+                it.token.type == TokenType.Native
+        }
+        if (safeWallet == null) {
+            Toast.makeText(context, getString(R.string.Safe4_Wallet_Tips, "SAFE"), Toast.LENGTH_SHORT).show()
+            return null
+        }
+        val state = balanceAdapterRepository().state(safeWallet)
+        if (state !is AdapterState.Synced) {
+            Toast.makeText(context, getString(R.string.Balance_Syncing), Toast.LENGTH_SHORT).show()
+            return null
+        }
+        return safeWallet
+    }
+
+    fun handlerSrc20LinearLock(navController: NavController) {
+        val wallet = requireSafe4NativeWallet(navController) ?: return
+        navController.slideFromRight(
+            R.id.src20LinearLockTokenListFragment,
+            SRC20LinearLockModule.Input(wallet)
+        )
+    }
+
+    fun handlerSrc20LinearLockRecords(navController: NavController) {
+        val wallet = requireSafe4NativeWallet(navController) ?: return
+        navController.slideFromRight(
+            R.id.src20LinearLockRecordsFragment,
+            SRC20LinearLockModule.Input(wallet)
+        )
+    }
+
+    fun handlerSrc20LinearLockWithdraw(navController: NavController) {
+        val wallet = requireSafe4NativeWallet(navController) ?: return
+        navController.slideFromRight(
+            R.id.src20LinearLockWithdrawFragment,
+            SRC20LinearLockModule.Input(wallet)
+        )
+    }
 
     fun src20Deploy(isDeploy: Boolean, navController: NavController) {
         val context = navController.context

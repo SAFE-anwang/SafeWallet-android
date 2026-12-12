@@ -2447,6 +2447,16 @@
     <!-- safe 4  end-->
 
     <!-- SRC20 -->
+    <string name="SRC20_Linear_Lock_Section">SRC20 线性锁仓</string>
+    <string name="SRC20_Linear_Lock">线性锁仓</string>
+    <string name="SRC20_Linear_Lock_Records">线性锁仓记录</string>
+    <string name="SRC20_Linear_Lock_Withdraw">解锁提现</string>
+    <string name="SRC20_Linear_Lock_Withdraw_All">一键提现全部</string>
+    <string name="SRC20_Linear_Lock_No_Tokens">钱包中暂无持有余额的 SRC20 代币</string>
+    <string name="SRC20_Linear_Lock_No_Records">暂无 SRC20 线性锁仓记录</string>
+    <string name="SRC20_Linear_Lock_No_Withdraw">暂无可解锁提现的记录</string>
+    <string name="SRC20_Linear_Lock_Unlockable">可解锁</string>
+    <string name="SRC20_Linear_Lock_Unlock_At">解锁高度 %s</string>
     <string name="SRC20_Deploy_Promotion">资产管理</string>
     <string name="SRC20_Deploy_One_Click_Issu">一键发币</string>
     <string name="SRC20_Deploy_Mode">选择模式</string>

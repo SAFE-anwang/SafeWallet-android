@@ -770,6 +770,11 @@ class SendEvmTransactionViewModel(
         transactionData: TransactionData,
         methodName: String?,
     ): List<SectionViewItem> {
+        // SRC20 linear lock: show token amount + recipient instead of native 0 SAFE.
+        if (transactionData.isSRC20Lock && transactionData.times != -1 && transactionData.input.size > 4) {
+            getSrc20BatchLockViewItems(transactionData)?.let { return it }
+        }
+
         val viewItems = buildList {
             add(
                 getAmount(
@@ -801,6 +806,30 @@ class SendEvmTransactionViewModel(
         }
 
         return listOf(SectionViewItem(viewItems))
+    }
+
+    private fun getSrc20BatchLockViewItems(transactionData: TransactionData): List<SectionViewItem>? {
+        return try {
+            val argumentTypes = listOf(
+                Address::class,
+                Address::class,
+                java.math.BigInteger::class,
+                java.math.BigInteger::class,
+                java.math.BigInteger::class,
+                java.math.BigInteger::class
+            )
+            val parsed = io.horizontalsystems.ethereumkit.contracts.ContractMethodHelper.decodeABI(
+                transactionData.input.copyOfRange(4, transactionData.input.size),
+                argumentTypes
+            )
+            val token = parsed[0] as Address
+            val recipient = parsed[1] as Address
+            val amount = parsed[2] as java.math.BigInteger
+            val total = amount.multiply(transactionData.times.toBigInteger())
+            getEip20TransferViewItems(recipient, total, token)
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun getSendBaseCoinItems(to: Address, value: BigInteger): List<SectionViewItem> {

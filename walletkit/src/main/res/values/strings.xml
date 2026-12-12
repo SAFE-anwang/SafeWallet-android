@@ -3064,6 +3064,16 @@
 
 
     <!-- SRC20 -->
+    <string name="SRC20_Linear_Lock_Section">SRC20 Linear Lock</string>
+    <string name="SRC20_Linear_Lock">Linear Lock</string>
+    <string name="SRC20_Linear_Lock_Records">Linear Lock Records</string>
+    <string name="SRC20_Linear_Lock_Withdraw">Unlock &amp; Withdraw</string>
+    <string name="SRC20_Linear_Lock_Withdraw_All">Withdraw All</string>
+    <string name="SRC20_Linear_Lock_No_Tokens">No SRC20 tokens with balance in this wallet</string>
+    <string name="SRC20_Linear_Lock_No_Records">No SRC20 linear lock records yet</string>
+    <string name="SRC20_Linear_Lock_No_Withdraw">No unlockable SRC20 lock records</string>
+    <string name="SRC20_Linear_Lock_Unlockable">Unlockable</string>
+    <string name="SRC20_Linear_Lock_Unlock_At">Unlocks at height %s</string>
     <string name="SRC20_Deploy_One_Click_Issu">One-click coin issuance</string>
     <string name="SRC20_Deploy_Promotion">Asset promotion</string>
     <string name="SRC20_Deploy_Title">SRC20 Deploy</string>

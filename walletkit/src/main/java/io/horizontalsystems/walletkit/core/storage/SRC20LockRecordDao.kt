@@ -32,6 +32,12 @@ interface SRC20LockRecordDao {
             "LIMIT :limit OFFSET :offset")
     fun getRecordsPaged(creator: String, chainType: Int, limit: Int, offset: Int): List<SRC20LockedInfo>
 
+    @Query("SELECT * FROM SRC20LockedInfo WHERE address=:address AND chainType = :chainType ORDER BY id ASC")
+    fun getAllByAddress(address: String, chainType: Int): List<SRC20LockedInfo>
+
+    @Query("SELECT * FROM SRC20LockedInfo WHERE address=:address AND contract = :contract AND chainType = :chainType ORDER BY id ASC")
+    fun getAllByContract(address: String, contract: String, chainType: Int): List<SRC20LockedInfo>
+
     @Query("SELECT amount FROM SRC20LockedInfo WHERE address = :address AND contract = :contract AND chainType = :chainType")
     fun getLockValue(address: String, contract: String, chainType: Int): List<BigInteger>
 
