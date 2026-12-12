@@ -64,6 +64,8 @@ fun SelectNetworkScreen(
 private fun title(type: AccountType) = when (type) {
     is AccountType.EvmPrivateKey -> stringResource(R.string.Restore_SelectNetwork_EvmPrivateKey_Title)
     is AccountType.TronPrivateKey -> stringResource(R.string.Restore_SelectNetwork_TronPrivateKey_Title)
+    is AccountType.MoneroPrivateKey -> stringResource(R.string.Restore_SelectNetwork_MoneroPrivateKey_Title)
+    is AccountType.MoneroMnemonic -> stringResource(R.string.Restore_SelectNetwork_MoneroPrivateKey_Title)
     else -> throw IllegalArgumentException()
 }
 
@@ -71,5 +73,7 @@ private fun title(type: AccountType) = when (type) {
 private fun subtitle(type: AccountType) = when (type) {
     is AccountType.EvmPrivateKey -> stringResource(R.string.Restore_SelectNetwork_EvmPrivateKey_Subtitle)
     is AccountType.TronPrivateKey -> stringResource(R.string.Restore_SelectNetwork_TronPrivateKey_Subtitle)
+    is AccountType.MoneroPrivateKey -> stringResource(R.string.Restore_SelectNetwork_MoneroPrivateKey_Subtitle)
+    is AccountType.MoneroMnemonic -> stringResource(R.string.Restore_SelectNetwork_MoneroPrivateKey_Subtitle)
     else -> throw IllegalArgumentException()
 }

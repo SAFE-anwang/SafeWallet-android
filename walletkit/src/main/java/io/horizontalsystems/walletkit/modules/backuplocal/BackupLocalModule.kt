@@ -27,6 +27,7 @@ object BackupLocalModule {
     private const val HD_EXTENDED_LEY = "hd_extended_key"
     private const val MONERO_WATCH_ACCOUNT = "monero_watch_account"
     private const val MONERO_MNEMONIC = "monero_mnemonic"
+    private const val MONERO_PRIVATE_KEY = "monero_private_key"
     private const val PASSKEY = "passkey"
 
     //Backup Json file data structure
@@ -97,6 +98,7 @@ object BackupLocalModule {
         is AccountType.HdExtendedKey -> HD_EXTENDED_LEY
         is AccountType.MoneroWatchAccount -> MONERO_WATCH_ACCOUNT
         is AccountType.MoneroMnemonic -> MONERO_MNEMONIC
+        is AccountType.MoneroPrivateKey -> MONERO_PRIVATE_KEY
         is AccountType.Passkey -> PASSKEY
     }
 
@@ -134,6 +136,7 @@ object BackupLocalModule {
                 val passphrase = if (parts.size > 1) parts[1] else ""
                 AccountType.MoneroMnemonic(words, passphrase)
             }
+            MONERO_PRIVATE_KEY -> AccountType.MoneroPrivateKey(String(data, Charsets.UTF_8))
             PASSKEY -> AccountType.Passkey(String(data, Charsets.UTF_8))
             else -> throw IllegalStateException("Unknown account type")
         }
@@ -174,6 +177,7 @@ object BackupLocalModule {
             }
             (accountType.words.joinToString(" ") + passphrasePart).toByteArray(Charsets.UTF_8)
         }
+        is AccountType.MoneroPrivateKey -> accountType.key.toByteArray(Charsets.UTF_8)
         is AccountType.Passkey -> accountType.credentialId.toByteArray(Charsets.UTF_8)
     }
 

@@ -154,6 +154,8 @@
     <string name="Restore_SelectNetwork_EvmPrivateKey_Subtitle">Ethereum, Arbitrum, Optimism…</string>
     <string name="Restore_SelectNetwork_TronPrivateKey_Title">TRON</string>
     <string name="Restore_SelectNetwork_TronPrivateKey_Subtitle">TRON network only.</string>
+    <string name="Restore_SelectNetwork_MoneroPrivateKey_Title">XMR</string>
+    <string name="Restore_SelectNetwork_MoneroPrivateKey_Subtitle">Monero network only.</string>
 
     <!--Restore-->
     <string name="Restore_Advanced_Title">Advanced</string>

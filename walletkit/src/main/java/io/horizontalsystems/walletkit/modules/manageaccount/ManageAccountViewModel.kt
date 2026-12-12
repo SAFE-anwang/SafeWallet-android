@@ -70,6 +70,7 @@ class ManageAccountViewModel(
         if (account.type is AccountType.HdExtendedKey
             || account.type is AccountType.EvmPrivateKey
             || account.type is AccountType.StellarSecretKey
+            || account.type is AccountType.MoneroPrivateKey
             // no phrase to back up manually; only the encrypted local backup
             // can serialize the credential id
             || account.type is AccountType.Passkey
@@ -111,6 +112,11 @@ class ManageAccountViewModel(
             )
 
             is AccountType.TronPrivateKey -> listOf(
+                KeyAction.PrivateKeys,
+                KeyAction.PublicKeys,
+            )
+
+            is AccountType.MoneroPrivateKey -> listOf(
                 KeyAction.PrivateKeys,
                 KeyAction.PublicKeys,
             )

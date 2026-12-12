@@ -8,10 +8,12 @@ import io.horizontalsystems.walletkit.core.chain.SendChainSettings
 import io.horizontalsystems.walletkit.modules.multiswap.sendtransaction.SendTransactionData
 import java.math.BigDecimal
 import io.horizontalsystems.walletkit.core.IAdapter
+import io.horizontalsystems.walletkit.core.MoneroSpendKey
 import io.horizontalsystems.walletkit.core.adapters.MoneroAdapter
 import io.horizontalsystems.walletkit.core.adapters.toMoneroSeed
 import io.horizontalsystems.walletkit.core.chain.ChainKeyRow
 import io.horizontalsystems.walletkit.core.chain.ChainPlugin
+import io.horizontalsystems.walletkit.core.hexToByteArray
 import io.horizontalsystems.walletkit.core.managers.MoneroBirthdayProvider
 import io.horizontalsystems.walletkit.core.managers.MoneroNodeManager
 import io.horizontalsystems.walletkit.core.managers.RestoreSettings
@@ -118,7 +120,9 @@ class MoneroChainPlugin(
 
     override suspend fun onEnterForeground() = reselectFastestIfUnsynced(retryIfNoSwitch = false)
 
-    override suspend fun refreshKit() = reselectFastestIfUnsynced(retryIfNoSwitch = false)
+    // Pull-to-refresh: if no better node exists, still rebuild the kit — a StartError leaves
+    // the wallet closed until something forces a restart.
+    override suspend fun refreshKit() = reselectFastestIfUnsynced(retryIfNoSwitch = true)
 
     // The watcher's two-strike gate means the stall is persistent, so when no better node
     // exists the adapter is rebuilt on the current one — a terminally stopped sync only
@@ -228,6 +232,19 @@ class MoneroChainPlugin(
         AccountType.MoneroMnemonic(words, passphrase.ifBlank { "" })
     } catch (e: Exception) {
         null
+    }
+
+    // 64-hex spend key → MoneroPrivateKey (same storage shape as TronPrivateKey; no mnemonic persist).
+    override fun privateKeyAccountTypes(privateKey: String): List<AccountType> {
+        val hex = privateKey.trim().removePrefix("0x").removePrefix("0X")
+        return try {
+            if (hex.hexToByteArray().size != 32) return emptyList()
+            // Round-trip validates the key is a real spend secret before offering XMR.
+            MoneroSpendKey.mnemonicIfValid(hex) ?: return emptyList()
+            listOf(AccountType.MoneroPrivateKey(hex.lowercase()))
+        } catch (_: Throwable) {
+            emptyList()
+        }
     }
 
     override fun privateKeyRows(account: Account): List<ChainKeyRow> =

@@ -14,6 +14,7 @@ import io.horizontalsystems.walletkit.core.IReceiveAdapter
 import io.horizontalsystems.walletkit.core.ISendMoneroAdapter
 import io.horizontalsystems.walletkit.core.ITransactionsAdapter
 import io.horizontalsystems.walletkit.core.MoneroAccountInfo
+import io.horizontalsystems.walletkit.core.MoneroSpendKey
 import io.horizontalsystems.walletkit.core.MoneroUnspentOutput
 import io.horizontalsystems.walletkit.core.managers.MoneroNodeManager.MoneroNode
 import io.horizontalsystems.walletkit.core.managers.RestoreSettings
@@ -42,6 +43,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -62,6 +64,10 @@ class MoneroAdapter(
 
     private val _balanceUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val _balanceStateUpdatedFlow = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    // One recovery attempt per start/failure cycle so a dead node is swapped without waiting
+    // for StalledSyncWatcher's ~60s two-strike gate.
+    private var requestedNodeRecovery = false
 
     override var balanceState: AdapterState = kit.syncStateFlow.value.toAdapterState()
 
@@ -127,8 +133,8 @@ class MoneroAdapter(
         coroutineScope.launch {
             kit.syncStateFlow.collect {
                 balanceState = it.toAdapterState()
-
                 _balanceStateUpdatedFlow.tryEmit(Unit)
+                maybeRecoverNode(it)
             }
         }
 
@@ -167,8 +173,44 @@ class MoneroAdapter(
 
     override fun refresh() {
         if (kit.syncStateFlow.value is SyncState.NotSynced) {
+            requestedNodeRecovery = false
             kit.stop()
             kit.start()
+        }
+    }
+
+    /**
+     * Native wallet start fails with a 15s daemon connection timeout when the stored node is
+     * unreachable. Don't wait for [StalledSyncWatcher] (~60s); switch nodes right away.
+     */
+    private fun maybeRecoverNode(state: SyncState) {
+        when (state) {
+            is SyncState.NotSynced -> {
+                val err = state.error
+                if (err !is MoneroKit.SyncError.StartError && err !is MoneroKit.SyncError.InvalidNode) {
+                    return
+                }
+                if (requestedNodeRecovery) return
+                if (!App.connectivityManager.isConnected) return
+                requestedNodeRecovery = true
+                coroutineScope.launch {
+                    try {
+                        val switched = App.moneroNodeManager.reselectFastestNode()
+                        if (!switched) {
+                            App.moneroNodeManager.retryCurrentNode()
+                        }
+                        Timber.w(
+                            "Monero start failed (%s); node recovery switched=%s",
+                            err.message,
+                            switched,
+                        )
+                    } catch (e: Throwable) {
+                        requestedNodeRecovery = false
+                        Timber.e(e, "Monero node recovery after start failure")
+                    }
+                }
+            }
+            else -> requestedNodeRecovery = false
         }
     }
 
@@ -249,6 +291,12 @@ class MoneroAdapter(
                     seed = Seed.Electrum(accountType.words, accountType.passphrase)
                 }
 
+                is AccountType.MoneroPrivateKey -> {
+                    birthdayHeightStr = restoreSettings.birthdayHeight?.toString()
+                    // Electrum encode only in memory; account type stays the raw spend key.
+                    seed = Seed.Electrum(MoneroSpendKey.toMnemonic(accountType.key), "")
+                }
+
                 else -> throw IllegalStateException("Unsupported account type: ${wallet.account.type.javaClass.simpleName}")
             }
 
@@ -314,6 +362,7 @@ fun SyncState.toAdapterState(): AdapterState = when (this) {
 fun AccountType.toMoneroSeed() = when (this) {
     is AccountType.Mnemonic -> Seed.Bip39(words, passphrase)
     is AccountType.MoneroMnemonic -> Seed.Electrum(words, passphrase)
+    is AccountType.MoneroPrivateKey -> Seed.Electrum(MoneroSpendKey.toMnemonic(key), "")
     else -> throw IllegalArgumentException("Account type ${this.javaClass.simpleName} can not be converted to Monero Seed")
 }
 

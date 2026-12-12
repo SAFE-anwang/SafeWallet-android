@@ -255,6 +255,10 @@ val AccountType.statAccountType: String
             if (passphrase.isBlank()) "monero_mnemonic" else "monero_mnemonic_with_passphrase"
         }
 
+        is AccountType.MoneroPrivateKey -> {
+            "monero_private_key"
+        }
+
         is AccountType.HdExtendedKey -> {
             if (hdExtendedKey.isPublic) {
                 "account_x_pub_key"

@@ -3,6 +3,7 @@ package io.horizontalsystems.walletkit.core.managers
 import io.horizontalsystems.walletkit.core.adapters.nft.EvmNftAdapter
 import io.horizontalsystems.walletkit.core.adapters.nft.INftAdapter
 import io.horizontalsystems.walletkit.core.supportedNftTypes
+import io.horizontalsystems.walletkit.core.supports
 import io.horizontalsystems.walletkit.entities.Wallet
 import io.horizontalsystems.walletkit.entities.nft.NftKey
 import kotlinx.coroutines.CoroutineScope
@@ -72,6 +73,9 @@ class NftAdapterManager(
             }
 
             if (nftKey.blockchainType.supportedNftTypes.isEmpty()) continue
+
+            // Monero / Tron / etc. accounts must not reach EvmKitManager.
+            if (!nftKey.blockchainType.supports(nftKey.account.type)) continue
 
             if (evmBlockchainManager.getBlockchain(nftKey.blockchainType) != null) {
                 val evmKitManager = EvmKitManagerRegistry.getEvmKitManager(nftKey.blockchainType)

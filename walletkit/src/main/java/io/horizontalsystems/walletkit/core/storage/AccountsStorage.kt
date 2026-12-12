@@ -36,6 +36,7 @@ class AccountsStorage(appDatabase: AppDatabase) : IAccountsStorage {
         private const val HD_EXTENDED_LEY = "hd_extended_key"
         private const val MONERO_WATCH_ACCOUNT = "monero_watch_account"
         private const val MONERO_MNEMONIC = "monero_mnemonic"
+        private const val MONERO_PRIVATE_KEY = "monero_private_key"
         private const val PASSKEY = "passkey"
     }
 
@@ -77,6 +78,7 @@ class AccountsStorage(appDatabase: AppDatabase) : IAccountsStorage {
                             MONERO_WATCH_ACCOUNT -> AccountType.MoneroWatchAccount.fromSerialized(record.key!!.value)
                             EVM_PRIVATE_KEY -> AccountType.EvmPrivateKey(record.key!!.value.toBigInteger())
                             MONERO_MNEMONIC -> AccountType.MoneroMnemonic(record.words!!.list, record.passphrase?.value ?: "")
+                            MONERO_PRIVATE_KEY -> AccountType.MoneroPrivateKey(record.key!!.value)
                             PASSKEY -> AccountType.Passkey(record.key!!.value)
                             else -> null
                         }
@@ -213,6 +215,10 @@ class AccountsStorage(appDatabase: AppDatabase) : IAccountsStorage {
                 words = SecretList(account.type.words)
                 passphrase = SecretString(account.type.passphrase)
                 accountType = MONERO_MNEMONIC
+            }
+            is AccountType.MoneroPrivateKey -> {
+                key = SecretString(account.type.key)
+                accountType = MONERO_PRIVATE_KEY
             }
             is AccountType.Passkey -> {
                 key = SecretString(account.type.credentialId)

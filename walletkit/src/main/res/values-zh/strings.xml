@@ -120,6 +120,8 @@
     <string name="Restore_SelectNetwork_EvmPrivateKey_Title">EVM 网络</string>
     <string name="Restore_SelectNetwork_TronPrivateKey_Title">TRON</string>
     <string name="Restore_SelectNetwork_TronPrivateKey_Subtitle">仅限TRON网络。</string>
+    <string name="Restore_SelectNetwork_MoneroPrivateKey_Title">XMR</string>
+    <string name="Restore_SelectNetwork_MoneroPrivateKey_Subtitle">仅限 Monero 网络。</string>
     <!--Restore-->
     <string name="Restore_Advanced_Title">高级</string>
     <string name="Restore_Mnemonic_Description">输入包含12、15、18、21或24个字的钱包助记词(又名mnemonic)，可能包含额外的字母和数字密码。</string>

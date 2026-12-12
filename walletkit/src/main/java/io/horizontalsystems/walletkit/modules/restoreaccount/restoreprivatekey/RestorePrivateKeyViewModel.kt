@@ -65,10 +65,13 @@ class RestorePrivateKeyViewModel(
         }
 
         getValidPrivateKey(textCleaned)?.let { privateKey ->
-            return listOf(
-                AccountType.EvmPrivateKey(privateKey),
-                AccountType.TronPrivateKey(privateKey),
-            )
+            // Same 64-hex may be EVM/TRON or a Monero spend key — offer all matches on
+            // Select Network (EVM / TRON / XMR).
+            return buildList {
+                add(AccountType.EvmPrivateKey(privateKey))
+                add(AccountType.TronPrivateKey(privateKey))
+                addAll(ChainRegistry.all.flatMap { it.privateKeyAccountTypes(textCleaned) })
+            }
         }
 
         val chainAccountTypes = ChainRegistry.all.flatMap { it.privateKeyAccountTypes(textCleaned) }

@@ -32,12 +32,15 @@ class MoneroNodeManager(
     val nodesUpdatedFlow = _nodesUpdatedFlow.asSharedFlow()
 
     val defaultNodesInitial = listOf(
-        MoneroNode("node.xmr.rocks:18089", "xmr.rocks", "node.xmr.rocks:18089/mainnet/xmr.rocks"),
+        // Prefer widely peered / regional nodes first — a dead first entry makes first sync
+        // wait on the native 15s connection timeout before StalledSyncWatcher can recover.
+        MoneroNode("xmr-node.cakewallet.com:18081", "cakewallet.com", "xmr-node.cakewallet.com:18081/mainnet/cakewallet.com"),
         MoneroNode("node.monerodevs.org:18089", "monerodevs.org", "node.monerodevs.org:18089/mainnet/monerodevs.org"),
+        MoneroNode("node2.monerodevs.org:18089", "monerodevs.org #2", "node2.monerodevs.org:18089/mainnet/node2.monerodevs.org"),
         MoneroNode("opennode.xmr-tw.org:18089", "xmr-tw.org", "opennode.xmr-tw.org:18089/mainnet/xmr-tw.org"),
         MoneroNode("node.sethforprivacy.com:18089", "sethforprivacy.com", "node.sethforprivacy.com:18089/mainnet/sethforprivacy.com"),
+        MoneroNode("node.xmr.rocks:18089", "xmr.rocks", "node.xmr.rocks:18089/mainnet/xmr.rocks"),
         MoneroNode("nodex.monerujo.io:18081", "monerujo.io", "nodex.monerujo.io:18081/mainnet/monerujo.io"),
-        MoneroNode("xmr-node.cakewallet.com:18081", "cakewallet.com", "xmr-node.cakewallet.com:18081/mainnet/cakewallet.com"),
         MoneroNode("monero.stackwallet.com:18081", "stackwallet.com", "monero.stackwallet.com:18081/mainnet/stackwallet.com"),
     )
 
@@ -236,7 +239,9 @@ class MoneroNodeManager(
     }
 
     companion object {
-        private val STARTUP_PING_TIMEOUT = 8.seconds
+        // Public nodes from CN/Asia often need >8s RTT; a short cap left the wallet on a
+        // dead stored node and the native layer then timed out at 15s with "sync failed".
+        private val STARTUP_PING_TIMEOUT = 20.seconds
     }
 
     data class NodePingResult(

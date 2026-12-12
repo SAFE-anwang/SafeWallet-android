@@ -39,6 +39,7 @@ class AccountTypeWatchAccountTest {
         val signing = listOf(
             AccountType.Mnemonic(List(12) { "word" }, ""),
             AccountType.MoneroMnemonic(List(25) { "word" }, ""),
+            AccountType.MoneroPrivateKey("11".repeat(32)),
             AccountType.EvmPrivateKey(BigInteger.ONE),
             AccountType.TronPrivateKey(BigInteger.ONE),
             AccountType.StellarSecretKey("secret"),

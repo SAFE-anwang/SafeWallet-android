@@ -34,6 +34,7 @@ class WatchAddressService(
             when (accountType) {
                 is AccountType.Mnemonic,
                 is AccountType.MoneroMnemonic,
+                is AccountType.MoneroPrivateKey,
                 is AccountType.PrivateKey,
                 is AccountType.EvmPrivateKey,
                 is AccountType.TronPrivateKey,

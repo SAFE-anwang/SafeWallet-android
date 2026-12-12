@@ -106,18 +106,17 @@ class RestoreBlockchainsService(
     }
 
     private fun initDefaultToken() {
-        val bscUSDT = App.marketKit.token(TokenQuery(BlockchainType.BinanceSmartChain, TokenType.Eip20("0x55d398326f99059ff775485246999027b3197955")))
-
-        val ethUSDT = App.marketKit.token(TokenQuery(BlockchainType.Ethereum, TokenType.Eip20("0xdac17f958d2ee523a2206206994597c13d831ec7")))
-
-        val bscSafe = App.marketKit.token(TokenQuery(BlockchainType.BinanceSmartChain, TokenType.Eip20("0x4d7fa587ec8e50bd0e9cd837cb4da796f47218a1")))
-
-        val ethSafe = App.marketKit.token(TokenQuery(BlockchainType.Ethereum, TokenType.Eip20("0xee9c1ea4dcf0aaf4ff2d78b6ff83aa69797b65eb")))
-
-        enabledTokens.add(bscUSDT)
-        enabledTokens.add(ethUSDT)
-        enabledTokens.add(bscSafe)
-        enabledTokens.add(ethSafe)
+        // Only auto-enable defaults the restored account can actually drive. A Monero-only
+        // restore must not pick up ETH/BSC tokens — NftAdapterManager would then ask
+        // EvmKitManager for a kit and throw UnsupportedAccountException.
+        listOfNotNull(
+            App.marketKit.token(TokenQuery(BlockchainType.BinanceSmartChain, TokenType.Eip20("0x55d398326f99059ff775485246999027b3197955"))),
+            App.marketKit.token(TokenQuery(BlockchainType.Ethereum, TokenType.Eip20("0xdac17f958d2ee523a2206206994597c13d831ec7"))),
+            App.marketKit.token(TokenQuery(BlockchainType.BinanceSmartChain, TokenType.Eip20("0x4d7fa587ec8e50bd0e9cd837cb4da796f47218a1"))),
+            App.marketKit.token(TokenQuery(BlockchainType.Ethereum, TokenType.Eip20("0xee9c1ea4dcf0aaf4ff2d78b6ff83aa69797b65eb"))),
+        )
+            .filter { it.supports(accountType) && it.blockchainType.supports(accountType) }
+            .forEach { enabledTokens.add(it) }
     }
 
     private fun syncInternalItems() {

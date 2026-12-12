@@ -44,6 +44,7 @@ class SelectBlockchainsViewModel(
             is AccountType.MayachainAddress,
             is AccountType.Mnemonic,
             is AccountType.MoneroMnemonic,
+            is AccountType.MoneroPrivateKey,
             is AccountType.EvmPrivateKey,
             is AccountType.PrivateKey,
             is AccountType.TronPrivateKey,

@@ -293,6 +293,20 @@ sealed class AccountType : Parcelable {
         }
     }
 
+    // 64-hex private spend key. Stored like TronPrivateKey (raw secret, no mnemonic);
+    // wallet open converts to Electrum seed in memory only for monero-kit.
+    @Parcelize
+    @Serializable
+    data class MoneroPrivateKey(val key: String) : AccountType() {
+        override fun equals(other: Any?): Boolean {
+            return other is MoneroPrivateKey && key.equals(other.key, ignoreCase = true)
+        }
+
+        override fun hashCode(): Int {
+            return key.lowercase().hashCode()
+        }
+    }
+
     @Parcelize
     @Serializable
     data class Passkey(val credentialId: String) : AccountType() {
@@ -403,6 +417,7 @@ sealed class AccountType : Parcelable {
             is EvmPrivateKey -> "EVM Private Key"
             is PrivateKey -> "Private Key"
             is TronPrivateKey -> "TRON Private Key"
+            is MoneroPrivateKey -> "Monero Private Key"
             is Passkey -> "Passkey"
             is StellarSecretKey -> "Stellar Secret Key"
             is MoneroWatchAccount -> "Monero Watch Wallet"
