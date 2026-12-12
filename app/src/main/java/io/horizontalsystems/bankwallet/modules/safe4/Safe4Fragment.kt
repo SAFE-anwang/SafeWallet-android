@@ -178,6 +178,44 @@ private fun Safe4Sections(
     )
 
     Spacer(Modifier.height(25.dp))
+
+    Text(
+        text = stringResource(R.string.SRC20_Linear_Lock_Section),
+        style = ComposeAppTheme.typography.subheadB,
+        color = ComposeAppTheme.colors.leah,
+        maxLines = 1,
+        modifier = Modifier.padding(horizontal = 16.dp)
+    )
+
+    Spacer(Modifier.height(10.dp))
+
+    CellSingleLineLawrenceSection(
+        listOf(
+            {
+                HsSettingCell(
+                    R.string.SRC20_Linear_Lock,
+                    R.mipmap.ic_app_color,
+                    onClick = { Safe4Module.handlerSrc20LinearLock(navController) }
+                )
+            },
+            {
+                HsSettingCell(
+                    R.string.SRC20_Linear_Lock_Records,
+                    R.mipmap.ic_app_color,
+                    onClick = { Safe4Module.handlerSrc20LinearLockRecords(navController) }
+                )
+            },
+            {
+                HsSettingCell(
+                    R.string.SRC20_Linear_Lock_Withdraw,
+                    R.mipmap.ic_app_color,
+                    onClick = { Safe4Module.handlerSrc20LinearLockWithdraw(navController) }
+                )
+            }
+        )
+    )
+
+    Spacer(Modifier.height(25.dp))
     Safe3Cell(R.string.Safe4_Locked)
 
     Spacer(Modifier.height(10.dp))
@@ -787,44 +825,6 @@ private fun Safe4Sections(
 
                         Safe4Module.src20Deploy(false, navController)
                     }
-                )
-            }
-        )
-    )
-
-    Spacer(Modifier.height(25.dp))
-
-    Text(
-        text = stringResource(R.string.SRC20_Linear_Lock_Section),
-        style = ComposeAppTheme.typography.subheadB,
-        color = ComposeAppTheme.colors.leah,
-        maxLines = 1,
-        modifier = Modifier.padding(horizontal = 16.dp)
-    )
-
-    Spacer(Modifier.height(10.dp))
-
-    CellSingleLineLawrenceSection(
-        listOf(
-            {
-                HsSettingCell(
-                    R.string.SRC20_Linear_Lock,
-                    R.mipmap.ic_app_color,
-                    onClick = { Safe4Module.handlerSrc20LinearLock(navController) }
-                )
-            },
-            {
-                HsSettingCell(
-                    R.string.SRC20_Linear_Lock_Records,
-                    R.mipmap.ic_app_color,
-                    onClick = { Safe4Module.handlerSrc20LinearLockRecords(navController) }
-                )
-            },
-            {
-                HsSettingCell(
-                    R.string.SRC20_Linear_Lock_Withdraw,
-                    R.mipmap.ic_app_color,
-                    onClick = { Safe4Module.handlerSrc20LinearLockWithdraw(navController) }
                 )
             }
         )
