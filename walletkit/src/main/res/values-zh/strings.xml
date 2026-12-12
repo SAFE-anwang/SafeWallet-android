@@ -2373,6 +2373,7 @@
     <string name="Method_Add_Lock_Day">追加锁定</string>
     <string name="Method_Add_Liquidity">添加流动性</string>
     <string name="Method_SRC20_Lock">SRC20 锁仓</string>
+    <string name="Method_SRC20_Linear_Lock">SRC20线性锁仓</string>
     <string name="Method_USDT_Cross">USDT 跨链</string>
     <string name="Get_Safe3_Test_Coin">SAFE领取</string>
     <string name="Get_Safe3_Test_Coin_Button">领取</string>

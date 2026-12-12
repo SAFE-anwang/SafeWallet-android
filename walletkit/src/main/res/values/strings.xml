@@ -2988,6 +2988,7 @@
     <string name="Method_Add_Lock_Day">Add Lock Day</string>
     <string name="Method_Add_Liquidity">Add Liquidity</string>
     <string name="Method_SRC20_Lock">SRC20 Locked</string>
+    <string name="Method_SRC20_Linear_Lock">SRC20 Linear Lock</string>
     <string name="Method_USDT_Cross">USDT Cross</string>
     <string name="Get_Safe3_Test_Coin">Get SAFE Coin</string>
     <string name="Get_Safe3_Test_Coin_Button">GET</string>
