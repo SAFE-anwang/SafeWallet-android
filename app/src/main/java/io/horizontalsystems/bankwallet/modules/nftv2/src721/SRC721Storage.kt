@@ -36,14 +36,21 @@ object SRC721Storage {
     /** 已删除（本地隐藏）的合约地址 key 前缀 */
     private const val REMOVED_PREFIX = "src721_removed_"
 
+    /** NFT 管理页最近一次成功渲染的列表缓存 key 前缀（按链 + creator 隔离） */
+    private const val MANAGER_LIST_PREFIX = "src721_manager_list_"
+
     private val gson = Gson()
     private val listType = object : TypeToken<List<SRC721ContractInfo>>() {}.type
+    private val managerListType = object : TypeToken<List<SRC721ManagerItem>>() {}.type
     private val addressSetType = object : TypeToken<Set<String>>() {}.type
 
     /** 当前链标识：0=主网，1=测试网（与 RedeemStorage / NodeInfo 的约定一致） */
     private fun chainType(): Int = if (App.localStorage.isSafe4TestNet) 1 else 0
 
     private fun key(): String = "src721_contracts_${chainType()}"
+
+    private fun managerListKey(creator: String): String =
+        "$MANAGER_LIST_PREFIX${chainType()}_${creator.lowercase()}"
 
     /**
      * 把旧版全局 key 的数据迁移到当前链，并清理旧 key。
@@ -165,5 +172,44 @@ object SRC721Storage {
 
     private fun persist(all: List<SRC721ContractInfo>) {
         MMKV.defaultMMKV()?.putString(key(), gson.toJson(all))
+    }
+
+    /**
+     * 读取 NFT 管理页本地缓存列表。
+     *
+     * 打开管理页时优先展示，再后台拉新；已本地删除的地址会被过滤掉。
+     */
+    @Synchronized
+    fun loadManagerList(creator: String): List<SRC721ManagerItem> {
+        val json = MMKV.defaultMMKV()?.getString(managerListKey(creator), null)
+            ?: return emptyList()
+        val cached: List<SRC721ManagerItem> = try {
+            gson.fromJson(json, managerListType) ?: emptyList()
+        } catch (_: Throwable) {
+            // release 升级改字段 / 脏数据：丢弃缓存，走网络刷新
+            emptyList()
+        }
+        if (cached.isEmpty()) return emptyList()
+        val removed = removedAddresses()
+        return cached
+            .filter { it.info.address.lowercase() !in removed }
+            .map { item ->
+                // logo 落在 cacheDir，系统清缓存后绝对路径会失效；按合约地址重新解析本地文件
+                val logo = SRC721LogoProvider.cachedPath(item.info.address)
+                    ?: item.logoPath?.takeIf { path ->
+                        try {
+                            java.io.File(path).isFile
+                        } catch (_: Throwable) {
+                            false
+                        }
+                    }
+                if (logo == item.logoPath) item else item.copy(logoPath = logo)
+            }
+    }
+
+    /** 持久化最近一次成功刷新的管理列表，供下次打开优先展示。 */
+    @Synchronized
+    fun saveManagerList(creator: String, items: List<SRC721ManagerItem>) {
+        MMKV.defaultMMKV()?.putString(managerListKey(creator), gson.toJson(items))
     }
 }

@@ -49,6 +49,12 @@ class SRC721ManagerViewModel(
         get() = evmKitWrapper.signer!!.privateKey.toHexString()
 
     init {
+        // 打开时优先展示本地缓存，再后台拉接口 + 链上数据刷新
+        val cached = SRC721Storage.loadManagerList(creator)
+        if (cached.isNotEmpty()) {
+            items = cached
+            emitState()
+        }
         refresh()
     }
 
@@ -68,8 +74,8 @@ class SRC721ManagerViewModel(
             // 管理列表数据来自 insight 接口：每次刷新都重新请求（force=true），
             // 不复用上次的索引缓存；请求失败时回退到最近一次成功的索引，
             // 避免一次网络抖动就把列表清空。
-            val apiTokens = Safe4NftAssetsService.fetchTokens(force = true)
-                ?: Safe4NftAssetsService.cachedTokens()
+            val apiResult = Safe4NftAssetsService.fetchTokens(force = true)
+            val apiTokens = apiResult ?: Safe4NftAssetsService.cachedTokens()
             val apiAddresses = apiTokens.map { it.address.lowercase() }.toSet()
 
             // 接口数据：顺序沿用接口返回顺序的倒序，只取 creator 为本账户的合约
@@ -95,10 +101,16 @@ class SRC721ManagerViewModel(
             // 本地注册表里「接口没有、链上也不存在」的残留记录顺手清掉
             pruneMissingLocalRecords(apiAddresses)
 
+            // 接口成功时写本地缓存；失败则保留当前（含磁盘缓存）列表，避免一次抖动清空页面
+            if (apiResult != null) {
+                SRC721Storage.saveManagerList(creator, fromApi)
+            }
+
             withContext(Dispatchers.Main) {
-                // 管理列表只展示接口数据：本地注册表不再参与渲染
-                items = fromApi
-                emitState()
+                if (apiResult != null || fromApi.isNotEmpty() || items.isEmpty()) {
+                    items = fromApi
+                    emitState()
+                }
             }
         }.invokeOnCompletion {
             // 无论成功失败都要结束加载态，否则页面会一直停在加载动画、
