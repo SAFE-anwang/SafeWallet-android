@@ -99,9 +99,13 @@ class NftStorage(
         exception.printStackTrace()
     }
 
-    fun assetsBriefMetadata(nftUids: Set<NftUid>): List<NftAssetBriefMetadata> =
-        nftDao.getNftAssetBriefMetadataRecords(nftUids.toList()).map {
-        NftAssetBriefMetadata(it.nftUid, it.providerCollectionUid, it.name, it.imageUrl, it.previewImageUrl)
+    fun assetsBriefMetadata(nftUids: Set<NftUid>): List<NftAssetBriefMetadata> {
+        if (nftUids.isEmpty()) return emptyList()
+        return nftUids.toList().chunked(900).flatMap { chunk ->
+            nftDao.getNftAssetBriefMetadataRecords(chunk)
+        }.map {
+            NftAssetBriefMetadata(it.nftUid, it.providerCollectionUid, it.name, it.imageUrl, it.previewImageUrl)
+        }
     }
 
     fun assetShortMetadata(nftUid: NftUid) : NftAssetShortMetadata? {

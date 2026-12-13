@@ -106,8 +106,13 @@ class LockRecordInfoRepository(
     }
 
     fun delete(lockId: List<Long>, contract: String) {
+        if (lockId.isEmpty()) return
         val chainType = getChainType()
-        lockRecordDao.delete(lockId, contract.lowercase(), chainType)
+        val contact = contract.lowercase()
+        // Room expands IN (:id) to one bind each; leave room for contact + chainType.
+        lockId.chunked(500).forEach { chunk ->
+            lockRecordDao.delete(chunk, contact, chainType)
+        }
     }
 
     fun getRecordIds(contract: String, creator: String): List<Long> {

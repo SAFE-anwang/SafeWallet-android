@@ -10,8 +10,10 @@ class ScannedTransactionStorage(
     fun getScannedTransaction(hash: ByteArray): ScannedTransaction? =
         dao.getByHash(hash)
 
-    fun getScannedTransactions(hashes: List<ByteArray>): List<ScannedTransaction> =
-        dao.getByHashes(hashes)
+    fun getScannedTransactions(hashes: List<ByteArray>): List<ScannedTransaction> {
+        if (hashes.isEmpty()) return emptyList()
+        return hashes.chunked(900).flatMap { dao.getByHashes(it) }
+    }
 
     fun isSpam(hash: ByteArray): Boolean =
         dao.getByHash(hash)?.isSpam == true
