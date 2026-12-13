@@ -2987,6 +2987,7 @@
     <string name="Method_Node_Contract_Deployment">Contract deployment</string>
     <string name="Method_Add_Lock_Day">Add Lock Day</string>
     <string name="Method_Add_Liquidity">Add Liquidity</string>
+    <string name="Method_Remove_Liquidity">Remove Liquidity</string>
     <string name="Method_SRC20_Lock">SRC20 Locked</string>
     <string name="Method_SRC20_Linear_Lock">SRC20 Linear Lock</string>
     <string name="Method_USDT_Cross">USDT Cross</string>

@@ -109,14 +109,31 @@ class EvmLabelManager(
             "0x60806040" -> Translator.getString(R.string.Method_Node_Contract_Deployment)
             "0x38e06620" -> Translator.getString(R.string.Method_Add_Lock_Day)
             "0xe8e33700",
-            "0xf305d719" -> Translator.getString(R.string.Method_Add_Liquidity)
+            "0xf305d719",
+            // Uniswap/Pancake V3 NPM: mint / increaseLiquidity
+            "0x88316456",
+            "0x219f5d17" -> Translator.getString(R.string.Method_Add_Liquidity)
+            // V2 remove + V3 NPM decreaseLiquidity / collect
+            "0xbaa2abde",
+            "0x2195995c",
+            "0x0c49ccbe",
+            "0xfc6f7865" -> Translator.getString(R.string.Method_Remove_Liquidity)
+            // V3 NPM multicall — inspect inner selectors when possible
+            "0xac9650d8",
+            "0x5ae401dc" -> labelV3Multicall(input, to)
+                ?: methodLabelDao.get(methodId.lowercase())?.label
             "0x2e1a7d4d",
             "0xd0e30db0" -> Translator.getString(R.string.SAFE4_Swap_Tx_Title)
             "0x9c4ee6bf" -> Translator.getString(R.string.Safe4_Line_Locked)
             "0x198581a5" -> Translator.getString(R.string.SRC20_Info_Promotion)
             "0x40c10f19",
             "0x61016060" -> Translator.getString(R.string.SRC20_Deploy_Title)
-            "0x42966c68" -> Translator.getString(R.string.SRC20_Info_Destroy)
+            // burn(uint256): NPM burn = remove liquidity; otherwise SRC20 destroy
+            "0x42966c68" -> if (isV3PositionManager(to)) {
+                Translator.getString(R.string.Method_Remove_Liquidity)
+            } else {
+                Translator.getString(R.string.SRC20_Info_Destroy)
+            }
             "0x8d6dbe42" -> Translator.getString(R.string.Super_Node_Modify_IncentivePlan)
             "0x9fbe5cc5" -> Translator.getString(R.string.RemoveVote)
             // SRC20LockFactory.lock (legacy) vs batchLock (linear)
@@ -125,6 +142,32 @@ class EvmLabelManager(
             "0x49530e18" -> Translator.getString(R.string.Method_USDT_Cross)
             else -> methodLabelDao.get(methodId.lowercase())?.label
         }
+    }
+
+    private fun isV3PositionManager(to: String?): Boolean {
+        val addr = to?.lowercase() ?: return false
+        return addr == PANCAKE_V3_NPM || addr == UNISWAP_V3_NPM
+    }
+
+    /**
+     * multicall(bytes[]) on a V3 position manager usually wraps mint / increase / decrease.
+     * Prefer the inner liquidity label when a known selector appears in the payload.
+     */
+    private fun labelV3Multicall(input: ByteArray, to: String?): String? {
+        if (!isV3PositionManager(to)) return null
+        val hex = input.toRawHexString().lowercase()
+        return when {
+            hex.contains("88316456") || hex.contains("219f5d17") ->
+                Translator.getString(R.string.Method_Add_Liquidity)
+            hex.contains("0c49ccbe") || hex.contains("fc6f7865") || hex.contains("42966c68") ->
+                Translator.getString(R.string.Method_Remove_Liquidity)
+            else -> Translator.getString(R.string.Method_Add_Liquidity)
+        }
+    }
+
+    companion object {
+        private const val PANCAKE_V3_NPM = "0x46a15b0b27311cedf172ab29e4f4766fbe7f4364"
+        private const val UNISWAP_V3_NPM = "0xc36442b4a4522e871399cd717abdd847ab11fe88"
     }
 
     private fun addressLabel(address: String): String? {

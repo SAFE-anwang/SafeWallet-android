@@ -1204,12 +1204,19 @@ class TransactionViewItemFactory(
         nftAction: Safe4NftActionDetector.NftAction? = null
     ): TransactionViewItem {
         val (primaryValue: ColoredValue?, secondaryValue: ColoredValue?) = getValues(incomingValues, outgoingValues, currencyValue, nftMetadata)
-        val title = when (nftAction) {
-            Safe4NftActionDetector.NftAction.Mint -> Translator.getString(R.string.Method_Nft_Mint)
-            Safe4NftActionDetector.NftAction.Burn -> Translator.getString(R.string.Nft_Tx_Burn)
-            Safe4NftActionDetector.NftAction.Promote -> Translator.getString(R.string.Nft_Tx_Promotion)
-            Safe4NftActionDetector.NftAction.Transfer -> Translator.getString(R.string.Nft_Tx_Send)
-            null -> method ?: Translator.getString(R.string.Transactions_ContractCall)
+        // Liquidity method labels (V3 mint/multicall/etc.) win over NFT Mint —
+        // Pancake/Uniswap position managers are also ERC-721 contracts.
+        val title = when {
+            !method.isNullOrBlank() -> method
+            nftAction == Safe4NftActionDetector.NftAction.Mint ->
+                Translator.getString(R.string.Method_Nft_Mint)
+            nftAction == Safe4NftActionDetector.NftAction.Burn ->
+                Translator.getString(R.string.Nft_Tx_Burn)
+            nftAction == Safe4NftActionDetector.NftAction.Promote ->
+                Translator.getString(R.string.Nft_Tx_Promotion)
+            nftAction == Safe4NftActionDetector.NftAction.Transfer ->
+                Translator.getString(R.string.Nft_Tx_Send)
+            else -> Translator.getString(R.string.Transactions_ContractCall)
         }
 
         return TransactionViewItem(

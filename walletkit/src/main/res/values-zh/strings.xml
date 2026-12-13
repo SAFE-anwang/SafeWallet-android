@@ -2372,6 +2372,7 @@
     <string name="Method_Node_Contract_Deployment">合约部署</string>
     <string name="Method_Add_Lock_Day">追加锁定</string>
     <string name="Method_Add_Liquidity">添加流动性</string>
+    <string name="Method_Remove_Liquidity">移除流动性</string>
     <string name="Method_SRC20_Lock">SRC20 锁仓</string>
     <string name="Method_SRC20_Linear_Lock">SRC20线性锁仓</string>
     <string name="Method_USDT_Cross">USDT 跨链</string>
