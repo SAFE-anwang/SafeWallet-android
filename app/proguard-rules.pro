@@ -154,6 +154,12 @@
 # ============================================================
 -dontwarn rx.**
 -dontwarn io.reactivex.**
+# Scarlet @Receive 通过反射读 genericReturnType，必须是 ParameterizedType
+# （如 Flowable<Event>）。R8 full mode 会把 Flowable 改名并丢掉 Signature，
+# release 启动 ChainstackRealtimeSync/NodeWebSocket 时崩溃：
+#   IllegalArgumentException: Receive method must return ParameterizedType
+#   ... NodeWebSocket$WebSocketService.observeEvents() 返回 vi4
+-keep class io.reactivex.** { *; }
 -keepclassmembers class rx.internal.util.unsafe.*ArrayQueue*Field* {
     long producerIndex;
     long consumerIndex;
@@ -164,6 +170,15 @@
 -keepclassmembers class rx.internal.util.unsafe.BaseLinkedQueueConsumerNodeRef {
     rx.internal.util.atomic.LinkedQueueNode consumerNode;
 }
+
+# ============================================================
+# Scarlet (WalletConnect fork still uses com.tinder.scarlet.*)
+# ============================================================
+-keep class com.tinder.scarlet.** { *; }
+-keepclassmembers interface * {
+    @com.tinder.scarlet.ws.* <methods>;
+}
+-keep class io.horizontalsystems.ethereumkit.api.core.NodeWebSocket$WebSocketService { *; }
 
 # ============================================================
 # WalletConnect / Web3 — suppress warnings from optional deps
