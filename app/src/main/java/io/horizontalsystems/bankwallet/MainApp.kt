@@ -5,6 +5,7 @@ import com.tencent.mmkv.MMKV
 import io.horizontalsystems.bankwallet.core.AppBankWalletServices
 import io.horizontalsystems.bankwallet.core.adapters.nft.Safe4NftAdapter
 import io.horizontalsystems.bankwallet.core.bankConfig
+import io.horizontalsystems.bankwallet.core.managers.WalletRecordWriter
 import io.horizontalsystems.bankwallet.core.providers.AppConfigProvider
 import io.horizontalsystems.bankwallet.core.providers.nft.NftContractAssetsProvider
 import io.horizontalsystems.bankwallet.core.providers.nft.NftMetadataResolver
@@ -52,6 +53,14 @@ import io.horizontalsystems.walletkit.modules.safe4.Safe4TestNetController
  */
 class MainApp : App() {
     override fun onCreate() {
+        // 与 safewallet3 一致：未捕获异常写入本地 crash_logs.txt，再交给系统默认处理
+        val walletRecordWriter = WalletRecordWriter(this)
+        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            walletRecordWriter.writeCrashLog(thread, throwable)
+            defaultHandler?.uncaughtException(thread, throwable)
+        }
+
         // Must run before any MMKV.defaultMMKV() / mmkvWithID() usage (e.g. MainActivity, NFT cache).
         MMKV.initialize(this)
         // Resolve SRC20 logos as early as possible (balance / coin list paint during init).
