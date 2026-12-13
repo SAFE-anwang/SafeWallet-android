@@ -174,7 +174,7 @@ private fun Safe4Sections(
                     }
                 }
             )
-        },{
+        }/*,{
             HsSettingCell(
                 R.string.SAFE4_Line_Lock_Unlock_Records,
                 R.mipmap.ic_app_color,
@@ -185,7 +185,7 @@ private fun Safe4Sections(
                     }
                 }
             )
-        })
+        }*/)
     )
 
     Spacer(Modifier.height(25.dp))

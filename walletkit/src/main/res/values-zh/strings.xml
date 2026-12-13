@@ -2162,7 +2162,7 @@
     <string name="Safe_Four_Super_Node_Mine">我的超级节点</string>
     <string name="Safe_Four_Master_Node_Mine">我的主节点</string>
     <string name="Safe_Four_Proposal">提案</string>
-    <string name="Safe_Four_Lock">锁仓</string>
+    <string name="Safe_Four_Lock">锁仓及解锁提现</string>
     <string name="Safe_Four_Vote">投票</string>
     <string name="Safe_Four_Profit">收益</string>
     <string name="Safe_Four_Register_Node_Create">创建</string>

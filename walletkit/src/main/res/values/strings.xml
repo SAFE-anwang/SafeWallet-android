@@ -2773,7 +2773,7 @@
     <string name="Safe_Four_Super_Node_Mine">My Super Node</string>
     <string name="Safe_Four_Master_Node_Mine">My Master Node</string>
     <string name="Safe_Four_Proposal">Proposal</string>
-    <string name="Safe_Four_Lock">Locked</string>
+    <string name="Safe_Four_Lock">Lock &amp; Unlock Withdraw</string>
     <string name="Safe_Four_Vote">Vote</string>
     <string name="Safe_Four_Profit">Profit</string>
     <string name="Safe_Four_Register_Node_Create">Create</string>
