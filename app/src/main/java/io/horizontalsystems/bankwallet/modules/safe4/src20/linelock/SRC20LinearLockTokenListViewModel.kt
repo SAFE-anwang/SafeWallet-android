@@ -22,7 +22,9 @@ class SRC20LinearLockTokenListViewModel(
             .filter {
                 it.account == safe4Wallet.account &&
                     it.token.blockchainType is BlockchainType.SafeFour &&
-                    it.token.type is TokenType.Eip20
+                    it.token.type is TokenType.Eip20 &&
+                    // LP tokens are not lockable SRC20 assets (same as balance list).
+                    it.token.coin.code != "safeswap-V2"
             }
             .mapNotNull { wallet ->
                 val contract = (wallet.token.type as TokenType.Eip20).address
