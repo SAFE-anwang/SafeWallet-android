@@ -26,7 +26,6 @@ import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Constants
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.MethodID
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Name
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.PairAddressNonce
-import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.PermitData
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.Token
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.TokenAmount
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.util.TotalSupply
@@ -38,6 +37,8 @@ import io.horizontalsystems.marketkit.models.TokenEntity
 import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.walletkit.core.managers.getEvmKitManager
+import io.horizontalsystems.walletkit.modules.send.SendResult
+import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.reactivex.disposables.CompositeDisposable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,7 +54,6 @@ import org.web3j.abi.datatypes.generated.Uint128
 import org.web3j.abi.datatypes.generated.Uint256
 import org.web3j.abi.datatypes.generated.Uint8
 import org.web3j.crypto.Credentials
-import org.web3j.crypto.ECKeyPair
 import org.web3j.crypto.Sign
 import org.web3j.crypto.StructuredDataEncoder
 import org.web3j.protocol.Web3j
@@ -96,6 +96,14 @@ class LiquidityListViewModel(
     /** True when at least one BSC/ETH/SAFE RPC query failed after retries. */
     private var queryFailed = false
 
+    // Per-chain load flags: empty state only after the current tab's fetch finishes.
+    private var v2ReadyBsc = false
+    private var v2ReadyEth = false
+    private var v2ReadySafe4 = false
+    private var v3ReadyBsc = false
+    private var v3ReadyEth = false
+    private var v3ReadySafe4 = false
+
     private val amountValidator = AmountValidator()
     var amountCaution: HSCaution? = null
     private var inputRemoveAmount: BigDecimal? = null
@@ -134,6 +142,28 @@ class LiquidityListViewModel(
     val removeErrorMessage = SingleLiveEvent<String?>()
     val removeSuccessMessage = SingleLiveEvent<String>()
     val queryErrorMessage = SingleLiveEvent<String>()
+
+    /** Bottom Hud status for remove-liquidity (Sending / Sent / Failed). */
+    var removeSendResult by mutableStateOf<SendResult?>(null)
+        private set
+
+    fun clearRemoveSendResult() {
+        removeSendResult = null
+    }
+
+    private fun postRemoveSending() {
+        removeSendResult = SendResult.Sending
+    }
+
+    private fun postRemoveSuccess(txHash: String? = null) {
+        removeSendResult = SendResult.Sent(txHash = txHash)
+    }
+
+    private fun postRemoveFailure(message: String?) {
+        val text = message?.takeIf { it.isNotBlank() }
+            ?: if (App.languageManager.currentLanguage == "zh") "移除失败" else "Remove Fail"
+        removeSendResult = SendResult.Failed(HSCaution(TranslatableString.PlainString(text)))
+    }
 
     private var amount = ""
     private var secondaryInfo: String = ""
@@ -186,6 +216,7 @@ class LiquidityListViewModel(
     fun reset() {
         amountCaution = null
         inputRemoveAmount = null
+        removeSendResult = null
         emitState()
     }
 
@@ -229,6 +260,7 @@ class LiquidityListViewModel(
     }
 
     private fun getAllLiquidity() {
+        resetV2ReadyFlags()
         viewState = ViewState.Loading
         val activeWallets = accountManager.activeAccount?.let {
             storage.wallets(it).filter {
@@ -249,7 +281,9 @@ class LiquidityListViewModel(
             }
         } ?: listOf()
         if (activeWallets.isEmpty() && activeETHWallets.isEmpty() && activeSafe4Wallets.isEmpty()) {
-            viewState = ViewState.Success
+            v2ReadyBsc = true
+            v2ReadyEth = true
+            v2ReadySafe4 = true
             isRefreshing = false
             emitState()
             return
@@ -301,7 +335,7 @@ class LiquidityListViewModel(
                 }
             }
             liquidityViewItemsSafe4 = listSafe4.toList()
-            viewState = ViewState.Success
+            v2ReadySafe4 = true
             emitState()
 
             getAllPair(activeWallets).forEach { pair ->
@@ -326,6 +360,7 @@ class LiquidityListViewModel(
                 }
             }
             liquidityViewItemsBSC = list.toList()
+            v2ReadyBsc = true
             emitState()
 
             getAllPair(activeETHWallets).forEach { pair ->
@@ -361,8 +396,8 @@ class LiquidityListViewModel(
                     queryErrorMessage.value = msg
                 }
             }
-            viewState = ViewState.Success
             liquidityViewItemsEth = listEth.toList()
+            v2ReadyEth = true
             isRefreshing = false
             emitState()
          }
@@ -435,7 +470,7 @@ class LiquidityListViewModel(
         val pairAddress = pair.get(0) as String
         val token0 = pair.get(1) as Token
         val token1 = pair.get(2) as Token
-        val isChange = token0.address != tokenAAddress
+        val isChange = !token0.address.equals(tokenAAddress, ignoreCase = true)
 
         val r0: BigInteger = pair[3] as BigInteger
         val r1: BigInteger = pair[4] as BigInteger
@@ -466,11 +501,13 @@ class LiquidityListViewModel(
 
         // 没有添加流动性
         if (balanceOfAccount.equals(BigInteger.ZERO))   return null
+        // Keep walletA/addressA (and B) aligned with pair token0/token1 order.
+        // Mismatched decimals (e.g. ETH USDT=6 vs WETH=18) break remove minAmounts.
         return LiquidityListModule.LiquidityItem(
                 if (isChange) walletB else walletA,
                 if (isChange) walletA else walletB,
-                tokenAAddress,
-                tokenBAddress,
+                if (isChange) tokenBAddress else tokenAAddress,
+                if (isChange) tokenAAddress else tokenBAddress,
                 pooledR0Amount,
                 pooledR1Amount,
                 balanceOfAccount,
@@ -480,6 +517,7 @@ class LiquidityListViewModel(
     }
 
     private fun emitState() {
+        viewState = if (isCurrentTabReady()) ViewState.Success else ViewState.Loading
         val newUiState = LiquidityUiState(
             liquidityViewItems = viewItems(),
             viewState = viewState,
@@ -550,6 +588,33 @@ class LiquidityListViewModel(
         }
     }
 
+    private fun isCurrentTabReady(): Boolean {
+        return when (selectedVersion) {
+            LiquidityListModule.LiquidityVersion.V2 -> when (selectedTab) {
+                LiquidityListModule.Tab.BSC -> v2ReadyBsc
+                LiquidityListModule.Tab.ETH -> v2ReadyEth
+                LiquidityListModule.Tab.SAFE4 -> v2ReadySafe4
+            }
+            LiquidityListModule.LiquidityVersion.V3 -> when (selectedTab) {
+                LiquidityListModule.Tab.BSC -> v3ReadyBsc
+                LiquidityListModule.Tab.ETH -> v3ReadyEth
+                LiquidityListModule.Tab.SAFE4 -> v3ReadySafe4
+            }
+        }
+    }
+
+    private fun resetV2ReadyFlags() {
+        v2ReadyBsc = false
+        v2ReadyEth = false
+        v2ReadySafe4 = false
+    }
+
+    private fun resetV3ReadyFlags() {
+        v3ReadyBsc = false
+        v3ReadyEth = false
+        v3ReadySafe4 = false
+    }
+
     private fun removeItem(removeIndex: Int) {
         val list = mutableListOf<LiquidityViewItem>()
 
@@ -603,7 +668,16 @@ class LiquidityListViewModel(
     private fun getAllV3Liquidity() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val account = accountManager.activeAccount ?: return@launch
+                resetV3ReadyFlags()
+                emitState()
+                val account = accountManager.activeAccount
+                if (account == null) {
+                    v3ReadyBsc = true
+                    v3ReadyEth = true
+                    v3ReadySafe4 = true
+                    emitState()
+                    return@launch
+                }
 
                 // Get wallets per chain (same filter as V2)
                 val activeBSCWallets = storage.wallets(account).filter {
@@ -665,6 +739,9 @@ class LiquidityListViewModel(
                 } catch (e: Exception) {
                     if (isNetworkError(e)) queryFailed = true
                     Log.e("LiquidityListVM", "Error querying BSC V3: ${e.message}")
+                } finally {
+                    v3ReadyBsc = true
+                    emitState()
                 }
 
                 // ETH V3 positions
@@ -696,28 +773,20 @@ class LiquidityListViewModel(
                 } catch (e: Exception) {
                     if (isNetworkError(e)) queryFailed = true
                     Log.e("LiquidityListVM", "Error querying ETH V3: ${e.message}")
+                } finally {
+                    v3ReadyEth = true
+                    emitState()
                 }
 
-                // Safe4 V3 positions
-                /*try {
-                    val safe4Positions = queryV3Positions(web3jSafe4, LiquidityListModule.Tab.SAFE4)
-                    v3PositionItemsSafe4.clear()
-                    safe4Positions.forEach { pos ->
-                        val walletA = safe4WalletsByAddress[pos.token0Address.lowercase()]
-                        val walletB = safe4WalletsByAddress[pos.token1Address.lowercase()]
-                        if (walletA != null && walletB != null) {
-                            v3PositionItemsSafe4.add(buildV3PositionItem(pos, walletA, walletB))
-                        }
-                    }
-                    v3ViewItemsSafe4 = v3PositionItemsSafe4.map { liquidityViewItemFactory.viewItemV3(it) }
-                } catch (e: Exception) {
-                    Log.e("LiquidityListVM", "Error querying Safe4 V3: ${e.message}")
-                }*/
-
-                // Notify UI after V3 query completes
+                // Safe4 V3 not enabled yet — mark ready so the tab is not stuck on Loading.
+                v3ReadySafe4 = true
                 emitState()
             } catch (e: Exception) {
                 Log.e("LiquidityListVM", "Error in getAllV3Liquidity: ${e.message}")
+                v3ReadyBsc = true
+                v3ReadyEth = true
+                v3ReadySafe4 = true
+                emitState()
             }
         }
     }
@@ -929,12 +998,18 @@ class LiquidityListViewModel(
     fun removeV3Liquidity(index: Int, item: LiquidityViewItem) {
         if (amountCaution != null) return
         if (!item.isV3 || item.tokenId == null) return
+        if (removeSendResult is SendResult.Sending) return
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                withContext(Dispatchers.Main) { postRemoveSending() }
                 val evmKitWrapper = App.evmBlockchainManager.getEvmKitManager(
                     item.walletA.token.blockchainType
-                ).evmKitWrapper ?: return@launch
+                ).evmKitWrapper
+                if (evmKitWrapper == null) {
+                    withContext(Dispatchers.Main) { postRemoveFailure(null) }
+                    return@launch
+                }
 
                 val chain = getChain(selectedTab)
                 val positionManager = LiquidityV3Utils.getPositionManager(chain)
@@ -943,7 +1018,10 @@ class LiquidityListViewModel(
 
                 // Get position details again to ensure latest state
                 val positionData = LiquidityV3Utils.positions(web3j, item.tokenId, chain)
-                    ?: return@launch
+                if (positionData == null) {
+                    withContext(Dispatchers.Main) { postRemoveFailure(null) }
+                    return@launch
+                }
 
                 val removePercentDecimal = BigDecimal(removePercent).divide(BigDecimal("100"), 4, RoundingMode.DOWN)
                 val liquidityToRemove = BigDecimal(positionData.liquidity).multiply(removePercentDecimal).toBigInteger()
@@ -952,7 +1030,10 @@ class LiquidityListViewModel(
                 // 这种情况也要继续走 collect，不能直接返回
                 val hasTokensOwed =
                     positionData.tokensOwed0.signum() > 0 || positionData.tokensOwed1.signum() > 0
-                if (liquidityToRemove == BigInteger.ZERO && !hasTokensOwed) return@launch
+                if (liquidityToRemove == BigInteger.ZERO && !hasTokensOwed) {
+                    withContext(Dispatchers.Main) { postRemoveFailure(null) }
+                    return@launch
+                }
 
                 val deadline = Constants.getDeadLine()
 
@@ -977,11 +1058,6 @@ class LiquidityListViewModel(
                 var nonce = web3j.ethGetTransactionCount(recipient, DefaultBlockParameterName.LATEST)
                     .send().transactionCount
 
-                val successText = if (App.languageManager.currentLanguage == "zh") {
-                    "V3移除成功"
-                } else {
-                    "V3 Remove Success"
-                }
                 val failText = if (App.languageManager.currentLanguage == "zh") {
                     "V3移除失败"
                 } else {
@@ -1005,7 +1081,7 @@ class LiquidityListViewModel(
                     Log.i("V3Remove", "decreaseLiquidity hash=$decreaseHash")
 
                     if (decreaseHash == null) {
-                        withContext(Dispatchers.Main) { removeErrorMessage.value = failText }
+                        withContext(Dispatchers.Main) { postRemoveFailure(failText) }
                         return@launch
                     }
 
@@ -1013,11 +1089,13 @@ class LiquidityListViewModel(
                     if (!waitForReceipt(web3j, decreaseHash)) {
                         Log.e("V3Remove", "decreaseLiquidity not confirmed: $decreaseHash")
                         withContext(Dispatchers.Main) {
-                            removeErrorMessage.value = if (App.languageManager.currentLanguage == "zh") {
-                                "decreaseLiquidity 未确认，请稍后重试"
-                            } else {
-                                "decreaseLiquidity not confirmed, please retry"
-                            }
+                            postRemoveFailure(
+                                if (App.languageManager.currentLanguage == "zh") {
+                                    "decreaseLiquidity 未确认，请稍后重试"
+                                } else {
+                                    "decreaseLiquidity not confirmed, please retry"
+                                }
+                            )
                         }
                         return@launch
                     }
@@ -1048,9 +1126,9 @@ class LiquidityListViewModel(
                 withContext(Dispatchers.Main) {
                     if (collectHash != null) {
                         removeItem(index)
-                        removeSuccessMessage.value = successText
+                        postRemoveSuccess(collectHash)
                     } else {
-                        removeErrorMessage.value = failText
+                        postRemoveFailure(failText)
                     }
                 }
 
@@ -1077,7 +1155,7 @@ class LiquidityListViewModel(
             } catch (e: Throwable) {
                 Log.e("removeV3Liquidity", "error=$e")
                 withContext(Dispatchers.Main) {
-                    removeErrorMessage.value = e.message
+                    postRemoveFailure(e.message)
                 }
             }
         }
@@ -1116,11 +1194,16 @@ class LiquidityListViewModel(
 
     fun removeLiquidity(index: Int, walletA: Wallet, tokenAAddress: String, walletB: Wallet, tokenBAddress: String) {
         if (amountCaution != null) return
+        if (removeSendResult is SendResult.Sending) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                withContext(Dispatchers.Main) { postRemoveSending() }
                 val evmKitWrapper =
                     App.evmBlockchainManager.getEvmKitManager(walletA.token.blockchainType).evmKitWrapper
-                        ?: return@launch
+                if (evmKitWrapper == null) {
+                    withContext(Dispatchers.Main) { postRemoveFailure(null) }
+                    return@launch
+                }
                 val tokenA = Token(
                     tokenAAddress,
                     walletA.coin.name,
@@ -1135,14 +1218,15 @@ class LiquidityListViewModel(
                 )
                 val web3j = getWeb3j(selectedTab)
                 val pair =
-                    LiquidityPair.getPairReservesForPancakeSwap(web3j, tokenA, tokenB, getChain(selectedTab)) ?: return@launch
+                    LiquidityPair.getPairReservesForPancakeSwap(web3j, tokenA, tokenB, getChain(selectedTab))
+                if (pair == null) {
+                    withContext(Dispatchers.Main) { postRemoveFailure(null) }
+                    return@launch
+                }
                 val pairAddress = pair.get(0) as String
-                val token00 = pair.get(1) as Token
-                val token11 = pair.get(2) as Token
-                //val isChange = token00.address != tokenAAddress
-                val isChange = false
-                val token0 = if (isChange) token11 else token00
-                val token1 = if (isChange) token00 else token11
+                // Pair returns token0/token1 already sorted; keep that order for the router call.
+                val token0 = pair.get(1) as Token
+                val token1 = pair.get(2) as Token
 
                 val r0: BigInteger = pair[3] as BigInteger
                 val r1: BigInteger = pair[4] as BigInteger
@@ -1150,15 +1234,16 @@ class LiquidityListViewModel(
                 // 查询 流动性代币的数量
                 val poolTokenTotalSupply = TotalSupply.getTotalSupply(web3j, pairAddress)
                 // 查询 当前用户拥有的流动性代币数量
+                val owner = evmKitWrapper.evmKit.receiveAddress.hex
                 val balanceOfAccount = BalanceOf.balanceOf(
                         web3j,
                     pairAddress,
-                    evmKitWrapper!!.evmKit.receiveAddress.hex
+                    owner
                 )
                 Log.d("Pool Token TotalSupply = {}", "$poolTokenTotalSupply")
                 Log.d(
                     "BalanceOf {} = {}",
-                    "${evmKitWrapper!!.evmKit.receiveAddress.hex}, ${balanceOfAccount}}"
+                    "$owner, ${balanceOfAccount}}"
                 )
 
                 // 计算用户在池子中的流动性占比
@@ -1177,12 +1262,17 @@ class LiquidityListViewModel(
                 Log.i("用户在池子中抵押:{} ({})", "$pooledR1Amount, ${token1.symbol}")
 
                 // 用户期望移除抵押 的代币 的百分比;
-                val removePercent = (removePercent / 100f).toString()
+                val removeFraction = BigDecimal(removePercent).divide(BigDecimal(100), 8, RoundingMode.DOWN)
                 val removeLiquidityAmount =
-                    BigDecimal(balanceOfAccount).multiply(BigDecimal(removePercent)).toBigInteger()
+                    BigDecimal(balanceOfAccount).multiply(removeFraction).toBigInteger()
+                if (removeLiquidityAmount.signum() <= 0) {
+                    throw IllegalArgumentException(
+                        if (App.languageManager.currentLanguage == "zh") "移除数量为 0" else "Remove amount is 0"
+                    )
+                }
                 // 将会得到的 token0 和 token1 的数量
-                val removeToken0Amount = pooledR0Amount.multiply(BigDecimal(removePercent))
-                val removeToken1Amount = pooledR1Amount.multiply(BigDecimal(removePercent))
+                val removeToken0Amount = pooledR0Amount.multiply(removeFraction)
+                val removeToken1Amount = pooledR1Amount.multiply(removeFraction)
                 Log.i(
                     "Receive {} Amount : {}",
                     "${token0.symbol}, $removeToken0Amount"
@@ -1208,7 +1298,7 @@ class LiquidityListViewModel(
                 val nonces = PairAddressNonce.nonce(
                         web3j,
                     pairAddress,
-                    evmKitWrapper!!.evmKit.receiveAddress.hex
+                    owner
                 )
                 val deadline = Constants.getDeadLine()
                 val routerAddress = getRouter(selectedTab)
@@ -1217,17 +1307,21 @@ class LiquidityListViewModel(
                     name,
                     chainId,
                     pairAddress,
-                    evmKitWrapper!!.evmKit.receiveAddress.hex,
+                    owner,
                     routerAddress,
                     removeLiquidityAmount,
                     nonces,
                     deadline
                 )
+                Log.d("removeLiquidity", "permitJson=$json")
 
-                val ecKeyPair = ECKeyPair.create(evmKitWrapper!!.signer!!.privateKey)
+                val credentials = credentialsFromSigner(evmKitWrapper)
+                if (!credentials.address.equals(owner, ignoreCase = true)) {
+                    throw IllegalStateException("Signer address mismatch: ${credentials.address} vs $owner")
+                }
                 val structuredDataEncoder = StructuredDataEncoder(json)
                 val signatureData =
-                    Sign.signMessage(structuredDataEncoder.hashStructuredData(), ecKeyPair, false)
+                    Sign.signMessage(structuredDataEncoder.hashStructuredData(), credentials.ecKeyPair, false)
                 val inputParameters: MutableList<Type<*>> = mutableListOf()
                 /*
             function removeLiquidityWithPermit(
@@ -1286,7 +1380,7 @@ class LiquidityListViewModel(
                 // 必须传真实 chainId：默认 1 会让 SAFE4/BSC 签名恢复出错误 sender → invalid sender
                 val hash = TransactionContractSend.send(
                     web3j,
-                    credentialsFromSigner(evmKitWrapper),
+                    credentials,
                     routerAddress,
                     encode,
                     BigInteger.ZERO,
@@ -1301,24 +1395,16 @@ class LiquidityListViewModel(
                 withContext(Dispatchers.Main) {
                     if (hash != null) {
                         removeItem(index)
-                        removeSuccessMessage.value = if (App.languageManager.currentLanguage == "zh") {
-                            "移除成功"
-                        } else {
-                            "Remove Success"
-                        }
+                        postRemoveSuccess(hash)
                     } else {
-                        removeErrorMessage.value = if (App.languageManager.currentLanguage == "zh") {
-                            "移除失败"
-                        } else {
-                            "Remove Fail"
-                        }
+                        postRemoveFailure(null)
                     }
                 }
              //   refresh()
             } catch (e: Throwable) {
                 Log.e("removeLiquidity", "error=$e")
                 withContext(Dispatchers.Main) {
-                    removeErrorMessage.value = e.message
+                    postRemoveFailure(e.message)
                 }
             }
         }
@@ -1343,18 +1429,44 @@ class LiquidityListViewModel(
         value: BigInteger,
         nonce: BigInteger,
         deadline: BigInteger
-    ): String? {
-        val data = PermitData()
-        data.domain.name = name
-        data.domain.version = "1"
-        data.domain.chainId = chainId
-        data.domain.verifyingContract = pairAddress
-        data.message.owner = owner
-        data.message.spender = spender
-        data.message.value = value
-        data.message.nonce = Numeric.toHexStringWithPrefix(nonce)
-        data.message.deadline = deadline.toLong()
-        return Gson().toJson(data)
+    ): String {
+        // Build EIP-712 JSON from Maps. PermitData's private Types nested class can
+        // serialize to a null/empty `types` under Gson+R8, and StructuredDataEncoder
+        // then NPEs on HashMap.keySet().
+        fun field(n: String, t: String) = mapOf("name" to n, "type" to t)
+        val payload = mapOf(
+            "types" to mapOf(
+                "EIP712Domain" to listOf(
+                    field("name", "string"),
+                    field("version", "string"),
+                    field("chainId", "uint256"),
+                    field("verifyingContract", "address"),
+                ),
+                "Permit" to listOf(
+                    field("owner", "address"),
+                    field("spender", "address"),
+                    field("value", "uint256"),
+                    field("nonce", "uint256"),
+                    field("deadline", "uint256"),
+                ),
+            ),
+            "primaryType" to "Permit",
+            "domain" to mapOf(
+                "name" to name,
+                "version" to "1",
+                "chainId" to chainId,
+                "verifyingContract" to pairAddress,
+            ),
+            "message" to mapOf(
+                "owner" to owner,
+                "spender" to spender,
+                // Decimal strings avoid JSON number precision loss on LP amounts (>= 2^53).
+                "value" to value.toString(10),
+                "nonce" to nonce.toString(10),
+                "deadline" to deadline.toString(10),
+            ),
+        )
+        return Gson().toJson(payload)
     }
 
     override fun onCleared() {

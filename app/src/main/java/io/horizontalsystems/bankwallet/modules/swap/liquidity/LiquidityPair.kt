@@ -31,8 +31,8 @@ object LiquidityPair {
             return null
         }
         val sortedTokenAddresses = PairAddress.sort(tokenA.address, tokenB.address)
-        val token0 = if (sortedTokenAddresses[0] == tokenA.address) tokenA else tokenB
-        val token1 = if (sortedTokenAddresses[1] == tokenB.address) tokenB else tokenA
+        val token0 = if (sortedTokenAddresses[0].equals(tokenA.address, ignoreCase = true)) tokenA else tokenB
+        val token1 = if (token0 === tokenA) tokenB else tokenA
         Log.i(
             "R0:{} ({})",
             "${TokenAmount.toBigDecimal(token0, r0, token0.decimals)} ${token0.symbol}"

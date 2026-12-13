@@ -1,7 +1,5 @@
 package io.horizontalsystems.bankwallet.modules.swap.liquidity.util;
 
-import java.math.BigInteger;
-
 public class PermitData {
     public Types types = new Types();
 
@@ -59,9 +57,11 @@ public class PermitData {
 
         public String owner;
         public String spender;
-        public BigInteger value;
+        // Keep uint256 fields as decimal strings so Gson/Jackson never lose precision
+        // (JSON numbers are only safe up to 2^53-1; LP amounts are 1e18-scale).
+        public String value;
         public String nonce;
-        public long deadline;
+        public String deadline;
 
         public String getOwner() {
             return owner;
@@ -79,11 +79,11 @@ public class PermitData {
             this.spender = spender;
         }
 
-        public BigInteger getValue() {
+        public String getValue() {
             return value;
         }
 
-        public void setValue(BigInteger value) {
+        public void setValue(String value) {
             this.value = value;
         }
 
@@ -95,11 +95,11 @@ public class PermitData {
             this.nonce = nonce;
         }
 
-        public long getDeadline() {
+        public String getDeadline() {
             return deadline;
         }
 
-        public void setDeadline(long deadline) {
+        public void setDeadline(String deadline) {
             this.deadline = deadline;
         }
     }

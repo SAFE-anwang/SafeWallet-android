@@ -1,48 +1,38 @@
 package io.horizontalsystems.bankwallet.modules.swap.liquidity.list
 
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.viewModels
-import androidx.lifecycle.Observer
 import androidx.navigation.NavController
-import androidx.navigation.findNavController
 import androidx.navigation.navGraphViewModels
 import io.horizontalsystems.bankwallet.R
+import io.horizontalsystems.core.findNavController
+import io.horizontalsystems.walletkit.CustomSnackbar
+import io.horizontalsystems.walletkit.SnackbarDuration
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.BaseFragment
-import io.horizontalsystems.bankwallet.entities.ViewState
-import io.horizontalsystems.bankwallet.modules.amount.LiquidityAmountInput
-import io.horizontalsystems.bankwallet.modules.balance.ui.LiquidityItemsEmpty
-import io.horizontalsystems.walletkit.modules.coin.overview.ui.Loading
-import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.ui.LiquidityCardSwipable
-import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.ui.LiquidityItems
+import io.horizontalsystems.walletkit.helpers.HudHelper
+import io.horizontalsystems.walletkit.modules.send.SendResult
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.ui.RemoveLiquidityCard
 import io.horizontalsystems.bankwallet.modules.swap.liquidity.list.ui.RemoveLiquidityV3Card
-import io.horizontalsystems.bankwallet.modules.swap.ui.SuggestionsBar
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
-import io.horizontalsystems.walletkit.ui.compose.Keyboard
 import io.horizontalsystems.walletkit.ui.compose.TranslatableString
 import io.horizontalsystems.walletkit.ui.compose.components.*
-import io.horizontalsystems.walletkit.ui.compose.observeKeyboardState
 import io.horizontalsystems.walletkit.ui.extensions.ConfirmationDialog
-import io.horizontalsystems.core.findNavController
-import java.math.BigDecimal
 
 class RemoveLiquidityFragment : BaseFragment() {
 
@@ -60,19 +50,6 @@ class RemoveLiquidityFragment : BaseFragment() {
                 ViewCompositionStrategy.DisposeOnLifecycleDestroyed(viewLifecycleOwner)
             )
             try {
-//                val mainViewModel: LiquidityListViewModel by viewModels { LiquidityListModule.Factory()  }
-                mainViewModel.removeErrorMessage.observe(viewLifecycleOwner, Observer {
-                    it?.let {
-                        Toast.makeText(App.instance, it, Toast.LENGTH_SHORT).show()
-                    }
-                })
-                mainViewModel.removeSuccessMessage.observe(viewLifecycleOwner, Observer {
-                    it?.let {
-                        Toast.makeText(App.instance, it, Toast.LENGTH_SHORT).show()
-                    }
-                   // findNavController().popBackStack()
-                    findNavController().popBackStack(R.id.listLiquidity, true)
-                })
                 setContent {
                     ComposeAppTheme {
                         RemoveLiquidityForAccount(
@@ -135,7 +112,49 @@ fun RemoveLiquidityForAccount(
     viewModel: LiquidityListViewModel,
     removeCallback: (Int, LiquidityViewItem) -> Unit
 ) {
+    val view = LocalView.current
+    val sendResult = viewModel.removeSendResult
+    var snackbarInProcess by remember { mutableStateOf<CustomSnackbar?>(null) }
 
+    when (val result = sendResult) {
+        SendResult.Sending -> {
+            if (snackbarInProcess == null) {
+                snackbarInProcess = HudHelper.showInProcessMessage(
+                    view,
+                    R.string.Send_Sending,
+                    SnackbarDuration.INDEFINITE
+                )
+            }
+        }
+        is SendResult.Sent -> {
+            snackbarInProcess?.dismiss()
+            snackbarInProcess = null
+            HudHelper.showSuccessMessage(
+                view,
+                R.string.Hud_Text_Done,
+                SnackbarDuration.LONG
+            )
+            viewModel.clearRemoveSendResult()
+            Handler(Looper.getMainLooper()).postDelayed({
+                navController.popBackStack(R.id.listLiquidity, true)
+            }, 1200)
+        }
+        is SendResult.Failed -> {
+            snackbarInProcess?.dismiss()
+            snackbarInProcess = null
+            HudHelper.showErrorMessage(view, result.caution.s.toString())
+            viewModel.clearRemoveSendResult()
+        }
+        null -> Unit
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            snackbarInProcess?.dismiss()
+        }
+    }
+
+    val isSending = sendResult is SendResult.Sending
 
     Surface(color = ComposeAppTheme.colors.tyler) {
         Column {
@@ -153,7 +172,6 @@ fun RemoveLiquidityForAccount(
             )
 
             val uiState = viewModel.uiState
-            val amountCaution = uiState.amountCaution
             val tempItem = viewModel.tempItem!!
 
             if (tempItem.isV3) {
@@ -168,22 +186,13 @@ fun RemoveLiquidityForAccount(
 
             Spacer(modifier = Modifier.padding(top = 8.dp))
 
-            /*LiquidityAmountInput(
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                    focusRequester = focusRequester,
-                    availableBalance = BigDecimal(viewModel.tempItem!!.liquidity),
-                    caution = amountCaution,
-                    coinCode = "",
-                    coinDecimal = 18,
-                    fiatDecimal = 2,
-                    onValueChange = {
-                        viewModel.onEnterAmount(it, BigDecimal(viewModel.tempItem!!.liquidity))
-                    }
-            )*/
-
             Spacer(modifier = Modifier.width(8.dp))
 
-            PercentBar(modifier = Modifier.align(Alignment.Start), select = uiState.selectPercent) {
+            PercentBar(
+                modifier = Modifier.align(Alignment.Start),
+                select = uiState.selectPercent,
+                enabled = !isSending,
+            ) {
                 viewModel.setRemovePercent(it)
             }
             Row(
@@ -196,7 +205,7 @@ fun RemoveLiquidityForAccount(
                         onClick = {
                             removeCallback.invoke(viewModel.tempIndex!!, tempItem)
                         },
-                        enabled = true
+                        enabled = !isSending
                 )
                 Spacer(modifier = Modifier.width(8.dp))
             }
@@ -212,6 +221,7 @@ private fun PercentBar(
         modifier: Modifier = Modifier,
         select: Int = 25,
         percents: List<Int> = listOf(25, 50, 75, 100),
+        enabled: Boolean = true,
         onClick: (Int) -> Unit
 ) {
     Box(modifier = modifier) {
@@ -228,8 +238,9 @@ private fun PercentBar(
                         SecondaryButtonDefaults.buttonColors()
                     }
                     ButtonSecondary(
-                            onClick = { onClick.invoke(percent) },
-                            buttonColors = buttonColors
+                            onClick = { if (enabled) onClick.invoke(percent) },
+                            buttonColors = buttonColors,
+                            enabled = enabled,
                     ) {
                         subhead1_leah(text = "$percent%")
                     }
