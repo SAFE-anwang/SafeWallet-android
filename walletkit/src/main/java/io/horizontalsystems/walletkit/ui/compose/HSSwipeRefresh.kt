@@ -11,6 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -35,7 +37,11 @@ fun HSSwipeRefresh(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(topPadding.dp),
-            backgroundColor = ComposeAppTheme.colors.blade,
+            backgroundColor = if (App.localStorage.currentTheme == ThemeType.Blue) {
+                ComposeAppTheme.colors.lawrence
+            } else {
+                ComposeAppTheme.colors.blade
+            },
             contentColor = ComposeAppTheme.colors.leah,
             scale = true
         )

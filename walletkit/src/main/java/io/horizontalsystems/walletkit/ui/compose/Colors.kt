@@ -31,7 +31,8 @@ class Colors(
     val black50 = Black50
     val issykBlue = Color(0xFF3372FF)
     val lightGrey = LightGrey
-    val grey = Grey
+    val grey: Color
+        get() = if (App.localStorage.currentTheme == ThemeType.Blue) Color.Black else Grey
     val yellow50 = Yellow50
     val yellow20 = Yellow20
     val green20 = Green20
@@ -41,6 +42,8 @@ class Colors(
     val steel10 = Steel10
     val steel20: Color
         get() = if (App.localStorage.currentTheme == ThemeType.Blue) SteelLight else Steel20
+    val steelLight = SteelLight
+    val steelDark = SteelDark
 
     val yellowD = YellowD
     val yellowL = YellowL

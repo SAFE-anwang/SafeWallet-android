@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.modules.theme.ThemeType
 
 
 val lightPalette = Colors(
@@ -42,13 +44,29 @@ val darkPalette = Colors(
     ocean = BlueD,
 )
 
+val bluePalette = Colors(
+    jacob = YellowL,
+    remus = GreenL,
+    lucian = RedL,
+    tyler = Blue,
+    leah = Color.Black,
+    lawrence = Color.White,
+    laguna = LagunaL,
+    raina = White50,
+    andy = Black50,
+    blade = Blue,
+    ocean = Blue,
+)
+
 @Composable
 fun ComposeAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable() () -> Unit
 ) {
 
-    val colors = if (darkTheme) {
+    val colors = if (App.localStorage.currentTheme == ThemeType.Blue) {
+        bluePalette
+    } else if (darkTheme) {
         darkPalette
     } else {
         lightPalette
@@ -103,5 +121,5 @@ fun ProvideLocalAssets(
 }
 
 val LocalColors = compositionLocalOf<Colors> {
-    error("No Colors provided")
+    lightPalette
 }
