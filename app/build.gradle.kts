@@ -205,7 +205,9 @@ android {
             buildConfigFieldString("HASH_DIT_BASE_URL", "https://service.hashdit.io/v2/hashdit/")
             buildConfigFieldString("HASH_DIT_API_KEY", "aGMkgODYiUFtTYrSRcEZsIfPHeASOlGYXClJZNWF")
             buildConfigFieldString("USWAP_API_BASE_URL", "https://swap-dev.unstoppable.money/api/v3/")
-            buildConfigFieldString("FASTNEAR_API_KEY", "184c62a885391e6992a550bce09a95920db5d4a95589ddf0e5932e074f6ad6b6")
+            // Empty: the previous shared paid key returns HTTP 402 on api.fastnear.com.
+            // Keyless FastNEAR works; NearKit drops a bad key at runtime as a fallback.
+            buildConfigFieldString("FASTNEAR_API_KEY", "")
         }
 
         release {
@@ -293,7 +295,9 @@ android {
             buildConfigFieldString("HASH_DIT_BASE_URL", "https://service.hashdit.io/v2/hashdit/")
             buildConfigFieldString("HASH_DIT_API_KEY", "aGMkgODYiUFtTYrSRcEZsIfPHeASOlGYXClJZNWF")
             buildConfigFieldString("USWAP_API_BASE_URL", "https://swap-api.unstoppable.money/v3/")
-            buildConfigFieldString("FASTNEAR_API_KEY", "184c62a885391e6992a550bce09a95920db5d4a95589ddf0e5932e074f6ad6b6")
+            // Empty: the previous shared paid key returns HTTP 402 on api.fastnear.com.
+            // Keyless FastNEAR works; NearKit drops a bad key at runtime as a fallback.
+            buildConfigFieldString("FASTNEAR_API_KEY", "")
         }
     }
 
