@@ -31,8 +31,7 @@ android {
 dependencies {
     compileOnly(project(":walletkit"))
 
-    // Local near-android-kit (workspace sibling) so FastNEAR/sync fixes ship with the app.
-    api(project(":near-android-kit:nearkit"))
+    api(libs.kit.near)
 
     testImplementation(libs.junit)
 }
