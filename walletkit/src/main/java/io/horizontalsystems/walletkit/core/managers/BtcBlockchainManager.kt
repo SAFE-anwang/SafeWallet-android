@@ -29,6 +29,8 @@ class BtcBlockchainManager(
         BlockchainType.Litecoin,
         BlockchainType.Dash,
         BlockchainType.Dogecoin,
+        // eCash public peers no longer serve BIP37 bloom filters (ABC 0.34.5+).
+        BlockchainType.ECash,
     )
 
     val blockchainTypes by lazy {

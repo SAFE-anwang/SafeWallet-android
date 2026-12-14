@@ -12,6 +12,7 @@ private val blockchairSyncEnabledBlockchains =
         BlockchainType.Litecoin,
         BlockchainType.Dash,
         BlockchainType.Dogecoin,
+        BlockchainType.ECash,
     )
 
 /** Maps the stored restore mode to the kit's sync mode; lives with the kits in the chain module. */
@@ -20,8 +21,8 @@ fun BtcBlockchainManager.syncMode(blockchainType: BlockchainType, accountOrigin:
         return SyncMode.Blockchair()
     }
 
-    // Dogecoin kit only supports Blockchair / Full (no Hybrid API restore like BTC).
-    if (blockchainType == BlockchainType.Dogecoin) {
+    // Dogecoin / eCash: no viable Hybrid peer IBD (eCash peers dropped BIP37 bloom).
+    if (blockchainType == BlockchainType.Dogecoin || blockchainType == BlockchainType.ECash) {
         return when (restoreMode(blockchainType)) {
             BtcRestoreMode.Blockchair, BtcRestoreMode.Hybrid -> SyncMode.Blockchair()
             BtcRestoreMode.Blockchain -> SyncMode.Full()
