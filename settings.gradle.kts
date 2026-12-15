@@ -87,8 +87,8 @@ include(":ethereum-kit-android:wsafekit")
 includeFlat("solana-kit-android")
 include(":solana-kit-android:solanakit")
 
-includeFlat("near-android-kit")
-include(":near-android-kit:nearkit")
+//includeFlat("near-android-kit")
+//include(":near-android-kit:nearkit")
 
 //include(":vpn")
 
