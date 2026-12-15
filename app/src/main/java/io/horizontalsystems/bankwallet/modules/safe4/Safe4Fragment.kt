@@ -337,7 +337,7 @@ private fun Safe4Sections(
     Spacer(Modifier.height(25.dp))
 
     Text(
-        text = stringResource(R.string.Safe4_DApp_Section_Title),
+        text = stringResource(R.string.SAFE4_Withdraw),
         style = ComposeAppTheme.typography.subheadB,
         color = ComposeAppTheme.colors.leah,
         maxLines = 1,
@@ -347,16 +347,53 @@ private fun Safe4Sections(
     Spacer(Modifier.height(10.dp))
 
     CellSingleLineLawrenceSection(
-        listOf({
-            HsSettingCell(
-                R.string.Safe4_DApp_Manage_Title,
-                R.mipmap.ic_app_color,
-                showAlert = false,
-                onClick = {
-                    Safe4Module.handlerDAppManage(navController)
-                }
-            )
-        })
+        listOf (
+            {
+                HsSettingCell(
+                    R.string.SAFE4_Withdraw_Master_Node,
+                    R.mipmap.ic_app_color,
+                    onClick = {
+                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.MasterNode, navController)
+                    }
+                )
+            },
+            {
+                HsSettingCell(
+                    R.string.SAFE4_Withdraw_Super_Node,
+                    R.mipmap.ic_app_color,
+                    onClick = {
+                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.SuperNode, navController)
+                    }
+                )
+            },
+            {
+                HsSettingCell(
+                    R.string.SAFE4_Withdraw_Proposal,
+                    R.mipmap.ic_app_color,
+                    onClick = {
+                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.Proposal, navController)
+                    }
+                )
+            },
+            {
+                HsSettingCell(
+                    R.string.SAFE4_Withdraw_Profit,
+                    R.mipmap.ic_app_color,
+                    onClick = {
+                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.Profit, navController)
+                    }
+                )
+            },
+            {
+                HsSettingCell(
+                    R.string.SAFE4_Withdraw_Locked,
+                    R.mipmap.ic_app_color,
+                    onClick = {
+                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.Vote, navController)
+                    }
+                )
+            }
+        )
     )
 
     Spacer(Modifier.height(25.dp))
@@ -745,7 +782,7 @@ private fun Safe4Sections(
     Spacer(Modifier.height(25.dp))
 
     Text(
-        text = stringResource(R.string.SAFE4_Withdraw),
+        text = stringResource(R.string.Safe4_DApp_Section_Title),
         style = ComposeAppTheme.typography.subheadB,
         color = ComposeAppTheme.colors.leah,
         maxLines = 1,
@@ -755,53 +792,16 @@ private fun Safe4Sections(
     Spacer(Modifier.height(10.dp))
 
     CellSingleLineLawrenceSection(
-        listOf (
-            {
-                HsSettingCell(
-                    R.string.SAFE4_Withdraw_Master_Node,
-                    R.mipmap.ic_app_color,
-                    onClick = {
-                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.MasterNode, navController)
-                    }
-                )
-            },
-            {
-                HsSettingCell(
-                    R.string.SAFE4_Withdraw_Super_Node,
-                    R.mipmap.ic_app_color,
-                    onClick = {
-                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.SuperNode, navController)
-                    }
-                )
-            },
-            {
-                HsSettingCell(
-                    R.string.SAFE4_Withdraw_Proposal,
-                    R.mipmap.ic_app_color,
-                    onClick = {
-                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.Proposal, navController)
-                    }
-                )
-            },
-            {
-                HsSettingCell(
-                    R.string.SAFE4_Withdraw_Profit,
-                    R.mipmap.ic_app_color,
-                    onClick = {
-                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.Profit, navController)
-                    }
-                )
-            },
-            {
-                HsSettingCell(
-                    R.string.SAFE4_Withdraw_Locked,
-                    R.mipmap.ic_app_color,
-                    onClick = {
-                        Safe4Module.handlerWithdraw(Safe4Module.WithdrawType.Vote, navController)
-                    }
-                )
-            }
-        )
+        listOf({
+            HsSettingCell(
+                R.string.Safe4_DApp_Manage_Title,
+                R.mipmap.ic_app_color,
+                showAlert = false,
+                onClick = {
+                    Safe4Module.handlerDAppManage(navController)
+                }
+            )
+        })
     )
 
     Spacer(Modifier.height(25.dp))
