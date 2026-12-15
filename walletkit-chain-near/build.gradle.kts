@@ -31,7 +31,8 @@ android {
 dependencies {
     compileOnly(project(":walletkit"))
 
-    api(libs.kit.near)
+    // Local near-android-kit (workspace sibling): FastNEAR 402 key drop ships with the app.
+    api(project(":near-android-kit:nearkit"))
 
     testImplementation(libs.junit)
 }

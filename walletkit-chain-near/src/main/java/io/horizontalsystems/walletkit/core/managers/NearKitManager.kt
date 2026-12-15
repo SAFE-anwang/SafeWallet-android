@@ -183,7 +183,11 @@ class NearKitWrapper(val kit: NearKit) {
 
     @Synchronized
     fun watchToken(contractId: String) {
-        if (watchedTokens.add(contractId)) kit.watchTokens(watchedTokens.toSet())
+        if (watchedTokens.add(contractId)) {
+            kit.watchTokens(watchedTokens.toSet())
+            // watchTokens alone does not start a cycle; refresh so ft_balance_of runs soon.
+            kit.refresh()
+        }
     }
 
     @Synchronized

@@ -45,6 +45,11 @@ class NearAdapter(
         private set
 
     override fun start() {
+        // Seed from the live kit so the row does not stay on the default Syncing() if the
+        // collector starts after the first Synced emission was already conflated away.
+        balanceState = kit.syncState.toAdapterState()
+        _balanceStateUpdatedFlow.tryEmit(Unit)
+
         coroutineScope.launch {
             kit.accountStateFlow.collectSafely { _balanceUpdatedFlow.tryEmit(Unit) }
         }
@@ -54,6 +59,7 @@ class NearAdapter(
                 _balanceStateUpdatedFlow.tryEmit(Unit)
             }
         }
+        kit.refresh()
     }
 
     override fun stop() {

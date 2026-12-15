@@ -43,6 +43,8 @@ class NearTokenAdapter(
         private set
 
     override fun start() {
+        balanceState = kit.syncState.toAdapterState()
+        _balanceStateUpdatedFlow.tryEmit(Unit)
         kitWrapper.watchToken(contractId)
         coroutineScope.launch {
             kit.getFtBalanceFlow(contractId).collectSafely { balance ->
