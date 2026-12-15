@@ -56,7 +56,10 @@ val Token.liquidity: Boolean
 
 val Token.iconPlaceholder: Int
     get() = when {
-        coin.uid == "safe-coin" || coin.uid == "safe4-coin" || coin.uid.startsWith("custom-safe4-coin") ->
+        coin.uid == "safe-coin" ||
+            coin.uid == "safe4-coin" ||
+            coin.uid == "Safe4USDT" ||
+            coin.uid.startsWith("custom-safe4-coin") ->
             R.drawable.ic_safe_20
         type is TokenType.Eip20 -> blockchainType.tokenIconPlaceholder
         else -> R.drawable.coin_placeholder
@@ -656,7 +659,12 @@ val Coin.alternativeImageUrl: String?
     get() = image?.takeIf { it.isNotBlank() }
 
 val Coin.imagePlaceholder: Int
-    get() = if (uid == "safe-coin" || uid == "safe4-coin" || uid.startsWith("custom-safe4-coin")) R.drawable.ic_safe_20 else R.drawable.coin_placeholder
+    get() = if (
+        uid == "safe-coin" ||
+        uid == "safe4-coin" ||
+        uid == "Safe4USDT" ||
+        uid.startsWith("custom-safe4-coin")
+    ) R.drawable.ic_safe_20 else R.drawable.coin_placeholder
 
 val TopPlatform.imageUrl
     get() = "https://cdn.blocksdecoded.com/blockchain-icons/32px/${blockchain.uid}@3x.png"

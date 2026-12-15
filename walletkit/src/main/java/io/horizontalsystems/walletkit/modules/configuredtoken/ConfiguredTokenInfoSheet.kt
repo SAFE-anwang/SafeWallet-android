@@ -112,10 +112,11 @@ private fun ContractInfo(tokenInfoType: ConfiguredTokenInfoType.Contract) {
                 modifier = Modifier
                     .size(32.dp)
                     .clip(RoundedCornerShape(8.dp)),
-                painter = rememberAsyncImagePainter(
-                    model = tokenInfoType.platformImageUrl,
-                    error = painterResource(R.drawable.ic_platform_placeholder_32)
-                ),
+                painter = tokenInfoType.platformImageRes?.let { painterResource(it) }
+                    ?: rememberAsyncImagePainter(
+                        model = tokenInfoType.platformImageUrl,
+                        error = painterResource(R.drawable.ic_platform_placeholder_32)
+                    ),
                 contentDescription = "platform"
             )
             HSpacer(16.dp)

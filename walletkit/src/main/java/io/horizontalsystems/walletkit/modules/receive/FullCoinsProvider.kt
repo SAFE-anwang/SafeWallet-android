@@ -66,16 +66,22 @@ class FullCoinsProvider(
             }
             .map { getToken(it) }
             .filter { it.coin.uid !in activeUids }
-        // Built-in Safe4USDT (initial_coins_list) — always offer in 代币管理, not SRC20-gated
-        val safe4Usdt = marketKit.tokens(
+        // Re-seed built-ins in case SRC20 sync previously wiped WSAFE TokenEntity.
+        marketKit.ensureSafeFourDisplay()
+        // Built-in Safe4USDT + official SAFE SRC20 (WSAFE 0x…1101) — always offer in 代币管理.
+        val safe4BuiltIns = marketKit.tokens(
             listOf(
                 TokenQuery(
                     BlockchainType.SafeFour,
                     TokenType.Eip20(SafeExtend.currentSafe4UsdtAddress)
-                )
+                ),
+                TokenQuery(
+                    BlockchainType.SafeFour,
+                    TokenType.Eip20(SafeExtend.SAFE4_WSAFE_ADDRESS)
+                ),
             )
         ).filter { it.coin.uid !in activeUids }
-        predefinedTokens = activeTokens + supportedNativeTokens + safe4Usdt + deployToken
+        predefinedTokens = activeTokens + supportedNativeTokens + safe4BuiltIns + deployToken
     }
 
     private fun getToken(tokenInfo: CustomToken): Token {
@@ -160,10 +166,11 @@ class FullCoinsProvider(
     /**
      * SAFE4 SRC20：未设置 logo（未推广）不出现在币种管理搜索中；
      * 已手动加入余额的除外。可通过「添加代币」合约地址手动加入。
-     * Safe4USDT is a built-in coin (initial_coins_list) — always visible.
+     * Built-ins (Safe4USDT, official WSAFE under safe4-coin) are always visible.
+     * Fake “SAFE” custom SRC20s (same code, wrong contract) stay hidden.
      */
     private fun isVisibleSafe4Token(fullCoin: FullCoin): Boolean {
-        if (fullCoin.coin.uid == "Safe4USDT") return true
+        if (fullCoin.coin.uid == "Safe4USDT" || fullCoin.coin.uid == "safe4-coin") return true
 
         val safe4Eip20 = fullCoin.tokens.filter {
             it.blockchainType == BlockchainType.SafeFour && it.type is TokenType.Eip20
@@ -172,9 +179,20 @@ class FullCoinsProvider(
 
         if (activeWallets.any { it.coin.uid == fullCoin.coin.uid }) return true
 
-        // Built-in USDT contract must not be treated as ungated SRC20
-        if (safe4Eip20.any { SafeExtend.isSafeUsdt((it.type as TokenType.Eip20).address) }) {
+        // Built-in USDT / WSAFE must not be treated as ungated SRC20
+        if (safe4Eip20.any {
+                val address = (it.type as TokenType.Eip20).address
+                SafeExtend.isSafeUsdt(address) || SafeExtend.isSafeWsafe(address)
+            }
+        ) {
             return true
+        }
+
+        // Do not surface non-official Safe4 tokens that masquerade as SAFE
+        if (fullCoin.coin.code.equals("SAFE", ignoreCase = true) ||
+            fullCoin.coin.name.equals("SAFE", ignoreCase = true)
+        ) {
+            return false
         }
 
         val registered = App.appDatabase.customTokenDao().getAll()

@@ -130,6 +130,9 @@ class SyncSafe4TokensService(
 
                 // 币种管理：仅已推广可搜可见；写入 MarketKit + MMKV 缓存
                 result.promoted.forEach { addToken(it) }
+                // Re-seed official SAFE SRC20 (0x…1101) under safe4-coin after sync
+                // (older builds deleted that TokenEntity when cleaning unpromoted assets).
+                App.marketKit.ensureSafeFourDisplay()
                 Log.d(
                     "DeployList",
                     "cached mine=${result.mine.size} promoted=${result.promoted.size}"
@@ -148,6 +151,11 @@ class SyncSafe4TokensService(
 
     fun addToken(tokenInfo: CustomToken) {
         val address = tokenInfo.address.lowercase()
+        // Official WSAFE stays under built-in safe4-coin — never as custom-safe4-coin|eip20:…
+        if (SafeExtend.isSafeWsafe(address) || SafeExtend.isSafeUsdt(address)) {
+            App.marketKit.ensureSafeFourDisplay()
+            return
+        }
         val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(address))
         val coinUid = tokenQuery.customCoinUid
         // Prefer API https logoURI (list/token); keep local file only as fallback.
@@ -190,6 +198,11 @@ class SyncSafe4TokensService(
 
     private fun removeFromCoinManager(tokenInfo: CustomToken) {
         val address = tokenInfo.address.lowercase()
+        // Never strip built-in Safe4 rows (WSAFE / USDT) from coin manager.
+        if (SafeExtend.isSafeWsafe(address) || SafeExtend.isSafeUsdt(address)) {
+            App.marketKit.ensureSafeFourDisplay()
+            return
+        }
         val manuallyEnabled = App.walletManager.activeWallets.any { wallet ->
             val type = wallet.token.type
             type is TokenType.Eip20 &&
@@ -206,10 +219,15 @@ class SyncSafe4TokensService(
     }
 
     private fun removeFromMarketKit(address: String) {
-        val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(address.lowercase()))
-        // 历史代码曾用错误的 coinUid("safe4-coin") 删除，这里两种都删一次
-        App.marketKit.removeTokenEntity(tokenQuery.customCoinUid, address.lowercase())
-        App.marketKit.removeTokenEntity("safe4-coin", address.lowercase())
+        val normalized = address.lowercase()
+        if (SafeExtend.isSafeWsafe(normalized) || SafeExtend.isSafeUsdt(normalized)) {
+            App.marketKit.ensureSafeFourDisplay()
+            return
+        }
+        val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(normalized))
+        // Only remove the custom-* row. Do not touch coinUid "safe4-coin" —
+        // that path previously wiped the official WSAFE TokenEntity (0x…1101).
+        App.marketKit.removeTokenEntity(tokenQuery.customCoinUid, normalized)
         App.marketKit.deleteCoin(tokenQuery.customCoinUid)
     }
 

@@ -73,10 +73,13 @@ object SyncSafe4Tokens {
      * before the network sync finishes.
      */
     fun warmCacheFromDb() {
+        App.marketKit.ensureSafeFourDisplay()
         val tokens = App.appDatabase.customTokenDao().getAll()
         Log.d(TAG, "warmCacheFromDb count=${tokens.size}")
         tokens.forEach { token ->
             val address = token.address.lowercase()
+            // Official WSAFE / USDT stay on built-in coin uids — skip custom-* reinsert.
+            if (SafeExtend.isSafeWsafe(address) || SafeExtend.isSafeUsdt(address)) return@forEach
             val tokenQuery = TokenQuery(BlockchainType.SafeFour, TokenType.Eip20(address))
             val coinUid = tokenQuery.customCoinUid
             SafeExtend.deployCoinHash[coinUid] = token.name
