@@ -92,8 +92,9 @@ object SRC20LinearLockModule {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val adapter = (App.adapterManager.getAdapterForWallet(safe4Wallet) as? ISendEthereumAdapter)
-                ?: throw IllegalArgumentException("SendEthereumAdapter is null")
-            val rpc = adapter.evmKitWrapper.evmKit.blockchain as RpcBlockchainSafe4
+                ?: throw IllegalStateException("SAFE4 adapter not ready")
+            val rpc = adapter.evmKitWrapper.evmKit.blockchain as? RpcBlockchainSafe4
+                ?: throw IllegalStateException("SAFE4 RPC not ready")
             return SRC20LinearLockWithdrawViewModel(safe4Wallet, adapter.evmKitWrapper, rpc) as T
         }
     }

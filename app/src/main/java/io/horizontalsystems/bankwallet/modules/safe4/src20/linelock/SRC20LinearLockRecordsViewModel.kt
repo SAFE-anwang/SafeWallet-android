@@ -86,10 +86,13 @@ class SRC20LinearLockRecordsViewModel(
                         }
                         if (record != null) {
                             Log.d("SRC20LockRecords", "record=$record")
+                            val addr = record.addr.value.trim().lowercase().let {
+                                if (it.startsWith("0x")) it else "0x$it"
+                            }
                             App.appDatabase.src20RecordDao().insert(
                                 io.horizontalsystems.walletkit.entities.SRC20LockedInfo(
-                                    id = record.id.toLong().toString(),
-                                    address = record.addr.value.lowercase(),
+                                    id = record.id.toString(),
+                                    address = addr,
                                     amount = record.amount,
                                     lockDay = record.lockDay.toInt(),
                                     startHeight = record.startHeight.toLong(),
@@ -114,26 +117,54 @@ class SRC20LinearLockRecordsViewModel(
     private fun loadItems(): List<SRC20LinearLockModule.RecordItem> {
         val chainType = if (App.localStorage.isSafe4TestNet) 1 else 0
         val height = rpc.lastBlockHeight ?: 0L
-        val symbolMap = App.walletManager.activeWallets
-            .filter { it.token.type is TokenType.Eip20 }
-            .associate {
-                (it.token.type as TokenType.Eip20).address.lowercase() to it.token.coin.code
-            }
-        return App.appDatabase.src20RecordDao()
-            .getAllByAddress(rpc.address.hex.lowercase(), chainType)
-            .map {
-                val decimals = 18
+        val tokenMeta = tokenMetaByContract()
+        val owner = rpc.address.hex.trim().lowercase().let {
+            if (it.startsWith("0x")) it else "0x$it"
+        }
+        val ownerBare = owner.removePrefix("0x")
+        val dao = App.appDatabase.src20RecordDao()
+        val rows = (
+            dao.getAllByAddress(owner, chainType) +
+                dao.getAllByAddress(ownerBare, chainType) +
+                dao.getAllByAddress(rpc.address.hex.lowercase(), chainType)
+            ).distinctBy { "${it.contract.lowercase()}|${it.id}" }
+        return rows.map {
+                val contract = it.contract.lowercase()
+                val (symbol, decimals) = tokenMeta[contract] ?: ("SRC20" to 18)
                 SRC20LinearLockModule.RecordItem(
                     id = it.id,
                     contract = it.contract,
-                    symbol = symbolMap[it.contract.lowercase()] ?: "SRC20",
+                    symbol = symbol,
                     amount = it.amount,
-                    amountText = NodeCovertFactory.formatSafe(it.amount, decimals, symbolMap[it.contract.lowercase()] ?: "SRC20"),
+                    amountText = NodeCovertFactory.formatSafe(it.amount, decimals, symbol),
                     lockDay = it.lockDay,
                     unlockHeight = it.unlockHeight,
                     withdrawEnable = it.unlockHeight > 0 && height >= it.unlockHeight && it.id != "0",
                 )
             }
+    }
+
+    /** Prefer enabled Safe4 wallet code/decimals; fall back to CustomToken registry. */
+    private fun tokenMetaByContract(): Map<String, Pair<String, Int>> {
+        val map = linkedMapOf<String, Pair<String, Int>>()
+        App.appDatabase.customTokenDao().getAll().forEach { token ->
+            val address = token.address.lowercase()
+            val decimals = token.decimals.toIntOrNull() ?: 18
+            val symbol = token.symbol.takeIf { it.isNotBlank() } ?: return@forEach
+            map[address] = symbol to decimals
+        }
+        App.walletManager.activeWallets
+            .filter {
+                it.account == safe4Wallet.account &&
+                    it.token.blockchainType is BlockchainType.SafeFour &&
+                    it.token.type is TokenType.Eip20
+            }
+            .forEach { wallet ->
+                val address = (wallet.token.type as TokenType.Eip20).address.lowercase()
+                val code = wallet.token.coin.code.takeIf { it.isNotBlank() } ?: return@forEach
+                map[address] = code to wallet.token.decimals
+            }
+        return map
     }
 
     override fun createState() = UiState(items = items, loading = loading)

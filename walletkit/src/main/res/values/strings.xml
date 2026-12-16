@@ -3077,6 +3077,7 @@
     <string name="SRC20_Linear_Lock_No_Tokens">No SRC20 tokens with balance in this wallet</string>
     <string name="SRC20_Linear_Lock_No_Records">No SRC20 linear lock records yet</string>
     <string name="SRC20_Linear_Lock_No_Withdraw">No unlockable SRC20 lock records</string>
+    <string name="SRC20_Linear_Lock_Withdraw_Load_Failed">Failed to load unlockable records. Check your network and retry.</string>
     <string name="SRC20_Linear_Lock_Unlockable">Unlockable</string>
     <string name="SRC20_Linear_Lock_Unlock_At">Unlocks at height %s</string>
     <string name="SRC20_Deploy_One_Click_Issu">One-click coin issuance</string>

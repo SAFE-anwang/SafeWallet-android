@@ -107,6 +107,27 @@ private fun WithdrawScreen(
                         icon = R.drawable.ic_clock
                     )
                 }
+                uiState.loadError && uiState.items.isEmpty() -> {
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(padding)
+                    ) {
+                        Spacer(Modifier.weight(1f))
+                        ListEmptyView(
+                            text = stringResource(R.string.SRC20_Linear_Lock_Withdraw_Load_Failed),
+                            icon = R.drawable.ic_attention_24
+                        )
+                        ButtonPrimaryYellow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 24.dp),
+                            title = stringResource(R.string.Button_Retry),
+                            onClick = { viewModel.refresh() },
+                        )
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
                 uiState.items.isEmpty() -> {
                     ListEmptyView(
                         text = stringResource(R.string.SRC20_Linear_Lock_No_Withdraw),
@@ -125,33 +146,10 @@ private fun WithdrawScreen(
                                 .verticalScroll(rememberScrollState())
                         ) {
                             Spacer(Modifier.height(12.dp))
-                            CellUniversalLawrenceSection(
-                                listOf {
-                                    RowUniversal(
-                                        modifier = Modifier.padding(horizontal = 16.dp),
-                                        onClick = {
-                                            val allChecked = uiState.items
-                                                .filter { it.withdrawEnable }
-                                                .all { it.checked }
-                                            viewModel.toggleAll(!allChecked)
-                                        }
-                                    ) {
-                                        HsCheckbox(
-                                            checked = uiState.items
-                                                .filter { it.withdrawEnable }
-                                                .let { it.isNotEmpty() && it.all { row -> row.checked } },
-                                            onCheckedChange = { viewModel.toggleAll(it) }
-                                        )
-                                        Spacer(Modifier.width(16.dp))
-                                        body_leah(text = stringResource(R.string.Menu_Item_Select_All))
-                                    }
-                                }
-                            )
-                            Spacer(Modifier.height(12.dp))
                             CellUniversalLawrenceSection(uiState.items) { item ->
                                 WithdrawRow(
                                     item = item,
-                                    onToggle = { viewModel.toggle(item.id) }
+                                    onToggle = { viewModel.toggle(item.contract, item.id) }
                                 )
                             }
                             Spacer(Modifier.height(16.dp))
@@ -202,7 +200,7 @@ private fun WithdrawRow(
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
             body_leah(
-                text = "${item.symbol}  #${item.id}",
+                text = stringResource(R.string.Safe_Four_Node_Vote_Record_ID) + "：" + item.id,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
