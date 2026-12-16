@@ -3,6 +3,9 @@ package io.horizontalsystems.walletkit.modules.send.v2
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import io.horizontalsystems.marketkit.SafeExtend
+import io.horizontalsystems.marketkit.models.BlockchainType
+import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.core.chain.SendChainSettings
@@ -21,6 +24,7 @@ data class SendUiState(
     val tab: SendTab,
     val chainSettings: SendChainSettings?,
     val privateSendSupported: Boolean,
+    val crossPaySupported: Boolean,
 ) {
     val isPrivateSend: Boolean
         get() = tab == SendTab.Private
@@ -39,6 +43,8 @@ class SendViewModel(
 
     private var tab = SendTab.Standard
     private var privateSendSupported = privateSendManager.isSupported(wallet.token)
+    // SAFE / Safe4 (incl. ERC20 / BEP20) have no CrossPay routes; omit the tab.
+    private val crossPaySupported = isCrossPaySupported(wallet.token)
     private val _chainSettingsFlow = MutableStateFlow<SendChainSettings?>(null)
     val chainSettingsFlow = _chainSettingsFlow.asStateFlow()
 
@@ -77,10 +83,12 @@ class SendViewModel(
         tab = tab,
         chainSettings = _chainSettingsFlow.value,
         privateSendSupported = privateSendSupported,
+        crossPaySupported = crossPaySupported,
     )
 
     fun onSelectTab(tab: SendTab) {
         if (tab == SendTab.Private && !privateSendSupported) return
+        if (tab == SendTab.CrossPay && !crossPaySupported) return
         this.tab = tab
         emitState()
     }
@@ -94,6 +102,24 @@ class SendViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             return SendViewModel(wallet, App.privateSendManager) as T
+        }
+    }
+
+    companion object {
+        private val crossPayUnsupportedChains = setOf(
+            BlockchainType.Safe,
+            BlockchainType.SafeFour,
+        )
+
+        private val crossPayUnsupportedTokenIds = setOf(
+            SafeExtend.SAFE_ERC_COIN_UID,
+            SafeExtend.SAFE_BEP20_COIN_UID,
+        )
+
+        private fun isCrossPaySupported(token: Token): Boolean {
+            if (token.blockchainType in crossPayUnsupportedChains) return false
+            if (token.tokenQuery.id in crossPayUnsupportedTokenIds) return false
+            return true
         }
     }
 }

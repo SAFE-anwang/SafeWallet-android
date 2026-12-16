@@ -124,22 +124,26 @@ fun SendV2Screen(
             when (it) {
                 SendTab.Standard -> true
                 SendTab.Private -> uiState.privateSendSupported
-                SendTab.CrossPay -> purpose is SendV2Page.Purpose.Transfer
+                SendTab.CrossPay ->
+                    purpose is SendV2Page.Purpose.Transfer && uiState.crossPaySupported
             }
         }
 
         Column(modifier = Modifier.fillMaxSize()) {
-            TabsFolder(
-                tabs = tabs.map { it.tabItem() },
-                selectedIndex = tabs.indexOf(uiState.tab).coerceAtLeast(0),
-                onSelect = {
-                    // The amount field keeps its focus across Standard and Private, so the
-                    // keyboard would otherwise stay up; a tab switch always closes it.
-                    focusManager.clearFocus()
-                    keyboardController?.hide()
-                    viewModel.onSelectTab(tabs[it])
-                },
-            )
+            // A lone Standard tab is noise; only show the folder when there is a real choice.
+            if (tabs.size > 1) {
+                TabsFolder(
+                    tabs = tabs.map { it.tabItem() },
+                    selectedIndex = tabs.indexOf(uiState.tab).coerceAtLeast(0),
+                    onSelect = {
+                        // The amount field keeps its focus across Standard and Private, so the
+                        // keyboard would otherwise stay up; a tab switch always closes it.
+                        focusManager.clearFocus()
+                        keyboardController?.hide()
+                        viewModel.onSelectTab(tabs[it])
+                    },
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -1,5 +1,6 @@
 package io.horizontalsystems.walletkit.modules.multiswap
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
@@ -33,9 +36,9 @@ import io.horizontalsystems.walletkit.core.badge
 import io.horizontalsystems.walletkit.core.iconPlaceholder
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.core.isNative
+import io.horizontalsystems.walletkit.core.localIconRes
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
-import io.horizontalsystems.walletkit.ui.compose.components.CoinImageSafe
 import io.horizontalsystems.walletkit.ui.compose.components.HsDivider
 import io.horizontalsystems.walletkit.ui.compose.components.HsImage
 import io.horizontalsystems.walletkit.ui.compose.components.HSpacer
@@ -224,13 +227,26 @@ private fun TokenIconWithBadge(token: Token) {
                     .clip(badgeShape)
                     .background(ComposeAppTheme.colors.blade)
             )
-            HsImage(
-                url = token.blockchainType.imageUrl,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(10.dp)
-                    .clip(badgeShape),
-            )
+            val localRes = token.blockchainType.localIconRes
+            if (localRes != null) {
+                Image(
+                    painter = painterResource(localRes),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(10.dp)
+                        .clip(badgeShape),
+                    contentScale = ContentScale.Crop,
+                )
+            } else {
+                HsImage(
+                    url = token.blockchainType.imageUrl,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .size(10.dp)
+                        .clip(badgeShape),
+                )
+            }
         }
     }
 }

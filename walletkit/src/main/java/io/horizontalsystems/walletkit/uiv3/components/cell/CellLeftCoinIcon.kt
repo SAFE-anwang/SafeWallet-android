@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.Image
 import androidx.compose.material.Icon
 import androidx.compose.material.ripple
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,6 +26,7 @@ import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.imageUrl
 import io.horizontalsystems.walletkit.core.isNative
+import io.horizontalsystems.walletkit.core.localIconRes
 import io.horizontalsystems.walletkit.ui.compose.ComposeAppTheme
 import io.horizontalsystems.walletkit.ui.compose.components.CoinImage
 import io.horizontalsystems.walletkit.ui.compose.components.HsImage
@@ -105,14 +108,28 @@ fun CellLeftCoinIcon(
                         .size(badgeSize)
                         .background(ComposeAppTheme.colors.lawrence, badgePlateShape)
                 )
-                HsImage(
-                    url = token.blockchainType.imageUrl,
-                    placeholder = R.drawable.ic_platform_placeholder_24,
-                    modifier = Modifier
-                        .size(badgeIconSize)
-                        .clip(badgeIconShape)
-                        .alpha(iconAlpha),
-                )
+                val localRes = token.blockchainType.localIconRes
+                if (localRes != null) {
+                    // CDN has no SAFE / DOGE blockchain icon (404 → solid blade plate).
+                    Image(
+                        painter = painterResource(localRes),
+                        contentDescription = null,
+                        modifier = Modifier
+                            .size(badgeIconSize)
+                            .clip(badgeIconShape)
+                            .alpha(iconAlpha),
+                        contentScale = ContentScale.Crop,
+                    )
+                } else {
+                    HsImage(
+                        url = token.blockchainType.imageUrl,
+                        placeholder = R.drawable.ic_platform_placeholder_24,
+                        modifier = Modifier
+                            .size(badgeIconSize)
+                            .clip(badgeIconShape)
+                            .alpha(iconAlpha),
+                    )
+                }
             }
         }
     }
