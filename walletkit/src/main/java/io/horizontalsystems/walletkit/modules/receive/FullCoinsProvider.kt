@@ -9,7 +9,6 @@ import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.walletkit.core.App
-import io.horizontalsystems.walletkit.core.EvmKitAccess
 import io.horizontalsystems.walletkit.core.Src20LogoResolver
 import io.horizontalsystems.walletkit.core.address.EvmAddressValidator
 import io.horizontalsystems.walletkit.core.customCoinUid
@@ -54,16 +53,10 @@ class FullCoinsProvider(
         val supportedNativeTokens = marketKit.tokens(tokenQueries)
         val activeTokens = activeWallets.map { it.token }
         val activeUids = activeTokens.map { it.coin.uid }
-        // own issued SRC20 + promoted (logo) SRC20 in coin manager.
-        val receiveAddress = EvmKitAccess
-            .getReceiveAddressHex(activeAccount, BlockchainType.SafeFour)
-            ?.lowercase()
+        // Only promoted SRC20 appear in 代币管理. Unpromoted stay out until
+        // the user adds them via 「添加代币」(then they land in activeTokens).
         val deployToken = App.appDatabase.customTokenDao().getAll()
-            .filter {
-                val creator = it.creator.lowercase()
-                creator == receiveAddress ||
-                    (creator != receiveAddress && it.logoURI.isNotBlank())
-            }
+            .filter { it.isVisibleInCoinManager() }
             .map { getToken(it) }
             .filter { it.coin.uid !in activeUids }
         // Re-seed built-ins in case SRC20 sync previously wiped WSAFE TokenEntity.
@@ -118,8 +111,7 @@ class FullCoinsProvider(
             val coinUids = regularTokens.map { it.coin.uid }
             customTokens.map { it.fullCoin } + marketKit.fullCoins(coinUids)
         } else if (isContractAddress(tmpQuery)) {
-            // 合约地址搜索：仅命中已启用 / 已同步可见的代币。
-            // 未推广且非发行钱包的代币不在此处露出；请走「添加代币」链上查询。
+            // 合约地址搜索：仅命中已启用 / 已推广代币。未推广请走「添加代币」。
             val customFullCoins = customTokens
                 .filter {
                     val type = it.type
@@ -164,10 +156,8 @@ class FullCoinsProvider(
     }
 
     /**
-     * SAFE4 SRC20：未设置 logo（未推广）不出现在币种管理搜索中；
-     * 已手动加入余额的除外。可通过「添加代币」合约地址手动加入。
-     * Built-ins (Safe4USDT, official WSAFE under safe4-coin) are always visible.
-     * Fake “SAFE” custom SRC20s (same code, wrong contract) stay hidden.
+     * SAFE4 SRC20 MarketKit hits: unpromoted tokens never appear in 代币管理 search.
+     * Already-enabled (manual add) and built-ins stay visible; escape hatch = 「添加代币」.
      */
     private fun isVisibleSafe4Token(fullCoin: FullCoin): Boolean {
         if (fullCoin.coin.uid == "Safe4USDT" || fullCoin.coin.uid == "safe4-coin") return true
@@ -199,7 +189,7 @@ class FullCoinsProvider(
         return safe4Eip20.any { token ->
             val address = (token.type as TokenType.Eip20).address
             registered.any {
-                it.address.equals(address, ignoreCase = true) && it.logoURI.isNotBlank()
+                it.address.equals(address, ignoreCase = true) && it.isVisibleInCoinManager()
             }
         }
     }

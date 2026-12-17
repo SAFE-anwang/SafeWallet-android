@@ -22,10 +22,10 @@ import io.reactivex.subjects.PublishSubject
 /**
  * 同步 SAFE4 SRC20 列表到本地。
  *
- * 币种管理可见性：
- * - 仅「已推广」（logoURI 非空）进入币种管理列表 / 可按名称搜索；
- * - 未设置 logo 的发行代币（含本人发行）不进入币种管理、不可按名称搜索；
- * - 仍可通过「添加代币」填写合约地址手动加入余额列表。
+ * 币种管理可见性（与 [CustomToken.isVisibleInCoinManager] 一致）：
+ * - 已推广：进入币种管理列表 / 可按名称搜索，并写入 MarketKit；
+ * - 未推广：不进入币种管理、不可搜（含本人发行）；
+ * - 仍可通过「添加代币」填写合约地址手动加入后显示。
  * SRC20 管理页仍展示本人全部发行资产（含未推广）。
  */
 class SyncSafe4TokensService(
@@ -186,15 +186,8 @@ class SyncSafe4TokensService(
         }
     }
 
-    /** 是否已推广：接口 logoURI，或本地已缓存图标（刚推广 /list/token 尚未索引） */
-    private fun isPromoted(token: CustomToken): Boolean {
-        if (!token.logoURI.isNullOrBlank()) return true
-        val tokenQuery = TokenQuery(
-            BlockchainType.SafeFour,
-            TokenType.Eip20(token.address.lowercase())
-        )
-        return !SyncSafe4Tokens.getLogo(tokenQuery.customCoinUid).isNullOrBlank()
-    }
+    /** 是否已推广：见 [CustomToken.isPromoted]（logoURI 或本地图标缓存）。 */
+    private fun isPromoted(token: CustomToken): Boolean = token.isPromoted()
 
     private fun removeFromCoinManager(tokenInfo: CustomToken) {
         val address = tokenInfo.address.lowercase()
