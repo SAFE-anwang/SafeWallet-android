@@ -23,9 +23,9 @@ import io.reactivex.subjects.PublishSubject
  * 同步 SAFE4 SRC20 列表到本地。
  *
  * 币种管理可见性（与 [CustomToken.isVisibleInCoinManager] 一致）：
- * - 已推广：进入币种管理列表 / 可按名称搜索，并写入 MarketKit；
- * - 未推广：不进入币种管理、不可搜（含本人发行）；
- * - 仍可通过「添加代币」填写合约地址手动加入后显示。
+ * - 已推广：所有钱包可见，并写入 MarketKit；
+ * - 创建者 == 当前钱包：本人发行（含未推广）在币种管理可见；
+ * - 其余未推广：不展示、不可搜；可通过「添加代币」手动加入后显示。
  * SRC20 管理页仍展示本人全部发行资产（含未推广）。
  */
 class SyncSafe4TokensService(

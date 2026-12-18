@@ -9,6 +9,7 @@ import io.horizontalsystems.marketkit.models.Token
 import io.horizontalsystems.marketkit.models.TokenQuery
 import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.walletkit.core.App
+import io.horizontalsystems.walletkit.core.EvmKitAccess
 import io.horizontalsystems.walletkit.core.Src20LogoResolver
 import io.horizontalsystems.walletkit.core.address.EvmAddressValidator
 import io.horizontalsystems.walletkit.core.customCoinUid
@@ -53,10 +54,13 @@ class FullCoinsProvider(
         val supportedNativeTokens = marketKit.tokens(tokenQueries)
         val activeTokens = activeWallets.map { it.token }
         val activeUids = activeTokens.map { it.coin.uid }
-        // Only promoted SRC20 appear in 代币管理. Unpromoted stay out until
-        // the user adds them via 「添加代币」(then they land in activeTokens).
+        // Promoted SRC20 for everyone + creator's own (incl. unpromoted).
+        // Other unpromoted stay out until 「添加代币」(then land in activeTokens).
+        val receiveAddress = EvmKitAccess
+            .getReceiveAddressHex(activeAccount, BlockchainType.SafeFour)
+            ?.lowercase()
         val deployToken = App.appDatabase.customTokenDao().getAll()
-            .filter { it.isVisibleInCoinManager() }
+            .filter { it.isVisibleInCoinManager(receiveAddress) }
             .map { getToken(it) }
             .filter { it.coin.uid !in activeUids }
         // Re-seed built-ins in case SRC20 sync previously wiped WSAFE TokenEntity.
@@ -111,7 +115,7 @@ class FullCoinsProvider(
             val coinUids = regularTokens.map { it.coin.uid }
             customTokens.map { it.fullCoin } + marketKit.fullCoins(coinUids)
         } else if (isContractAddress(tmpQuery)) {
-            // 合约地址搜索：仅命中已启用 / 已推广代币。未推广请走「添加代币」。
+            // 合约地址搜索：已启用 / 已推广 / 本人创建。其余未推广请走「添加代币」。
             val customFullCoins = customTokens
                 .filter {
                     val type = it.type
@@ -156,8 +160,8 @@ class FullCoinsProvider(
     }
 
     /**
-     * SAFE4 SRC20 MarketKit hits: unpromoted tokens never appear in 代币管理 search.
-     * Already-enabled (manual add) and built-ins stay visible; escape hatch = 「添加代币」.
+     * SAFE4 SRC20 MarketKit hits: promoted, creator-owned, already-enabled, or built-ins.
+     * Other unpromoted stay hidden; escape hatch = 「添加代币」.
      */
     private fun isVisibleSafe4Token(fullCoin: FullCoin): Boolean {
         if (fullCoin.coin.uid == "Safe4USDT" || fullCoin.coin.uid == "safe4-coin") return true
@@ -185,11 +189,15 @@ class FullCoinsProvider(
             return false
         }
 
+        val receiveAddress = EvmKitAccess
+            .getReceiveAddressHex(activeAccount, BlockchainType.SafeFour)
+            ?.lowercase()
         val registered = App.appDatabase.customTokenDao().getAll()
         return safe4Eip20.any { token ->
             val address = (token.type as TokenType.Eip20).address
             registered.any {
-                it.address.equals(address, ignoreCase = true) && it.isVisibleInCoinManager()
+                it.address.equals(address, ignoreCase = true) &&
+                    it.isVisibleInCoinManager(receiveAddress)
             }
         }
     }

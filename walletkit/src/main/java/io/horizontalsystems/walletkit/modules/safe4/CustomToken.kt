@@ -53,10 +53,15 @@ data class CustomToken(
     }
 
     /**
-     * 币种管理列表 / 名称搜索：仅已推广可见。
-     * 未推广一律不进代币管理（含发行钱包）；可通过「添加代币」合约地址手动加入后显示。
-     * SRC20 资产管理页仍单独展示本人全部发行资产，不受此限制。
+     * 币种管理列表 / 名称搜索可见性：
+     * - 已推广：所有钱包可见；
+     * - 创建者 == 当前钱包：本人发行（含未推广）可见；
+     * - 其余未推广：不展示、不可搜；可通过「添加代币」合约地址手动加入后显示。
      */
-    fun isVisibleInCoinManager(): Boolean = isPromoted()
+    fun isVisibleInCoinManager(walletAddress: String?): Boolean {
+        if (isPromoted()) return true
+        val me = walletAddress?.lowercase() ?: return false
+        return creator.equals(me, ignoreCase = true)
+    }
 
 }
