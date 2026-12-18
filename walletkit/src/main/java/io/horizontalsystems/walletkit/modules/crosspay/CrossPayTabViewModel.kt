@@ -18,9 +18,7 @@ import io.horizontalsystems.walletkit.modules.multiswap.providers.UnstoppableAPI
 import io.horizontalsystems.marketkit.models.Token
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import java.math.BigDecimal
@@ -28,6 +26,7 @@ import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.chain.SendChainSettings
 import io.horizontalsystems.walletkit.core.chain.SpendPurpose
 import io.horizontalsystems.walletkit.core.chain.spendBalance
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.modules.multiswap.action.ISwapProviderAction
 import kotlinx.coroutines.flow.StateFlow
 
@@ -58,7 +57,7 @@ class CrossPayTabViewModel(
     private var contactName: String? = null
     private var riskyAddress = false
     private var quote: CrossPayQuoteState? = null
-    private var quoteJob: Job? = null
+    private var quoteGeneration = 0
     private val chainPlugin = ChainRegistry[tokenIn.blockchainType]
     private var chainSettings: SendChainSettings? = chainSettingsFlow.value
     private var availableBalance: BigDecimal? = readBalance()
@@ -229,7 +228,7 @@ class CrossPayTabViewModel(
     }
 
     private fun scheduleQuote() {
-        quoteJob?.cancel()
+        val generation = ++quoteGeneration
 
         val tokenOut = tokenOut
         val amountOut = amountOut
@@ -255,8 +254,9 @@ class CrossPayTabViewModel(
         quote = CrossPayQuoteState.Loading
         emitState()
 
-        quoteJob = viewModelScope.launch(Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO) {
             delay(QUOTE_DEBOUNCE_MS)
+            if (generation != quoteGeneration) return@launch
 
             // The provider sync re-schedules on completion; staying in Loading until then
             // beats flashing an error the user cannot act on.
@@ -286,14 +286,16 @@ class CrossPayTabViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                refusalOrNetworkError(e)
-            }
+                if (generation != quoteGeneration || e.isCoroutineCancellation()) null
+                else refusalOrNetworkError(e)
+            } ?: return@launch
 
-            ensureActive()
+            if (generation != quoteGeneration) return@launch
             quote = newQuote
             emitState()
         }
     }
+
 
     // Whether the pair is payable is known without an amount, so an unsupported one is
     // reported as soon as the token is picked rather than after the user types a figure.

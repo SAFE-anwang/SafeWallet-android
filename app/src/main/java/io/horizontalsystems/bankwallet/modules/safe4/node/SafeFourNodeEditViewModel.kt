@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
 import cash.z.ecc.android.sdk.ext.collectWith
 import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.bankwallet.entities.Address
 import io.horizontalsystems.bankwallet.entities.toWalletKit
 import io.horizontalsystems.walletkit.entities.Wallet
@@ -184,6 +185,7 @@ class SafeFourNodeEditViewModel(
                 nameUpdateSuccess = true
                 emitState()
             } catch (e: Exception) {
+                if (e.isCoroutineCancellation()) return@launch
                 sendResult = SendResult.Failed(createCaution(e))
             }
         }
@@ -198,6 +200,7 @@ class SafeFourNodeEditViewModel(
                 addressUpdateSuccess = true
                 emitState()
             } catch (e: Exception) {
+                if (e.isCoroutineCancellation()) return@launch
                 sendResult = SendResult.Failed(createCaution(e))
             }
         }
@@ -212,6 +215,7 @@ class SafeFourNodeEditViewModel(
                 enodeUpdateSuccess = true
                 emitState()
             } catch (e: Exception) {
+                if (e.isCoroutineCancellation()) return@launch
                 sendResult = SendResult.Failed(createCaution(e))
             }
         }
@@ -226,6 +230,7 @@ class SafeFourNodeEditViewModel(
                 descUpdateSuccess = true
                 emitState()
             } catch (e: Exception) {
+                if (e.isCoroutineCancellation()) return@launch
                 sendResult = SendResult.Failed(createCaution(e))
             }
         }
@@ -241,6 +246,7 @@ class SafeFourNodeEditViewModel(
                 incentiveUpdateSuccess = true
                 emitState()
             } catch (e: Exception) {
+                if (e.isCoroutineCancellation()) return@launch
                 sendResult = SendResult.Failed(createCaution(e))
             }
         }

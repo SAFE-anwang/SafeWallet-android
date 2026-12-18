@@ -83,15 +83,12 @@ sealed class EvmAddressError : Throwable() {
 }
 
 fun Throwable.isCoroutineCancellation(): Boolean {
+    val seen = HashSet<Throwable>()
     var current: Throwable? = this
-    while (current != null) {
-        if (current is CancellationException) {
-            return true
-        }
-        val message = current.message?.lowercase()
-        if (message != null && (message.contains("was cancelled") || message.contains("standalonecoroutine"))) {
-            return true
-        }
+    while (current != null && seen.add(current)) {
+        if (current is CancellationException) return true
+        val message = current.message?.lowercase().orEmpty()
+        if (message.contains("was cancelled") || message.contains("standalonecoroutine")) return true
         current = current.cause
     }
     return false

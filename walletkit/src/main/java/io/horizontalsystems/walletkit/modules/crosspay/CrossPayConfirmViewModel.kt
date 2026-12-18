@@ -7,6 +7,7 @@ import io.horizontalsystems.walletkit.core.WatchAccountException
 import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.core.badge
 import io.horizontalsystems.walletkit.core.ethereum.CautionViewItem
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.managers.CurrencyManager
 import io.horizontalsystems.walletkit.entities.Currency
 import io.horizontalsystems.walletkit.entities.SwapRecord
@@ -29,8 +30,6 @@ import io.horizontalsystems.walletkit.modules.xrate.XRateService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -90,9 +89,10 @@ class CrossPayConfirmViewModel(
     @Volatile
     private var isSending = false
 
-    // The in-flight preview. A new preview cancels the previous one so two responses never
-    // interleave their `preview`/`depositData` writes.
-    private var previewJob: Job? = null
+    // The in-flight preview. A new preview bumps generation so a stale response never
+    // overwrites `preview`/`depositData` — no Job.cancel(), which would surface as
+    // StandaloneCoroutine was cancelled.
+    private var previewGeneration = 0
 
     // The chain service and its sub-services are plain objects; their collectors and every
     // deposit fed to them run on this one confined thread so their state stays consistent.
@@ -202,8 +202,8 @@ class CrossPayConfirmViewModel(
     private fun requestPreview() {
         if (isSending) return
 
-        previewJob?.cancel()
-        previewJob = viewModelScope.launch(serviceDispatcher) {
+        val generation = ++previewGeneration
+        viewModelScope.launch(serviceDispatcher) {
             try {
                 error = null
 
@@ -217,7 +217,7 @@ class CrossPayConfirmViewModel(
 
                 val preview = manager.preview(request)
 
-                ensureActive()
+                if (generation != previewGeneration) return@launch
 
                 // Decided before the preview is published, so the button never reads the new
                 // preview against the previous preview's caution.
@@ -253,6 +253,7 @@ class CrossPayConfirmViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                if (generation != previewGeneration || e.isCoroutineCancellation()) return@launch
                 initialLoading = false
                 error = e
                 emitState()
@@ -292,7 +293,8 @@ class CrossPayConfirmViewModel(
         }
 
         try {
-            previewJob?.cancel()
+            // Freeze the preview on screen: bump generation so any in-flight refresh is discarded.
+            previewGeneration++
             timerService.stop()
 
             val activeAccount = App.accountManager.activeAccount

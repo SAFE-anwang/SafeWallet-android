@@ -11,6 +11,7 @@ import com.anwang.utils.Safe3Util
 import android.util.Log
 import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.core.storage.RedeemStorage
@@ -270,6 +271,7 @@ class RedeemSafe3ViewModel(
 				sendResult = SendResult.Sent()
 				reset()
 			} catch (e: Exception) {
+				if (e.isCoroutineCancellation()) return@launch
 				Log.e("Redeem", "redeem error=$e")
 				sendResult = SendResult.Failed(createCaution(e))
 			}

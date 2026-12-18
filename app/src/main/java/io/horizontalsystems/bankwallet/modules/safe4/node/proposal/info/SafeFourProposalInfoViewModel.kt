@@ -9,6 +9,7 @@ import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.walletkit.core.HSCaution
 import io.horizontalsystems.walletkit.core.LocalizedException
 import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.storage.ProposalStateStorage
 import io.horizontalsystems.walletkit.core.subscribeIO
 import io.horizontalsystems.walletkit.entities.Wallet
@@ -126,6 +127,7 @@ class SafeFourProposalInfoViewModel(
                 isAlreadyVote = true
                 emitState()
             } catch (e: Exception) {
+                if (e.isCoroutineCancellation()) return@launch
                 sendResult = SendResult.Failed(createCaution(e))
             }
         }

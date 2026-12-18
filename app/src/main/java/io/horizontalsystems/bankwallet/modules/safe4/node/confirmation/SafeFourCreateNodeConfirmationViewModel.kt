@@ -10,6 +10,7 @@ import io.horizontalsystems.bankwallet.R
 import io.horizontalsystems.walletkit.core.HSCaution
 import io.horizontalsystems.walletkit.core.LocalizedException
 import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.managers.EvmKitManager
 import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.walletkit.core.subscribeIO
@@ -71,6 +72,7 @@ class SafeFourCreateNodeConfirmationViewModel(
                 val result = single.blockingGet()
                 sendResult = SendResult.Sent()
             } catch (e: Exception) {
+                if (e.isCoroutineCancellation()) return@launch
                 sendResult = SendResult.Failed(createCaution(e))
             }
         }

@@ -34,8 +34,6 @@ import io.horizontalsystems.walletkit.modules.multiswap.ui.DataFieldDepositAddre
 import io.horizontalsystems.walletkit.modules.multiswap.ui.DataFieldDepositMemo
 import io.horizontalsystems.walletkit.modules.send.SendModule
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.math.BigDecimal
@@ -108,7 +106,9 @@ class SwapConfirmViewModel(
     // Stands in for the send service's cautions while the quote has nothing to estimate: the
     // only check possible before the order exists is the amount against the balance.
     private var unpricedCaution: CautionViewItem? = null
-    private var fetchFinalQuoteJob: Job? = null
+    // Invalidate stale final-quote results without cancel() — cancel surfaces
+    // "StandaloneCoroutine was cancelled" through catch(Exception) paths.
+    private var quoteGeneration = 0
     // From the moment Swap is pressed until the send ends, nothing may replace the quote or the
     // data the send service holds: a refresh landing in between would commit another quote, or
     // put the stand-in deposit back under a transfer about to be signed.
@@ -218,7 +218,7 @@ class SwapConfirmViewModel(
                 when (state) {
                     BackgroundManagerState.EnterBackground -> {
                         isInBackground = true
-                        fetchFinalQuoteJob?.cancel()
+                        quoteGeneration++
                         timerService.stop()
                     }
                     BackgroundManagerState.EnterForeground -> {
@@ -312,8 +312,8 @@ class SwapConfirmViewModel(
     private fun fetchFinalQuote() {
         if (sending) return
 
-        fetchFinalQuoteJob?.cancel()
-        fetchFinalQuoteJob = viewModelScope.launch(Dispatchers.Default) {
+        val generation = ++quoteGeneration
+        viewModelScope.launch(Dispatchers.Default) {
             try {
                 error = null
 
@@ -331,7 +331,7 @@ class SwapConfirmViewModel(
                     slippage ?: IMultiSwapProvider.DEFAULT_SLIPPAGE,
                 )
 
-                ensureActive()
+                if (generation != quoteGeneration) return@launch
 
                 // Decided before the quote is published, so the button never reads the new quote
                 // against the previous quote's caution.
@@ -385,6 +385,7 @@ class SwapConfirmViewModel(
                 // in this case we should keep state as loading
                 // temp solution. need find better one
             } catch (t: Throwable) {
+                if (generation != quoteGeneration) return@launch
                 if (t.isCoroutineCancellation()) return@launch
                 loading = false
                 initialLoading = false
@@ -413,7 +414,8 @@ class SwapConfirmViewModel(
         }
 
         try {
-            fetchFinalQuoteJob?.cancel()
+            // Freeze the quote on screen: bump generation so any in-flight refresh is discarded.
+            quoteGeneration++
             timerService.stop()
 
             stat(page = StatPage.SwapConfirmation, event = StatEvent.Send)

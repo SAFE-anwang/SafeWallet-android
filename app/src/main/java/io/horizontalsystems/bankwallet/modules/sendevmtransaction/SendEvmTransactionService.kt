@@ -25,8 +25,11 @@ import io.reactivex.BackpressureStrategy
 import io.reactivex.Flowable
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.subjects.PublishSubject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.web3j.crypto.Credentials
@@ -65,6 +68,10 @@ class SendEvmTransactionService(
     private val evmLabelManager: EvmLabelManager
 ) : Clearable, ISendEvmTransactionService {
     private val disposable = CompositeDisposable()
+    // Independent of the caller's withContext: fee/nonce updates must not cancel each other
+    // or the settings listener when one child fails.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var started = false
 
     private val evmKit = evmKitWrapper.evmKit
     private val stateSubject = PublishSubject.create<State>()
@@ -94,16 +101,13 @@ class SendEvmTransactionService(
     override val ownAddress: Address = evmKit.receiveAddress
 
     override suspend fun start() {
-        withContext(Dispatchers.IO) {
-            launch {
-                settingsService.stateFlow
-                    .collect {
-                        sync(it)
-                    }
-            }
-            launch {
-                settingsService.start()
-            }
+        if (started) return
+        started = true
+        scope.launch {
+            settingsService.stateFlow.collect { sync(it) }
+        }
+        scope.launch {
+            settingsService.start()
         }
     }
 
@@ -437,7 +441,9 @@ class SendEvmTransactionService(
         evmLabelManager.methodLabel(input)
 
     override fun clear() {
+        started = false
         disposable.clear()
+        scope.cancel()
         settingsService.clear()
     }
 

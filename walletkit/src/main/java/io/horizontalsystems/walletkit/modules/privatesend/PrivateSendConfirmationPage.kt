@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.WatchAccountException
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.entities.CoinValue
 import io.horizontalsystems.walletkit.entities.CurrencyValue
 import io.horizontalsystems.walletkit.modules.multiswap.FeeRow
@@ -150,6 +151,7 @@ private fun PrivateSendConfirmationScreen(
                             // reason is a passing notice rather than an error sheet.
                             HudHelper.showErrorMessage(view, t.detail ?: context.getString(t.failure.messageRes))
                         } catch (t: Throwable) {
+                            if (t.isCoroutineCancellation()) return@run
                             navigation.slideFromBottom(
                                 ErrorSheet(ErrorSheet.Input(errorText(context, t)))
                             )

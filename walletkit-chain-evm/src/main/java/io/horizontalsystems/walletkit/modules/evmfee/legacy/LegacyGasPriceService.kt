@@ -129,8 +129,11 @@ class LegacyGasPriceService(
                 if (generation != setGasPriceGeneration) return@launch
                 if (e.isCoroutineCancellation()) return@launch
                 Log.w("LegacyGasPriceService", "failed to resolve gas price", e)
-                state = DataState.Error(e)
-                emitState()
+                // User already picked a price: keep it on screen when recommended lookup fails.
+                if (value == null) {
+                    state = DataState.Error(e)
+                    emitState()
+                }
             }
         }
     }

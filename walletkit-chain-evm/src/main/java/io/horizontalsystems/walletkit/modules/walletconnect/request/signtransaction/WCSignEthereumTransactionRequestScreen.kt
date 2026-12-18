@@ -25,6 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.rememberAsyncImagePainter
 import io.horizontalsystems.walletkit.R
 import io.horizontalsystems.walletkit.core.AppLogger
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.stats.StatPage
 import io.horizontalsystems.walletkit.helpers.HudHelper
 import io.horizontalsystems.walletkit.modules.confirm.ConfirmTransactionScreen
@@ -219,8 +220,10 @@ fun WCSignEthereumTransactionRequestScreen(
                                 Toast.makeText(view.context, doneMessage, Toast.LENGTH_SHORT).show()
                                 delay(1200)
                             } catch (t: Throwable) {
-                                logger.warning("failed", t)
-                                Toast.makeText(view.context, t.javaClass.simpleName, Toast.LENGTH_SHORT).show()
+                                if (!t.isCoroutineCancellation()) {
+                                    logger.warning("failed", t)
+                                    Toast.makeText(view.context, t.javaClass.simpleName, Toast.LENGTH_SHORT).show()
+                                }
                             }
 
                             navigation.removeLastOrNull()
@@ -250,8 +253,10 @@ fun WCSignEthereumTransactionRequestScreen(
                             HudHelper.showSuccessMessage(view, R.string.Hud_Text_Done)
                             delay(1200)
                         } catch (t: Throwable) {
-                            logger.warning("failed", t)
-                            HudHelper.showErrorMessage(view, t.javaClass.simpleName)
+                            if (!t.isCoroutineCancellation()) {
+                                logger.warning("failed", t)
+                                HudHelper.showErrorMessage(view, t.javaClass.simpleName)
+                            }
                         }
 
                         navigation.removeLastOrNull()

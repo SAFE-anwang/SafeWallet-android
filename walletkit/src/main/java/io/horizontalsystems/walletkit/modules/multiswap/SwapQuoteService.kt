@@ -11,6 +11,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
@@ -54,8 +55,8 @@ class SwapQuoteService(
     )
     val stateFlow = _stateFlow.asStateFlow()
 
-    private var coroutineScope = CoroutineScope(Dispatchers.Default)
-    private var quotingJob: Job? = null
+    private var coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var quotingGeneration = 0
     private var startProvidersJob: Job? = null
 
     fun start() {
@@ -153,7 +154,7 @@ class SwapQuoteService(
     }
 
     private fun runQuotation(silent: Boolean = false) {
-        quotingJob?.cancel()
+        val generation = ++quotingGeneration
         quoting = false
         quotes = listOf()
         quote = null
@@ -188,8 +189,12 @@ class SwapQuoteService(
                     emitState()
                 }
 
-                quotingJob = coroutineScope.launch {
-                    quotes = fetchQuotes(supportedProviders, tokenIn, tokenOut, amountIn)
+                // Do not cancel the previous quote job — stale results are dropped by generation.
+                coroutineScope.launch {
+                    val fetched = fetchQuotes(supportedProviders, tokenIn, tokenOut, amountIn)
+                    if (generation != quotingGeneration) return@launch
+
+                    quotes = fetched
 
                     if (preferredProvider != null && quotes.none { it.provider == preferredProvider }) {
                         preferredProvider = null

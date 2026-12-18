@@ -24,11 +24,14 @@ import kotlinx.coroutines.launch
  * required). Use [inProgress] to drive the button's `enabled`/title.
  *
  * Uses a [SupervisorJob] scope that is cancelled on dispose only when no work is
- * in flight, so navigation away while sending does not surface
- * "StandaloneCoroutine was cancelled" as a user-visible failure.
+ * in flight (or once in-flight work finishes after dispose), so navigation away
+ * while sending does not surface "StandaloneCoroutine was cancelled".
  */
 @Stable
-class AsyncAction(private val scope: CoroutineScope) {
+class AsyncAction(
+    private val scope: CoroutineScope,
+    private val onActionFinished: () -> Unit = {},
+) {
     var inProgress by mutableStateOf(false)
         private set
 
@@ -39,13 +42,14 @@ class AsyncAction(private val scope: CoroutineScope) {
             try {
                 block()
             } catch (e: CancellationException) {
-                // explicit coroutine cancellation — not a user-facing error
+                // Only this Job's own cancellation reaches here; send does not cancel it mid-flight.
             } catch (e: Throwable) {
                 if (!e.isCoroutineCancellation()) {
                     throw e
                 }
             } finally {
                 inProgress = false
+                onActionFinished()
             }
         }
     }
@@ -56,8 +60,14 @@ class AsyncActionViewModel : ViewModel() {
     val scope = CoroutineScope(Dispatchers.Main.immediate + supervisorJob)
 
     internal var action: AsyncAction? = null
+    private var cleared = false
+
+    fun onActionFinished() {
+        if (cleared) supervisorJob.cancel()
+    }
 
     override fun onCleared() {
+        cleared = true
         if (action?.inProgress != true) {
             supervisorJob.cancel()
         }
@@ -68,6 +78,6 @@ class AsyncActionViewModel : ViewModel() {
 fun rememberAsyncAction(): AsyncAction {
     val vm = viewModel<AsyncActionViewModel>()
     return remember(vm) {
-        AsyncAction(vm.scope).also { vm.action = it }
+        AsyncAction(vm.scope, vm::onActionFinished).also { vm.action = it }
     }
 }

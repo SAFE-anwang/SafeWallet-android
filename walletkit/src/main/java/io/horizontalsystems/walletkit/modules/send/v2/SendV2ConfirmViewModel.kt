@@ -17,6 +17,7 @@ import io.horizontalsystems.walletkit.core.ViewModelUiState
 import io.horizontalsystems.walletkit.core.chain.ChainRegistry
 import io.horizontalsystems.walletkit.core.chain.SendChainSettings
 import io.horizontalsystems.walletkit.core.ethereum.CautionViewItem
+import io.horizontalsystems.walletkit.core.isCoroutineCancellation
 import io.horizontalsystems.walletkit.core.managers.RecentAddressManager
 import io.horizontalsystems.walletkit.core.providers.Translator
 import io.horizontalsystems.walletkit.entities.Address
@@ -173,6 +174,7 @@ class SendV2ConfirmViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
+                if (e.isCoroutineCancellation()) return@withLock
                 error = e
                 // Nothing will settle the adjustment now; let the screen show the failure.
                 adjusting = false
@@ -287,7 +289,10 @@ class SendV2ConfirmViewModel(
         sendResult = SendResult.Sending
         val result = try {
             sendTransactionService.sendTransaction()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Throwable) {
+            if (e.isCoroutineCancellation()) return
             sendResult = SendResult.Failed(
                 createCaution(e),
                 expected = e is UnknownHostException || e is LocalizedException,
