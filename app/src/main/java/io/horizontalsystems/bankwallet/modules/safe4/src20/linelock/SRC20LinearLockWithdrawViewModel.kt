@@ -50,8 +50,16 @@ class SRC20LinearLockWithdrawViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             var chainFailed = false
             try {
-                val height = resolveBlockHeight()
                 val symbolMap = tokenMetaByContract()
+                // Show the last local unlockable rows first; height/chain refresh follows.
+                val cachedHeight = rpc.lastBlockHeight ?: 0L
+                val cached = loadUnlockableFromLocal(symbolMap, cachedHeight)
+                if (cached.isNotEmpty()) {
+                    items = preserveChecks(cached)
+                    emitState()
+                }
+
+                val height = resolveBlockHeight()
                 // Same source of truth as 线性锁仓记录: local rows with unlockHeight reached.
                 val fromLocal = loadUnlockableFromLocal(symbolMap, height)
                 val fromChain = try {
@@ -61,20 +69,22 @@ class SRC20LinearLockWithdrawViewModel(
                     Log.e("SRC20LinearLockWithdraw", "chain load failed", e)
                     emptyList()
                 }
-                items = (fromLocal + fromChain)
-                    .distinctBy { "${it.contract.lowercase()}|${it.id}" }
-                    .sortedWith(
-                        compareBy(
-                            { it.contract.lowercase() },
-                            { it.id.toBigIntegerOrNull() ?: BigInteger.ZERO }
+                items = preserveChecks(
+                    (fromLocal + fromChain)
+                        .distinctBy { "${it.contract.lowercase()}|${it.id}" }
+                        .sortedWith(
+                            compareBy(
+                                { it.contract.lowercase() },
+                                { it.id.toBigIntegerOrNull() ?: BigInteger.ZERO }
+                            )
                         )
-                    )
+                )
                 loadError = items.isEmpty() && chainFailed && fromLocal.isEmpty()
             } catch (e: Exception) {
                 Log.e("SRC20LinearLockWithdraw", "refresh failed", e)
                 try {
                     val height = rpc.lastBlockHeight ?: 0L
-                    items = loadUnlockableFromLocal(tokenMetaByContract(), height)
+                    items = preserveChecks(loadUnlockableFromLocal(tokenMetaByContract(), height))
                     loadError = items.isEmpty()
                 } catch (fallback: Exception) {
                     Log.e("SRC20LinearLockWithdraw", "local fallback failed", fallback)
@@ -280,6 +290,19 @@ class SRC20LinearLockWithdrawViewModel(
     private fun normalizeAddress(hex: String): String {
         val lower = hex.trim().lowercase()
         return if (lower.startsWith("0x")) lower else "0x$lower"
+    }
+
+    private fun preserveChecks(
+        next: List<SRC20LinearLockModule.RecordItem>,
+    ): List<SRC20LinearLockModule.RecordItem> {
+        val checked = items
+            .filter { it.checked }
+            .map { "${it.contract.lowercase()}|${it.id}" }
+            .toSet()
+        if (checked.isEmpty()) return next
+        return next.map { item ->
+            if ("${item.contract.lowercase()}|${item.id}" in checked) item.copy(checked = true) else item
+        }
     }
 
     private fun <T> rpcCall(retries: Int, block: () -> T): T? {

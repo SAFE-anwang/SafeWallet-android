@@ -84,7 +84,7 @@ object SRC20LinearLockModule {
             val adapter = (App.adapterManager.getAdapterForWallet(safe4Wallet) as? ISendEthereumAdapter)
                 ?: throw IllegalArgumentException("SendEthereumAdapter is null")
             val rpc = adapter.evmKitWrapper.evmKit.blockchain as RpcBlockchainSafe4
-            return SRC20LinearLockRecordsViewModel(safe4Wallet, rpc) as T
+            return SRC20LinearLockRecordsViewModel(safe4Wallet, adapter.evmKitWrapper, rpc) as T
         }
     }
 

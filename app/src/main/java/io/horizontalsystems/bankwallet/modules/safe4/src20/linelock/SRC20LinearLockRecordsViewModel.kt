@@ -5,40 +5,98 @@ import androidx.lifecycle.viewModelScope
 import io.horizontalsystems.bankwallet.modules.safe4.node.NodeCovertFactory
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SRC20LockedInfoService
 import io.horizontalsystems.bankwallet.modules.safe4.src20.SRCLockManager
+import io.horizontalsystems.bankwallet.modules.send.SendResult
 import io.horizontalsystems.ethereumkit.api.core.RpcBlockchainSafe4
 import io.horizontalsystems.marketkit.models.BlockchainType
 import io.horizontalsystems.marketkit.models.TokenType
 import io.horizontalsystems.walletkit.core.App
 import io.horizontalsystems.walletkit.core.ViewModelUiState
+import io.horizontalsystems.walletkit.core.managers.EvmKitWrapper
 import io.horizontalsystems.walletkit.entities.Wallet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.rx2.await
 import org.web3j.abi.datatypes.Address
+import java.math.BigInteger
 
 class SRC20LinearLockRecordsViewModel(
     private val safe4Wallet: Wallet,
+    private val evmKitWrapper: EvmKitWrapper,
     private val rpc: RpcBlockchainSafe4,
 ) : ViewModelUiState<SRC20LinearLockRecordsViewModel.UiState>() {
 
     private var items: List<SRC20LinearLockModule.RecordItem> = emptyList()
     private var loading = false
+    private var withdrawing = false
+
+    private val _sendResult = MutableStateFlow<SendResult?>(null)
+    val sendResultFlow: StateFlow<SendResult?> = _sendResult.asStateFlow()
+    var sendResult: SendResult?
+        get() = _sendResult.value
+        set(value) { _sendResult.value = value }
 
     init {
         refresh()
     }
 
     fun refresh() {
-        if (loading) return
+        if (loading || withdrawing) return
         loading = true
         emitState()
         viewModelScope.launch(Dispatchers.IO) {
             try {
+                // Paint the last synced rows immediately; chain scan updates them after.
+                val cached = loadItems()
+                if (cached.isNotEmpty()) {
+                    items = cached
+                    emitState()
+                }
                 syncFromChain()
                 items = loadItems()
             } catch (e: Exception) {
                 Log.e("SRC20LinearLockRecords", "refresh failed", e)
+                runCatching {
+                    val cached = loadItems()
+                    if (cached.isNotEmpty()) items = cached
+                }
             } finally {
                 loading = false
+                emitState()
+            }
+        }
+    }
+
+    fun withdraw(item: SRC20LinearLockModule.RecordItem) {
+        if (!item.withdrawEnable || withdrawing) return
+        withdrawing = true
+        sendResult = SendResult.Sending
+        emitState()
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                evmKitWrapper.src20WithdrawByIds(
+                    item.contract,
+                    listOf(BigInteger(item.id)),
+                ).await()
+                val chainType = if (App.localStorage.isSafe4TestNet) 1 else 0
+                item.id.toLongOrNull()?.let { id ->
+                    App.appDatabase.src20RecordDao().delete(
+                        listOf(id),
+                        item.contract.lowercase(),
+                        chainType,
+                    )
+                }
+                items = items.filterNot {
+                    it.contract.equals(item.contract, ignoreCase = true) && it.id == item.id
+                }
+                sendResult = SendResult.Sent()
+            } catch (e: Exception) {
+                Log.e("SRC20LinearLockRecords", "withdraw failed", e)
+                sendResult = SendResult.Failed(NodeCovertFactory.createCaution(e))
+            } finally {
+                withdrawing = false
                 emitState()
             }
         }
@@ -167,10 +225,15 @@ class SRC20LinearLockRecordsViewModel(
         return map
     }
 
-    override fun createState() = UiState(items = items, loading = loading)
+    override fun createState() = UiState(
+        items = items,
+        loading = loading,
+        withdrawing = withdrawing,
+    )
 
     data class UiState(
         val items: List<SRC20LinearLockModule.RecordItem>,
         val loading: Boolean,
+        val withdrawing: Boolean,
     )
 }

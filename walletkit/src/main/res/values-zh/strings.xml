@@ -2462,6 +2462,8 @@
     <string name="SRC20_Linear_Lock_No_Withdraw">暂无可解锁提现的记录</string>
     <string name="SRC20_Linear_Lock_Withdraw_Load_Failed">加载失败，请检查网络后重试</string>
     <string name="SRC20_Linear_Lock_Unlockable">可解锁</string>
+    <string name="SRC20_Linear_Lock_Unlocked">已解锁</string>
+    <string name="SRC20_Linear_Lock_Locked">未解锁</string>
     <string name="SRC20_Linear_Lock_Unlock_At">解锁高度 %s</string>
     <string name="SRC20_Deploy_Promotion">资产管理</string>
     <string name="SRC20_Deploy_One_Click_Issu">一键发币</string>
