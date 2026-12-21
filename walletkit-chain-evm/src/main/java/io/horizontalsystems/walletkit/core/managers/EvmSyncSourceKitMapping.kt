@@ -20,10 +20,10 @@ val EvmSyncSource.rpcSource: RpcSource
 
 /**
  * Process-wide Etherscan vs Chainstack preference. App persists MMKV and sets this on boot/save.
- * Default true = paid Chainstack (matches RPC defaults for BSC/Polygon/Arb/Op/Avax/Fantom/ETH).
+ * Default false = EtherScan (browser API) until the user picks otherwise.
  */
 object EvmTransactionSourcePreference {
-    private val chainstack = AtomicBoolean(true)
+    private val chainstack = AtomicBoolean(false)
 
     var useChainstack: Boolean
         get() = chainstack.get()
