@@ -61,6 +61,8 @@ class SolanaKitManager(
         }
 
         if (this.solanaKitWrapper == null) {
+            // Previous release DB is version 9 without programIds; kit 8→9 never runs.
+            SolanaTransactionDbRepair.repair(App.instance)
             val accountType = account.type
             this.solanaKitWrapper = when (accountType) {
                 is AccountType.Mnemonic -> {
